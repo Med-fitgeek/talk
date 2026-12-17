@@ -1,0 +1,13 @@
+---
+id: scenario.faute-de-qui
+kind: scenario
+module: repartie
+level: 1
+version: 1
+status: draft
+sources: [redaction-interne]
+register: pro-assertif
+context: "Comité de projet réuni après un incident en production."
+theirLine: "Alors, c'est la faute de qui ?"
+suggestedTechniques: [technique.reformuler, technique.retourner-la-question]
+---

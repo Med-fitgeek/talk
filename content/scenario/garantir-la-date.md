@@ -1,0 +1,13 @@
+---
+id: scenario.garantir-la-date
+kind: scenario
+module: repartie
+level: 1
+version: 1
+status: draft
+sources: [redaction-interne]
+register: pro-assertif
+context: "Point d'avancement avec le sponsor du projet."
+theirLine: "Tu me garantis que ce sera fini à la date prévue ?"
+suggestedTechniques: [technique.retourner-la-question, technique.conceder-puis-contrer]
+---

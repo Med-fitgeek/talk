@@ -1,0 +1,13 @@
+---
+id: scenario.oui-ou-non
+kind: scenario
+module: repartie
+level: 1
+version: 1
+status: draft
+sources: [redaction-interne]
+register: pro-assertif
+context: "Réunion de direction sur un projet complexe."
+theirLine: "Réponds juste par oui ou par non : ton projet est en retard ?"
+suggestedTechniques: [technique.silence-assume, technique.conceder-puis-contrer]
+---

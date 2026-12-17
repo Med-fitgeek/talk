@@ -1,0 +1,13 @@
+---
+id: scenario.plan-irrealiste
+kind: scenario
+module: repartie
+level: 1
+version: 1
+status: draft
+sources: [redaction-interne]
+register: pro-assertif
+context: "Présentation d'un plan d'action devant la direction."
+theirLine: "Ton plan est complètement irréaliste."
+suggestedTechniques: [technique.demander-une-precision, technique.reformuler]
+---

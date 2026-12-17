@@ -1,0 +1,13 @@
+---
+id: scenario.deja-dit
+kind: scenario
+module: repartie
+level: 1
+version: 1
+status: draft
+sources: [redaction-interne]
+register: pro-assertif
+context: "Réunion hebdomadaire. Un collègue vous coupe la parole."
+theirLine: "On a déjà dit tout ça la semaine dernière."
+suggestedTechniques: [technique.demander-une-precision, technique.reformuler]
+---

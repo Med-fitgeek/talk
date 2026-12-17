@@ -1,0 +1,13 @@
+---
+id: scenario.remise-immediate
+kind: scenario
+module: repartie
+level: 1
+version: 1
+status: draft
+sources: [redaction-interne]
+register: pro-assertif
+context: "Dernier échange avant la signature d'un contrat."
+theirLine: "Faites-moi un geste de 15 % et je signe aujourd'hui."
+suggestedTechniques: [technique.silence-assume, technique.retourner-la-question]
+---

@@ -1,0 +1,13 @@
+---
+id: scenario.support-absent
+kind: scenario
+module: repartie
+level: 1
+version: 1
+status: draft
+sources: [redaction-interne]
+register: pro-assertif
+context: "Réunion de suivi avec un client mécontent."
+theirLine: "Votre support ne répond jamais."
+suggestedTechniques: [technique.demander-une-precision, technique.reformuler]
+---
