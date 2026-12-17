@@ -23,11 +23,9 @@ test("is installable", async ({ page, request }) => {
   }
   expect((await request.get("/apple-touch-icon-180x180.png")).ok()).toBe(true);
 
-  const swState = await page.evaluate(async () => {
-    const registration = await navigator.serviceWorker.ready;
-    return registration.active?.state;
-  });
-  expect(swState).toBe("activated");
+  await expect
+    .poll(() => page.evaluate(async () => (await navigator.serviceWorker.ready).active?.state))
+    .toBe("activated");
 });
 
 // The app shell opens without network once the service worker has precached it.

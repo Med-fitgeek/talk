@@ -1,0 +1,5 @@
+# The service worker and manifest must be revalidated on every load so updates reach installed apps.
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
