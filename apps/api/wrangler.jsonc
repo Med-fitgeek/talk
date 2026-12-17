@@ -16,7 +16,7 @@
     "MONTHLY_BUDGET_USD": "10",
     "DAILY_AUDIO_MINUTES": "60",
     // F-52 Web Push. The public key is also in the web app's VITE_VAPID_PUBLIC_KEY.
-    "VAPID_PUBLIC_KEY": "",
+    "VAPID_PUBLIC_KEY": "BIDzhbBaYKifExWo_j2cKx9TGt7TeJLaTegmjD7nfRU8qFGfFzLPJfwN1t8HNRxQX9CF_vznF3zgqY5gwv3Vb-Y",
     "VAPID_SUBJECT": "https://talk-web.ndongomedoune-ndiaye.workers.dev",
   },
   "durable_objects": {
