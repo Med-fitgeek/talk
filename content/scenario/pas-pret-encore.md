@@ -4,7 +4,7 @@ kind: scenario
 module: repartie
 level: 1
 version: 1
-status: draft
+status: validated
 sources: [redaction-interne]
 register: pro-assertif
 context: "Réunion d'équipe. La remarque est faite devant tout le monde."

@@ -4,7 +4,7 @@ kind: scenario
 module: repartie
 level: 1
 version: 1
-status: draft
+status: validated
 sources: [redaction-interne]
 register: pro-assertif
 context: "Démonstration chez un client fictif. Le directeur arrive en retard et s'assoit sans enlever son manteau."

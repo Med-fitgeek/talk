@@ -4,7 +4,7 @@ kind: scenario
 module: repartie
 level: 1
 version: 1
-status: draft
+status: validated
 sources: [redaction-interne]
 register: pro-assertif
 context: "Réunion hebdomadaire. Un collègue vous coupe la parole."

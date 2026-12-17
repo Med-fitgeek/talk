@@ -4,7 +4,7 @@ kind: scenario
 module: repartie
 level: 1
 version: 1
-status: draft
+status: validated
 sources: [redaction-interne]
 register: pro-assertif
 context: "Fin de présentation devant un client qui semblait intéressé."

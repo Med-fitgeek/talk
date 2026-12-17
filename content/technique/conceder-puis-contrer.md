@@ -4,7 +4,7 @@ kind: technique
 module: repartie
 level: 1
 version: 1
-status: draft
+status: validated
 sources: [redaction-interne]
 name: "Concéder puis contrer"
 principle: "Reconnaître brièvement ce qui est juste dans la remarque de l'autre, puis avancer son propre point."
