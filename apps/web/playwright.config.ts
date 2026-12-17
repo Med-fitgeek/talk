@@ -6,6 +6,8 @@ const remoteUrl = process.env["E2E_BASE_URL"];
 
 export default defineConfig({
   testDir: "e2e",
+  // A deployed build answers over the network, and three tests share it in parallel.
+  expect: { timeout: remoteUrl ? 15_000 : 5_000 },
   use: {
     baseURL: remoteUrl ?? `http://localhost:${String(PORT)}`,
     // Installed Google Chrome, so no browser download is needed.
