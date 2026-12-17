@@ -1,0 +1,34 @@
+# Talk (code)
+
+Code for the Talk PWA. The specs live in the `specs/` git submodule (talk-specs). Read `specs/CLAUDE.md` first: its language rules, sources of truth and product rules all apply here, with every path prefixed by `specs/` (`specs/docs/pedagogy.md`, `specs/CONTEXT.md`, ...).
+
+Run `git submodule update --init` if `specs/` is empty.
+
+## Specs are the single source of truth
+
+- Link to a spec; restate it only as code (schemas, types, tests).
+- A change to a decision, requirement or term goes into the spec first: commit it inside `specs/` (talk-specs repo), then commit the updated submodule pointer here.
+- Ticket ids (`T1.3`) come from `specs/docs/backlog.md`; requirement ids (`F-xx`, `NF-xx`) from `specs/docs/PRD.md`. Cite them in commit messages.
+
+## Layout
+
+The layout and each package's responsibility are in `specs/docs/architecture.md`. Conventions it does not spell out:
+
+- Dependencies flow `shared` → `engine` / `prompts` → `web` / `api`. Imports go one way along that arrow.
+- `engine` is pure: no I/O, no DOM, no clock or randomness except passed in as arguments. Build it test-first (`tdd` skill).
+- Internal packages are consumed as TypeScript source (`"exports": "./src/index.ts"`, no build step). Import them as `@talk/<name>`.
+- Corpus items live in `content/` here (ADR 0005); their schema spec is `specs/content/schemas.md`.
+
+## Tooling
+
+Scripts are in the root `package.json`; `pnpm check` runs everything CI should run.
+
+- TypeScript is pinned to 6.0.x because typescript-eslint's type-aware rules support only `<6.1`. Move to 7 when typescript-eslint does.
+- Strict flags live in `tsconfig.base.json`, including `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. Fix the type; keep the flags.
+- Vitest runs every package as a project from the root config. A package that needs a different environment (jsdom for `web`, the Workers pool for `api`) adds its own `vitest.config.ts`.
+- The pre-commit hook (simple-git-hooks) runs lint-staged, typecheck and tests. Once T1.1 lands, add the corpus validation to it. After editing the hook in `package.json`, run `pnpm exec simple-git-hooks`.
+- pnpm blocks dependency install scripts: approve one with `pnpm approve-builds <pkg>` (recorded in `pnpm-workspace.yaml`).
+
+## Skills
+
+Project skills are in `.claude/skills/`, copied from `specs/skills/` with paths adapted. When one changes, update both copies.
