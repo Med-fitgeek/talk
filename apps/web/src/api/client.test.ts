@@ -49,3 +49,30 @@ describe("transcribe", () => {
     await expect(api.transcribe(new Blob())).rejects.toThrow();
   });
 });
+
+describe("reminder", () => {
+  const subscription = {
+    endpoint: "https://push.example.test/abc",
+    expirationTime: null,
+    keys: { p256dh: "p", auth: "a" },
+  };
+
+  test("PUTs the subscription and time", async () => {
+    const { api, fetchMock } = client(Response.json({ nextAt: "2026-12-18T07:30:00.000Z" }));
+    await expect(api.setReminder(subscription, "08:30")).resolves.toEqual({
+      nextAt: "2026-12-18T07:30:00.000Z",
+    });
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe("https://api.test/reminder");
+    expect(init?.method).toBe("PUT");
+    expect(JSON.parse(init?.body as string)).toEqual({ subscription, time: "08:30" });
+  });
+
+  test("DELETE sends only the endpoint", async () => {
+    const { api, fetchMock } = client(new Response(null, { status: 204 }));
+    await api.deleteReminder(subscription.endpoint);
+    expect(JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string)).toEqual({
+      endpoint: subscription.endpoint,
+    });
+  });
+});

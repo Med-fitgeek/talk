@@ -1,4 +1,4 @@
-import { Transcript } from "@talk/shared";
+import { type PushSubscriptionJson, ReminderScheduled, Transcript } from "@talk/shared";
 
 export class ApiError extends Error {
   constructor(
@@ -19,7 +19,32 @@ export interface ApiConfig {
 }
 
 export function createApiClient({ baseUrl, token, fetch: fetchImpl = fetch }: ApiConfig) {
+  async function sendJson(method: string, path: string, body: unknown): Promise<Response> {
+    const res = await fetchImpl(`${baseUrl}${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw await apiError(res);
+    return res;
+  }
+
   return {
+    /** F-52: daily reminder at "HH:mm", Europe/Paris. */
+    async setReminder(
+      subscription: PushSubscriptionJson,
+      time: string,
+    ): Promise<ReminderScheduled> {
+      const res = await sendJson("PUT", "/reminder", { subscription, time });
+      return ReminderScheduled.parse(await res.json());
+    },
+    async testReminder(subscription: PushSubscriptionJson): Promise<ReminderScheduled> {
+      const res = await sendJson("POST", "/reminder/test", { subscription });
+      return ReminderScheduled.parse(await res.json());
+    },
+    async deleteReminder(endpoint: string): Promise<void> {
+      await sendJson("DELETE", "/reminder", { endpoint });
+    },
     async transcribe(audio: Blob): Promise<Transcript> {
       const res = await fetchImpl(`${baseUrl}/transcribe?language=fr`, {
         method: "POST",

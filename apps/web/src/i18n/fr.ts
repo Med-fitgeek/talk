@@ -38,6 +38,33 @@ export const fr = {
       `Quota d'enregistrement du jour atteint. Il se renouvelle le ${frenchDate(resetsOn)}.`,
     seconds: (ms: number) => `${(ms / 1000).toFixed(2).replace(".", ",")} s`,
   },
+  reminder: {
+    title: "Rappel quotidien",
+    intro: "Une notification chaque jour à l'heure choisie pour lancer ta session.",
+    timeLabel: "Heure du rappel",
+    enable: "Activer le rappel",
+    update: "Changer l'heure",
+    disable: "Désactiver le rappel",
+    test: "Tester dans 1 minute",
+    enabledAt: (time: string) => `Rappel actif chaque jour à ${time.replace(":", " h ")}.`,
+    testScheduled: "Notification de test prévue dans une minute. Tu peux fermer l'app.",
+    disabled: "Rappel désactivé.",
+    installFirst:
+      "Pour recevoir des notifications sur iPhone, installe d'abord l'app sur l'écran d'accueil, puis ouvre-la depuis l'icône.",
+    unsupported: "Ce navigateur ne permet pas les notifications.",
+    denied: "Notifications refusées. Autorise-les dans les réglages de l'appareil pour Talk.",
+    failed: "Le rappel n'a pas pu être enregistré. Réessaie.",
+    notification: {
+      daily: {
+        title: "C'est l'heure de Talk",
+        body: "Ta session du jour t'attend : 10 minutes suffisent.",
+      },
+      test: {
+        title: "Talk : notification de test",
+        body: "Le rappel fonctionne. Celui-ci était un test.",
+      },
+    },
+  },
 } as const;
 
 export type Messages = typeof fr;

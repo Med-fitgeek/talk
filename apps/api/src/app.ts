@@ -1,9 +1,13 @@
 import { buildEvaluatePrompt } from "@talk/prompts";
 import {
   type ApiErrorCode,
+  DeleteReminderRequest,
   EvaluateRequest,
   MAX_AUDIO_BYTES,
   type QuotaRefusal,
+  type ReminderScheduled,
+  SetReminderRequest,
+  TestReminderRequest,
   TranscribeLanguage,
 } from "@talk/shared";
 import { type Context, Hono } from "hono";
@@ -13,12 +17,14 @@ import { streamSSE } from "hono/streaming";
 
 import type { LlmClient } from "./llm.ts";
 import { costMicroUsd, isPriced } from "./pricing.ts";
+import type { ReminderGate } from "./push/reminder.ts";
 import type { SpeechToText } from "./speech-to-text.ts";
 import type { UsageGate } from "./usage/ledger.ts";
 
 export interface Bindings {
   AI: Ai;
   USAGE: DurableObjectNamespace;
+  REMINDERS: DurableObjectNamespace;
   /** Secret shared with the web app (NF-03). */
   APP_TOKEN?: string;
   /** Secret. Never sent to the client (NF-03). */
@@ -31,12 +37,18 @@ export interface Bindings {
   DAILY_CLAUDE_CALLS?: string;
   MONTHLY_BUDGET_USD?: string;
   DAILY_AUDIO_MINUTES?: string;
+  /** Web Push (F-52). The private key is a secret; the public key is also built into the web app. */
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  VAPID_SUBJECT?: string;
 }
 
 export interface Dependencies {
   speechToText: (env: Bindings) => SpeechToText;
   llm: (env: Bindings) => LlmClient;
   usage: (env: Bindings) => UsageGate;
+  /** The reminder of one push subscription, found by its endpoint. */
+  reminders: (env: Bindings, endpoint: string) => Promise<ReminderGate>;
 }
 
 type AppContext = Context<{ Bindings: Bindings }>;
@@ -61,7 +73,7 @@ export function createApp(deps: Dependencies) {
   app.use(
     cors({
       origin: (origin, c) => (allowedOrigins(c.env as Bindings).includes(origin) ? origin : null),
-      allowMethods: ["GET", "POST", "OPTIONS"],
+      allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
       allowHeaders: ["Authorization", "Content-Type"],
       maxAge: 86400,
     }),
@@ -157,7 +169,43 @@ export function createApp(deps: Dependencies) {
     });
   });
 
+  // F-52: daily reminder by Web Push. The server keeps only the subscription and the time.
+  app.on(["PUT", "POST", "DELETE"], ["/reminder", "/reminder/*"], async (c, next) => {
+    const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = c.env;
+    if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !VAPID_SUBJECT) {
+      return fail(c, 500, "server_misconfigured");
+    }
+    await next();
+    return undefined;
+  });
+
+  app.put("/reminder", async (c) => {
+    const parsed = SetReminderRequest.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return fail(c, 400, "invalid_request");
+    const { subscription, time } = parsed.data;
+    const reminder = await deps.reminders(c.env, subscription.endpoint);
+    return scheduled(c, await reminder.setDaily(subscription, time));
+  });
+
+  app.post("/reminder/test", async (c) => {
+    const parsed = TestReminderRequest.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return fail(c, 400, "invalid_request");
+    const reminder = await deps.reminders(c.env, parsed.data.subscription.endpoint);
+    return scheduled(c, await reminder.scheduleTest(parsed.data.subscription));
+  });
+
+  app.delete("/reminder", async (c) => {
+    const parsed = DeleteReminderRequest.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return fail(c, 400, "invalid_request");
+    await (await deps.reminders(c.env, parsed.data.endpoint)).clear();
+    return c.body(null, 204);
+  });
+
   return app;
+}
+
+function scheduled(c: AppContext, { nextAt }: { nextAt: number }) {
+  return c.json({ nextAt: new Date(nextAt).toISOString() } satisfies ReminderScheduled);
 }
 
 function fail(c: AppContext, status: 400 | 401 | 413 | 415 | 500 | 502, error: ApiErrorCode) {

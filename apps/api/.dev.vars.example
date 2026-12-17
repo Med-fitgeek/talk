@@ -2,3 +2,7 @@
 APP_TOKEN=change-me
 # Needed only for POST /evaluate. Use a key from the Claude Console; never commit it.
 ANTHROPIC_API_KEY=
+# Needed only for the daily reminder (F-52). Generate a pair with node scripts/vapid-keys.mjs.
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
+VAPID_SUBJECT=http://localhost:5173

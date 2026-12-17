@@ -31,6 +31,8 @@ Scripts are in the root `package.json`; `pnpm check` runs everything CI should r
 - `apps/api` routes are tested under Node through `createApp` with fake providers (`@cloudflare/vitest-pool-workers` needs Vitest 4; see ADR 0006 note). Live checks against Workers AI use `wrangler dev`, which runs the AI binding remotely on the user's account.
 - Quotas and the spending cap (ADR 0007) live in the `UsageLedger` Durable Object. Prices are in `apps/api/src/pricing.ts`: changing `EVALUATE_MODEL` without adding its price makes `/evaluate` fail closed.
 - Local secrets: `apps/api/.dev.vars` (`APP_TOKEN`, `ANTHROPIC_API_KEY`) and `apps/web/.env.local` (`VITE_API_URL`, `VITE_APP_TOKEN`), both gitignored; templates in the `.example` files. Rerun `pnpm --filter @talk/api types` after changing `apps/api/wrangler.jsonc`.
+- The web app's service worker is hand-written in `apps/web/src-sw/sw.ts` (injectManifest, own tsconfig with the WebWorker lib): it precaches the shell and handles push (ADR 0008). Keep heavy imports such as Zod out of it.
+- VAPID keys for push: `node apps/api/scripts/vapid-keys.mjs` prints a pair. The private half is the `VAPID_PRIVATE_KEY` secret; the public half goes to `VAPID_PUBLIC_KEY` (api) and `VITE_VAPID_PUBLIC_KEY` (web).
 - `apps/web` deploys as a static-assets Worker (`talk-web`) with `pnpm --filter @talk/web run deploy`. Deploying is outward-facing: only on the user's request.
 - pnpm blocks dependency install scripts: approve one with `pnpm approve-builds <pkg>` (recorded in `pnpm-workspace.yaml`).
 

@@ -1,5 +1,6 @@
 import js from "@eslint/js";
 import prettier from "eslint-config-prettier";
+import globals from "globals";
 import reactHooks from "eslint-plugin-react-hooks";
 import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
@@ -20,7 +21,7 @@ export default defineConfig(
   {
     languageOptions: {
       parserOptions: {
-        projectService: true,
+        projectService: { allowDefaultProject: ["apps/*/scripts/*.mjs"] },
         tsconfigRootDir: import.meta.dirname,
       },
     },
@@ -31,6 +32,10 @@ export default defineConfig(
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
     },
+  },
+  {
+    files: ["apps/*/scripts/*.mjs"],
+    languageOptions: { globals: globals.node },
   },
   {
     files: ["apps/web/**/*.{ts,tsx}"],

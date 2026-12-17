@@ -10,6 +10,10 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
+      // Own service worker for push notifications (F-52); Workbox still precaches the shell.
+      strategies: "injectManifest",
+      srcDir: "src-sw",
+      filename: "sw.ts",
       // Icons, favicon and apple-touch-icon generated at build time from public/favicon.svg.
       pwaAssets: { preset: "minimal-2023", image: "public/favicon.svg" },
       manifest: {
@@ -25,7 +29,7 @@ export default defineConfig({
         theme_color: THEME_COLOR,
         background_color: BACKGROUND_COLOR,
       },
-      workbox: {
+      injectManifest: {
         // The plugin adds manifest.webmanifest itself; listing it here too breaks precaching.
         globPatterns: ["**/*.{js,css,html,svg,png,ico}"],
       },

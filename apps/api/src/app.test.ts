@@ -4,6 +4,7 @@ import { describe, expect, test, vi } from "vitest";
 
 import { type Bindings, createApp } from "./app.ts";
 import type { LlmClient, LlmEvent } from "./llm.ts";
+import type { ReminderGate } from "./push/reminder.ts";
 import type { SpeechToText } from "./speech-to-text.ts";
 import { type CounterStore, Ledger } from "./usage/ledger.ts";
 
@@ -12,11 +13,15 @@ const ORIGIN = "https://web.example.test";
 const env: Bindings = {
   AI: {} as unknown as Ai,
   USAGE: {} as unknown as DurableObjectNamespace,
+  REMINDERS: {} as unknown as DurableObjectNamespace,
   APP_TOKEN: TOKEN,
   ANTHROPIC_API_KEY: "sk-test",
   ALLOWED_ORIGINS: ORIGIN,
   EVALUATE_MODEL: "claude-sonnet-5-5",
   EVALUATE_FALLBACK_MODEL: "claude-sonnet-5",
+  VAPID_PUBLIC_KEY: "pub",
+  VAPID_PRIVATE_KEY: "priv",
+  VAPID_SUBJECT: "https://web.example.test",
 };
 
 const transcript: Transcript = {
@@ -81,12 +86,19 @@ function setup({ stt, llm, limits }: SetupOptions = {}) {
     dailyAudioMs: 3_600_000,
     ...limits,
   });
+  const reminder = {
+    setDaily: vi.fn(() => Promise.resolve({ nextAt: Date.parse("2026-12-18T07:30:00Z") })),
+    scheduleTest: vi.fn(() => Promise.resolve({ nextAt: Date.parse("2026-12-17T10:01:00Z") })),
+    clear: vi.fn(() => Promise.resolve()),
+  } satisfies ReminderGate;
+  const reminders = vi.fn((_env: Bindings, _endpoint: string) => Promise.resolve(reminder));
   const app = createApp({
     speechToText: () => ({ transcribe }),
     llm: () => ({ stream }),
     usage: () => ledger,
+    reminders,
   });
-  return { app, transcribe, stream, ledger };
+  return { app, transcribe, stream, ledger, reminder, reminders };
 }
 
 type App = ReturnType<typeof setup>["app"];
@@ -292,6 +304,80 @@ test("GET /budget reports usage against the limits", async () => {
   await evaluate(app);
   const res = await app.request("/budget", { headers: authed() }, env);
   expect(await res.json()).toMatchObject({ claudeCalls: 1, claudeCallsLimit: 100, capUsd: 10 });
+});
+
+describe("reminder (F-52)", () => {
+  const subscription = {
+    endpoint: "https://push.example.test/sub/abc",
+    expirationTime: null,
+    keys: { p256dh: "BPub", auth: "secret" },
+  };
+
+  function call(
+    app: App,
+    method: string,
+    path: string,
+    body: unknown,
+    over: Partial<Bindings> = {},
+  ) {
+    return app.request(
+      path,
+      {
+        method,
+        headers: authed({ "Content-Type": "application/json" }),
+        body: JSON.stringify(body),
+      },
+      { ...env, ...over },
+    );
+  }
+
+  test("PUT /reminder schedules the daily reminder for this subscription", async () => {
+    const { app, reminder, reminders } = setup();
+    const res = await call(app, "PUT", "/reminder", { subscription, time: "08:30" });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ nextAt: "2026-12-18T07:30:00.000Z" });
+    expect(reminders).toHaveBeenCalledWith(expect.anything(), subscription.endpoint);
+    expect(reminder.setDaily).toHaveBeenCalledWith(subscription, "08:30");
+  });
+
+  test("POST /reminder/test schedules a test notification", async () => {
+    const { app, reminder } = setup();
+    const res = await call(app, "POST", "/reminder/test", { subscription });
+    expect(await res.json()).toEqual({ nextAt: "2026-12-17T10:01:00.000Z" });
+    expect(reminder.scheduleTest).toHaveBeenCalledWith(subscription);
+  });
+
+  test("DELETE /reminder clears it", async () => {
+    const { app, reminder } = setup();
+    const res = await call(app, "DELETE", "/reminder", { endpoint: subscription.endpoint });
+    expect(res.status).toBe(204);
+    expect(reminder.clear).toHaveBeenCalled();
+  });
+
+  test("rejects bad times and non-https endpoints", async () => {
+    const { app, reminder } = setup();
+    expect((await call(app, "PUT", "/reminder", { subscription, time: "8h30" })).status).toBe(400);
+    const http = { ...subscription, endpoint: "http://push.example.test/x" };
+    expect(
+      (await call(app, "PUT", "/reminder", { subscription: http, time: "08:30" })).status,
+    ).toBe(400);
+    expect(reminder.setDaily).not.toHaveBeenCalled();
+  });
+
+  test("fails closed without VAPID keys", async () => {
+    const { app, reminder } = setup();
+    const res = await call(
+      app,
+      "PUT",
+      "/reminder",
+      { subscription, time: "08:30" },
+      {
+        VAPID_PRIVATE_KEY: "",
+      },
+    );
+    expect(res.status).toBe(500);
+    expect(reminder.setDaily).not.toHaveBeenCalled();
+  });
 });
 
 describe("CORS", () => {
