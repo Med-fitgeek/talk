@@ -1,0 +1,50 @@
+:root {
+  --color-text: #1b1b1b;
+  --color-muted: #4a4a4a;
+  --color-bg: #f7f5f0;
+  --color-accent: #1f3a5f;
+  color-scheme: light;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  font-size: 100%;
+  line-height: 1.5;
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+}
+
+.app {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: max(1.5rem, env(safe-area-inset-top)) 1.25rem max(1.5rem, env(safe-area-inset-bottom));
+}
+
+h1 {
+  margin: 0 0 0.5rem;
+  font-size: 2rem;
+  color: var(--color-accent);
+}
+
+.tagline {
+  margin: 0 0 1.5rem;
+  font-size: 1.125rem;
+}
+
+.hint,
+.status {
+  color: var(--color-muted);
+}

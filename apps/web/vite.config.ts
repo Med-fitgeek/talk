@@ -1,0 +1,39 @@
+import react from "@vitejs/plugin-react";
+import { VitePWA } from "vite-plugin-pwa";
+import { defineConfig } from "vitest/config";
+
+const THEME_COLOR = "#1f3a5f";
+const BACKGROUND_COLOR = "#f7f5f0";
+
+export default defineConfig({
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: "autoUpdate",
+      // Icons, favicon and apple-touch-icon generated at build time from public/favicon.svg.
+      pwaAssets: { preset: "minimal-2023", image: "public/favicon.svg" },
+      manifest: {
+        id: "/",
+        name: "Talk",
+        short_name: "Talk",
+        description: "Entraînement quotidien à la repartie et à la prise de parole.",
+        lang: "fr",
+        dir: "ltr",
+        start_url: "/",
+        scope: "/",
+        display: "standalone",
+        theme_color: THEME_COLOR,
+        background_color: BACKGROUND_COLOR,
+      },
+      workbox: {
+        // The plugin adds manifest.webmanifest itself; listing it here too breaks precaching.
+        globPatterns: ["**/*.{js,css,html,svg,png,ico}"],
+      },
+    }),
+  ],
+  test: {
+    environment: "jsdom",
+    setupFiles: ["./src/test-setup.ts"],
+    include: ["src/**/*.test.{ts,tsx}"],
+  },
+});

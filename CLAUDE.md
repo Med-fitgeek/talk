@@ -27,6 +27,7 @@ Scripts are in the root `package.json`; `pnpm check` runs everything CI should r
 - Strict flags live in `tsconfig.base.json`, including `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. Fix the type; keep the flags.
 - Vitest runs every package as a project from the root config. A package that needs a different environment (jsdom for `web`, the Workers pool for `api`) adds its own `vitest.config.ts`.
 - The pre-commit hook (simple-git-hooks) runs lint-staged, typecheck and tests. Once T1.1 lands, add the corpus validation to it. After editing the hook in `package.json`, run `pnpm exec simple-git-hooks`.
+- PWA behaviour (installability, offline) is covered by `pnpm --filter @talk/web test:e2e` (Playwright on the installed Google Chrome, not in the hook). The Claude desktop app's browser pane refuses every service worker, so check PWA behaviour there with the e2e tests, not by hand.
 - pnpm blocks dependency install scripts: approve one with `pnpm approve-builds <pkg>` (recorded in `pnpm-workspace.yaml`).
 
 ## Skills

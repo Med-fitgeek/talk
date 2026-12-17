@@ -1,2 +1,6 @@
 specs/
 pnpm-lock.yaml
+dev-dist/
+dist/
+test-results/
+playwright-report/
