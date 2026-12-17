@@ -3,6 +3,8 @@ import { MAX_AUDIO_BYTES } from "@talk/shared";
 import { describe, expect, test, vi } from "vitest";
 
 import { type Bindings, createApp } from "./app.ts";
+import type { BuiltPrompt } from "@talk/prompts";
+
 import type { LlmClient, LlmEvent } from "./llm.ts";
 import type { ReminderGate } from "./push/reminder.ts";
 import type { SpeechToText } from "./speech-to-text.ts";
@@ -35,24 +37,50 @@ const transcript: Transcript = {
   language: "fr",
 };
 
-const llmEvents: LlmEvent[] = [
-  { type: "text", text: "Bonne " },
-  { type: "text", text: "réponse." },
-  {
-    type: "done",
-    stopReason: "end_turn",
-    model: "claude-sonnet-5-5",
-    usage: [
-      {
-        model: "claude-sonnet-5-5",
-        inputTokens: 300,
-        outputTokens: 40,
-        cacheReadTokens: 0,
-        cacheWriteTokens: 0,
-      },
-    ],
+const evaluationOutput = {
+  rubricVersion: "repartie-v1",
+  criteria: {
+    pertinence: { score: 3, justification: "Répond à l'enjeu." },
+    ton: { score: 2, justification: "Adapté." },
+    concision: { score: 3, justification: "Deux phrases." },
+    effet: { score: 2, justification: "Désamorce." },
   },
-];
+  detectedTechniques: ["technique.conceder-puis-contrer"],
+  improvement: "Termine par une proposition.",
+  modelAnswers: [
+    {
+      technique: "technique.conceder-puis-contrer",
+      text: "C'est arrivé deux fois, et voici ma solution.",
+    },
+    { technique: "technique.demander-une-precision", text: "Sur quels dossiers en particulier ?" },
+  ],
+  privacyFlag: false,
+};
+const evaluationJson = JSON.stringify(evaluationOutput);
+
+const doneEvent: LlmEvent = {
+  type: "done",
+  stopReason: "end_turn",
+  model: "claude-sonnet-5-5",
+  usage: [
+    {
+      model: "claude-sonnet-5-5",
+      inputTokens: 300,
+      outputTokens: 40,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+    },
+  ],
+};
+
+function reply(text: string): LlmEvent[] {
+  return [
+    { type: "text", text: text.slice(0, 40) },
+    { type: "text", text: text.slice(40) },
+    doneEvent,
+  ];
+}
+const llmEvents = reply(evaluationJson);
 
 function memoryStore(): CounterStore {
   const map = new Map<string, number>();
@@ -67,18 +95,20 @@ function memoryStore(): CounterStore {
 
 interface SetupOptions {
   stt?: SpeechToText["transcribe"];
-  llm?: LlmClient["stream"];
+  llm?: () => AsyncIterable<LlmEvent>;
   limits?: Partial<ConstructorParameters<typeof Ledger>[1]>;
 }
 
 function setup({ stt, llm, limits }: SetupOptions = {}) {
   const transcribe = vi.fn(stt ?? (() => Promise.resolve(transcript)));
-  const stream = vi.fn(
-    llm ??
+  const stream = vi.fn((_prompt: BuiltPrompt, _options: { model: string; fallbackModel: string }) =>
+    (
+      llm ??
       async function* () {
         await Promise.resolve();
         yield* llmEvents;
-      },
+      }
+    )(),
   );
   const ledger = new Ledger(memoryStore(), {
     dailyClaudeCalls: 100,
@@ -92,9 +122,11 @@ function setup({ stt, llm, limits }: SetupOptions = {}) {
     clear: vi.fn(() => Promise.resolve()),
   } satisfies ReminderGate;
   const reminders = vi.fn((_env: Bindings, _endpoint: string) => Promise.resolve(reminder));
+  // The fake does not care about the output type of the prompt it receives.
+  const client: LlmClient = { stream: (prompt, options) => stream(prompt as BuiltPrompt, options) };
   const app = createApp({
     speechToText: () => ({ transcribe }),
-    llm: () => ({ stream }),
+    llm: () => client,
     usage: () => ledger,
     reminders,
   });
@@ -139,10 +171,31 @@ function evaluate(
   );
 }
 
+const card = (id: string, name: string) => ({
+  id,
+  name,
+  principle: "Principe.",
+  whenToUse: ["Quand c'est utile."],
+  whenToAvoid: ["Quand ce ne l'est pas."],
+});
+
 const validEvaluation = {
-  exerciseType: "smoke",
-  instruction: "Ton collègue dit : « Tu es toujours en retard. » Réponds.",
-  answer: "C'est arrivé deux fois ce mois-ci, parlons des solutions.",
+  exerciseType: "flash-drill",
+  rubricVersion: "repartie-v1",
+  scenario: {
+    id: "scenario.trop-lent",
+    register: "pro-assertif",
+    context: "Point hebdomadaire avec votre manager.",
+    theirLine: "Tu mets trop de temps sur tes dossiers.",
+  },
+  techniques: [
+    card("technique.conceder-puis-contrer", "Concéder puis contrer"),
+    card("technique.demander-une-precision", "Demander une précision"),
+  ],
+  imposedTechniqueId: null,
+  timeLimitSeconds: 20,
+  answer: "C'est arrivé deux fois, et sur des dossiers qui ont changé en route.",
+  metrics: { latencyMs: 1500, wordsPerMinute: 160 },
 };
 
 function sseEvents(text: string): { event: string; data: unknown }[] {
@@ -224,20 +277,25 @@ describe("POST /transcribe", () => {
 });
 
 describe("POST /evaluate", () => {
-  test("streams the feedback, then records the cost", async () => {
+  test("streams the feedback, sends the validated evaluation, then records the cost", async () => {
     const { app, stream, ledger } = setup();
     const res = await evaluate(app);
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toContain("text/event-stream");
     expect(sseEvents(await res.text())).toEqual([
-      { event: "delta", data: { text: "Bonne " } },
-      { event: "delta", data: { text: "réponse." } },
+      { event: "delta", data: { text: evaluationJson.slice(0, 40) } },
+      { event: "delta", data: { text: evaluationJson.slice(40) } },
       {
         event: "done",
-        data: { stopReason: "end_turn", promptVersion: "smoke@0", model: "claude-sonnet-5-5" },
+        data: {
+          evaluation: evaluationOutput,
+          promptVersion: "repartie-evaluate@1",
+          rubricVersion: "repartie-v1",
+          model: "claude-sonnet-5-5",
+        },
       },
     ]);
-    expect(stream).toHaveBeenCalledWith(expect.objectContaining({ id: "smoke@0" }), {
+    expect(stream).toHaveBeenCalledWith(expect.objectContaining({ id: "repartie-evaluate@1" }), {
       model: "claude-sonnet-5-5",
       fallbackModel: "claude-sonnet-5",
     });
@@ -271,7 +329,7 @@ describe("POST /evaluate", () => {
 
   test("rejects an invalid body without spending quota", async () => {
     const { app, ledger } = setup();
-    expect((await evaluate(app, { exerciseType: "smoke", instruction: "x" })).status).toBe(400);
+    expect((await evaluate(app, { ...validEvaluation, answer: "" })).status).toBe(400);
     expect((await evaluate(app, { ...validEvaluation, exerciseType: "joute" })).status).toBe(400);
     expect((await ledger.budget()).claudeCalls).toBe(0);
   });
@@ -283,6 +341,60 @@ describe("POST /evaluate", () => {
     );
     expect((await evaluate(app, validEvaluation, { EVALUATE_MODEL: "claude-x" })).status).toBe(500);
     expect(stream).not.toHaveBeenCalled();
+  });
+
+  test("starts over once on an invalid output, then succeeds", async () => {
+    const outputs = [
+      reply(JSON.stringify({ ...evaluationOutput, modelAnswers: [] })),
+      reply(evaluationJson),
+    ];
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { app, ledger } = setup({
+      llm: async function* () {
+        await Promise.resolve();
+        yield* outputs.shift() ?? [];
+      },
+    });
+    const events = sseEvents(await (await evaluate(app)).text()).map((e) => e.event);
+    expect(events).toEqual(["delta", "delta", "retry", "delta", "delta", "done"]);
+    const budget = await ledger.budget();
+    expect(budget.claudeCalls).toBe(1); // one call for the quota, two paid attempts
+    expect(budget.spentUsd).toBeCloseTo((2 * (300 * 2 + 40 * 10)) / 1e6);
+  });
+
+  test("rejects model answers that use a technique outside the corpus sent", async () => {
+    const invented = {
+      ...evaluationOutput,
+      modelAnswers: [
+        ...evaluationOutput.modelAnswers,
+        { technique: "technique.inventee", text: "x" },
+      ],
+    };
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { app } = setup({
+      llm: async function* () {
+        await Promise.resolve();
+        yield* reply(JSON.stringify(invented));
+      },
+    });
+    const events = sseEvents(await (await evaluate(app)).text());
+    expect(events.map((e) => e.event)).toEqual([
+      "delta",
+      "delta",
+      "retry",
+      "delta",
+      "delta",
+      "error",
+    ]);
+  });
+
+  test("rejects an imposed technique that is not among the cards", async () => {
+    const { app } = setup();
+    const res = await evaluate(app, {
+      ...validEvaluation,
+      imposedTechniqueId: "technique.recadrer",
+    });
+    expect(res.status).toBe(400);
   });
 
   test("sends an error event when the provider fails mid-stream", async () => {

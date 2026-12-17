@@ -1,4 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Node types for the tests that read the specs; the prompts themselves must stay runtime-neutral.
+    "types": ["node"]
+  },
   "include": ["src"]
 }

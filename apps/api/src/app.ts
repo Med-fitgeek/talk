@@ -1,8 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { buildEvaluatePrompt } from "@talk/prompts";
+import { type BuiltPrompt, buildEvaluatePrompt } from "@talk/prompts";
 import {
   type ApiErrorCode,
   DeleteReminderRequest,
+  type EvaluateDone,
   EvaluateRequest,
   MAX_AUDIO_BYTES,
   type QuotaRefusal,
@@ -151,18 +152,33 @@ export function createApp(deps: Dependencies) {
         await stream.writeSSE({ event, data: JSON.stringify(data) }).catch(() => undefined);
       };
       try {
-        for await (const event of llm.stream(prompt, { model, fallbackModel })) {
-          if (event.type === "text") {
-            await send("delta", { text: event.text });
-          } else {
-            await usage.recordClaudeCost(costMicroUsd(event.usage));
-            await send("done", {
-              stopReason: event.stopReason,
-              promptVersion: prompt.id,
-              model: event.model,
-            });
+        // prompts.md rule 2: validate the output, start over once if it is invalid.
+        for (let attempt = 1; attempt <= 2; attempt++) {
+          if (attempt > 1) await send("retry", { reason: "invalid_output" });
+          let text = "";
+          let servedBy = model;
+          for await (const event of llm.stream(prompt, { model, fallbackModel })) {
+            if (event.type === "text") {
+              text += event.text;
+              await send("delta", { text: event.text });
+            } else {
+              servedBy = event.model;
+              await usage.recordClaudeCost(costMicroUsd(event.usage));
+            }
           }
+          const evaluation = validOutput(prompt, text);
+          if (evaluation) {
+            await send("done", {
+              evaluation,
+              promptVersion: prompt.id,
+              rubricVersion: prompt.rubricVersion,
+              model: servedBy,
+            } satisfies EvaluateDone);
+            return;
+          }
+          console.error(JSON.stringify({ route: "/evaluate", error: "invalid_output", attempt }));
         }
+        await send("error", { error: "evaluation_failed" satisfies ApiErrorCode });
       } catch (error) {
         logError("/evaluate", error);
         await send("error", { error: "evaluation_failed" satisfies ApiErrorCode });
@@ -207,6 +223,19 @@ export function createApp(deps: Dependencies) {
 
 function scheduled(c: AppContext, { nextAt }: { nextAt: number }) {
   return c.json({ nextAt: new Date(nextAt).toISOString() } satisfies ReminderScheduled);
+}
+
+/** Parses the model's JSON and runs the schema and the prompt's own checks. */
+function validOutput<T>(prompt: BuiltPrompt<T>, text: string): T | null {
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const parsed = prompt.outputSchema.safeParse(json);
+  if (!parsed.success) return null;
+  return prompt.check(parsed.data).length === 0 ? parsed.data : null;
 }
 
 function fail(c: AppContext, status: 400 | 401 | 413 | 415 | 500 | 502, error: ApiErrorCode) {

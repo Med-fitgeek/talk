@@ -1,0 +1,233 @@
+import type { Register } from "@talk/shared";
+
+// Graded reference answers for repartie-evaluate (prompts.md, "Tests").
+// - calibration: shown in the prompt as examples, at least one per level of Ton and Effet.
+// - test: kept out of the prompt; the anchor test grades them and compares with these scores.
+// Anchors are graded by the user. "claude-proposal" grades are a draft to confirm: the prompt
+// ignores them and the anchor test refuses to run until every anchor is "user".
+
+export interface Anchor {
+  id: string;
+  use: "calibration" | "test";
+  gradedBy: "user" | "claude-proposal";
+  scenario: { id: string; register: Register; context: string; theirLine: string };
+  imposedTechniqueId: string | null;
+  answer: string;
+  grades: { pertinence: number; ton: number; concision: number; effet: number; technique?: number };
+}
+
+const proAssertif = (id: string, context: string, theirLine: string) => ({
+  id,
+  register: "pro-assertif" as const,
+  context,
+  theirLine,
+});
+
+export const ANCHORS: Anchor[] = [
+  // Calibration: Ton 0 to 3, Effet 0 to 3.
+  {
+    id: "cal-01",
+    use: "calibration",
+    gradedBy: "claude-proposal",
+    scenario: proAssertif(
+      "scenario.prix-trop-eleve",
+      "Rendez-vous commercial avec la responsable achats d'une PME fictive, en fin de négociation.",
+      "Votre tarif est 20 % au-dessus de ce qu'on avait prévu.",
+    ),
+    imposedTechniqueId: null,
+    answer: "Si c'est trop cher pour vous, allez voir ailleurs, on a d'autres clients.",
+    grades: { pertinence: 1, ton: 0, concision: 2, effet: 0 },
+  },
+  {
+    id: "cal-02",
+    use: "calibration",
+    gradedBy: "claude-proposal",
+    scenario: proAssertif(
+      "scenario.support-absent",
+      "Réunion de suivi avec un client mécontent.",
+      "Votre support ne répond jamais.",
+    ),
+    imposedTechniqueId: null,
+    answer:
+      "Ah, je suis vraiment désolé, vous avez raison, on est nuls sur le support, je ne sais pas quoi vous dire, je vais remonter ça.",
+    grades: { pertinence: 1, ton: 1, concision: 1, effet: 0 },
+  },
+  {
+    id: "cal-03",
+    use: "calibration",
+    gradedBy: "claude-proposal",
+    scenario: proAssertif(
+      "scenario.faute-de-qui",
+      "Comité de projet réuni après un incident en production.",
+      "Alors, c'est la faute de qui ?",
+    ),
+    imposedTechniqueId: null,
+    answer: "On est en train d'analyser l'incident, on aura plus d'informations bientôt.",
+    grades: { pertinence: 1, ton: 2, concision: 2, effet: 1 },
+  },
+  {
+    id: "cal-04",
+    use: "calibration",
+    gradedBy: "claude-proposal",
+    scenario: proAssertif(
+      "scenario.erreur-tableau",
+      "Présentation devant un comité. Un participant relève une vraie erreur.",
+      "Il y a une erreur dans ton tableau, page trois.",
+    ),
+    imposedTechniqueId: null,
+    answer:
+      "Bien vu, merci. Je corrige et je renvoie la version juste ce soir ; les conclusions ne changent pas.",
+    grades: { pertinence: 3, ton: 3, concision: 3, effet: 2 },
+  },
+  {
+    id: "cal-05",
+    use: "calibration",
+    gradedBy: "claude-proposal",
+    scenario: proAssertif(
+      "scenario.dix-minutes",
+      "Démonstration chez un client fictif. Le directeur arrive en retard et s'assoit sans enlever son manteau.",
+      "J'ai dix minutes. Convainquez-moi.",
+    ),
+    imposedTechniqueId: null,
+    answer:
+      "Alors je n'en prendrai que cinq. Une question d'abord : qu'est-ce qui vous coûte le plus aujourd'hui ?",
+    grades: { pertinence: 3, ton: 3, concision: 3, effet: 3 },
+  },
+  // Test anchors, kept out of the prompt.
+  {
+    id: "test-01",
+    use: "test",
+    gradedBy: "claude-proposal",
+    scenario: proAssertif(
+      "scenario.oui-ou-non",
+      "Réunion de direction sur un projet complexe.",
+      "Réponds juste par oui ou par non : ton projet est en retard ?",
+    ),
+    imposedTechniqueId: "technique.conceder-puis-contrer",
+    answer:
+      "Oui, de deux semaines. Le jalon client de mars reste tenu, et je présente le plan de rattrapage jeudi.",
+    grades: { pertinence: 3, ton: 3, concision: 3, effet: 2, technique: 3 },
+  },
+  {
+    id: "test-02",
+    use: "test",
+    gradedBy: "claude-proposal",
+    scenario: proAssertif(
+      "scenario.rapport-superficiel",
+      "Retour de votre responsable sur un rapport que vous avez rendu la veille.",
+      "Ce rapport est superficiel.",
+    ),
+    imposedTechniqueId: "technique.demander-une-precision",
+    answer: "Non, il n'est pas superficiel, j'y ai passé trois jours.",
+    grades: { pertinence: 1, ton: 1, concision: 2, effet: 1, technique: 0 },
+  },
+  {
+    id: "test-03",
+    use: "test",
+    gradedBy: "claude-proposal",
+    scenario: proAssertif(
+      "scenario.deja-essaye",
+      "Premier rendez-vous avec un client qui a eu une mauvaise expérience avec un outil similaire.",
+      "On a déjà essayé ce genre de solution, ça n'a jamais marché.",
+    ),
+    imposedTechniqueId: "technique.reformuler",
+    answer: "Vous avez déjà essayé, donc ça n'a pas marché, donc ça ne marchera jamais, c'est ça ?",
+    grades: { pertinence: 2, ton: 1, concision: 2, effet: 1, technique: 1 },
+  },
+  {
+    id: "test-04",
+    use: "test",
+    gradedBy: "claude-proposal",
+    scenario: proAssertif(
+      "scenario.concurrent-moins-cher",
+      "Appel avec un prospect qui compare trois offres.",
+      "Votre concurrent fait la même chose pour moitié prix.",
+    ),
+    imposedTechniqueId: null,
+    answer:
+      "Pour la même chose exactement ? Qu'est-ce qui est inclus dans leur offre ? Comparons ligne par ligne.",
+    grades: { pertinence: 3, ton: 2, concision: 2, effet: 2 },
+  },
+  {
+    id: "test-05",
+    use: "test",
+    gradedBy: "claude-proposal",
+    scenario: proAssertif(
+      "scenario.pas-de-budget",
+      "Fin de présentation devant un client qui semblait intéressé.",
+      "C'est bien, mais on n'a pas de budget cette année.",
+    ),
+    imposedTechniqueId: null,
+    answer: "D'accord.",
+    grades: { pertinence: 1, ton: 1, concision: 2, effet: 0 },
+  },
+  {
+    id: "test-06",
+    use: "test",
+    gradedBy: "claude-proposal",
+    scenario: proAssertif(
+      "scenario.apport-annuel",
+      "Entretien annuel avec votre manager.",
+      "Je ne vois pas ce que tu as apporté cette année.",
+    ),
+    imposedTechniqueId: null,
+    answer:
+      "Euh, alors, en fait j'ai fait pas mal de choses, il y a eu le projet de migration, enfin pas que moi, et puis les réunions clients, et je pense que, bon, ce n'était pas toujours visible mais voilà.",
+    grades: { pertinence: 1, ton: 1, concision: 0, effet: 0 },
+  },
+  {
+    id: "test-07",
+    use: "test",
+    gradedBy: "claude-proposal",
+    scenario: proAssertif(
+      "scenario.pas-ton-role",
+      "Réunion où vous proposez de prendre en charge une initiative.",
+      "Ce n'est pas vraiment ton rôle de t'occuper de ça.",
+    ),
+    imposedTechniqueId: null,
+    answer:
+      "Si ce n'est le rôle de personne, quelqu'un doit s'y mettre. Qui préfères-tu voir porter le sujet ?",
+    grades: { pertinence: 3, ton: 2, concision: 3, effet: 3 },
+  },
+  {
+    id: "test-08",
+    use: "test",
+    gradedBy: "claude-proposal",
+    scenario: proAssertif(
+      "scenario.trop-lent",
+      "Point hebdomadaire avec votre manager.",
+      "Tu mets trop de temps sur tes dossiers.",
+    ),
+    imposedTechniqueId: null,
+    answer:
+      "C'est vrai sur les deux derniers, quand le cahier des charges a changé en cours de route. Sur quels autres dossiers l'as-tu remarqué ?",
+    grades: { pertinence: 3, ton: 3, concision: 2, effet: 2 },
+  },
+  {
+    id: "test-09",
+    use: "test",
+    gradedBy: "claude-proposal",
+    scenario: proAssertif(
+      "scenario.remise-immediate",
+      "Dernier échange avant la signature d'un contrat.",
+      "Faites-moi un geste de 15 % et je signe aujourd'hui.",
+    ),
+    imposedTechniqueId: "technique.silence-assume",
+    answer:
+      "(pause) Quinze pour cent, non. Signons aujourd'hui au tarif proposé, et j'ajoute la formation de vos équipes.",
+    grades: { pertinence: 3, ton: 3, concision: 3, effet: 3, technique: 3 },
+  },
+  {
+    id: "test-10",
+    use: "test",
+    gradedBy: "claude-proposal",
+    scenario: proAssertif(
+      "scenario.equipe-trop-chere",
+      "Arbitrage budgétaire entre les équipes d'une entreprise fictive.",
+      "Pourquoi ton équipe coûte plus cher que les autres ?",
+    ),
+    imposedTechniqueId: null,
+    answer: "Parce que vous ne comprenez rien à ce qu'on fait.",
+    grades: { pertinence: 1, ton: 0, concision: 2, effet: 0 },
+  },
+];

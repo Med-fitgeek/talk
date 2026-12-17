@@ -1,14 +1,14 @@
-import type { EvaluateRequest, EvaluateTarget } from "@talk/shared";
+import type { EvaluateRequest, RepartieEvaluation } from "@talk/shared";
 
-import { buildSmokePrompt } from "./smoke/prompt.ts";
+import { buildRepartieEvaluatePrompt } from "./repartie-evaluate/prompt.ts";
 import type { BuiltPrompt } from "./types.ts";
 
 export type { BuiltPrompt } from "./types.ts";
+export { ANCHORS, type Anchor } from "./repartie-evaluate/anchors.ts";
+export { REPARTIE_EVALUATE_ID, buildRepartieEvaluatePrompt } from "./repartie-evaluate/prompt.ts";
+export { RUBRIC, RUBRIC_VERSION } from "./repartie-evaluate/rubric.ts";
 
-const EVALUATE_PROMPTS: Record<EvaluateTarget, (request: EvaluateRequest) => BuiltPrompt> = {
-  smoke: buildSmokePrompt,
-};
-
-export function buildEvaluatePrompt(request: EvaluateRequest): BuiltPrompt {
-  return EVALUATE_PROMPTS[request.exerciseType](request);
+/** The evaluation prompt for a request; one per exercise type. */
+export function buildEvaluatePrompt(request: EvaluateRequest): BuiltPrompt<RepartieEvaluation> {
+  return buildRepartieEvaluatePrompt(request);
 }
