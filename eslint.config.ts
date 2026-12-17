@@ -11,6 +11,7 @@ export default defineConfig(
     "**/coverage/",
     "**/.wrangler/",
     "**/dev-dist/",
+    "**/worker-configuration.d.ts",
     "specs/",
   ]),
   js.configs.recommended,

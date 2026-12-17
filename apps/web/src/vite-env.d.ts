@@ -1,0 +1,10 @@
+interface ImportMetaEnv {
+  /** Base URL of the API Worker, without trailing slash. */
+  readonly VITE_API_URL: string;
+  /** App token sent to the API (NF-03, v1: shipped in the client bundle). */
+  readonly VITE_APP_TOKEN: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}

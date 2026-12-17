@@ -1,0 +1,12 @@
+// Hono API Worker (architecture.md). Secret: APP_TOKEN (wrangler secret put APP_TOKEN).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "talk-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "ai": { "binding": "AI" },
+  "vars": {
+    "ALLOWED_ORIGINS": "https://talk-web.ndongomedoune-ndiaye.workers.dev,http://localhost:5173,http://localhost:4173",
+  },
+  "observability": { "enabled": true },
+}

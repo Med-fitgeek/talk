@@ -28,6 +28,8 @@ Scripts are in the root `package.json`; `pnpm check` runs everything CI should r
 - Vitest runs every package as a project from the root config. A package that needs a different environment (jsdom for `web`, the Workers pool for `api`) adds its own `vitest.config.ts`.
 - The pre-commit hook (simple-git-hooks) runs lint-staged, typecheck and tests. Once T1.1 lands, add the corpus validation to it. After editing the hook in `package.json`, run `pnpm exec simple-git-hooks`.
 - PWA behaviour (installability, offline) is covered by `pnpm --filter @talk/web test:e2e` (Playwright on the installed Google Chrome, not in the hook). The Claude desktop app's browser pane refuses every service worker, so check PWA behaviour there with the e2e tests, not by hand. Set `E2E_BASE_URL` to run them against a deployed build.
+- `apps/api` routes are tested under Node through `createApp` with fake providers (`@cloudflare/vitest-pool-workers` needs Vitest 4; see ADR 0006 note). Live checks against Workers AI use `wrangler dev`, which runs the AI binding remotely on the user's account.
+- Local secrets: `apps/api/.dev.vars` (`APP_TOKEN`) and `apps/web/.env.local` (`VITE_API_URL`, `VITE_APP_TOKEN`), both gitignored; templates in the `.example` files. Rerun `pnpm --filter @talk/api types` after changing `apps/api/wrangler.jsonc`.
 - `apps/web` deploys as a static-assets Worker (`talk-web`) with `pnpm --filter @talk/web run deploy`. Deploying is outward-facing: only on the user's request.
 - pnpm blocks dependency install scripts: approve one with `pnpm approve-builds <pkg>` (recorded in `pnpm-workspace.yaml`).
 

@@ -31,7 +31,7 @@ test("is installable", async ({ page, request }) => {
 // The app shell opens without network once the service worker has precached it.
 test("opens offline after the first visit", async ({ page, context }) => {
   await page.goto("/");
-  await expect(page.getByRole("status")).toHaveText(/hors-ligne/);
+  await expect(page.getByText(/prête à fonctionner hors-ligne/)).toBeVisible();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
 
   await context.setOffline(true);

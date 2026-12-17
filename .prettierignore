@@ -4,3 +4,4 @@ dev-dist/
 dist/
 test-results/
 playwright-report/
+worker-configuration.d.ts

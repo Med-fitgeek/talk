@@ -14,5 +14,5 @@ vi.mock("virtual:pwa-register/react", () => ({
 test("shows the app name and the offline-ready status", () => {
   render(<App />);
   expect(screen.getByRole("heading", { level: 1, name: "Talk" })).toBeInTheDocument();
-  expect(screen.getByRole("status")).toHaveTextContent("hors-ligne");
+  expect(screen.getByText(/prête à fonctionner hors-ligne/)).toBeInTheDocument();
 });

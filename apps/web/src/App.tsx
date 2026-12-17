@@ -1,5 +1,6 @@
 import { useRegisterSW } from "virtual:pwa-register/react";
 
+import { MicTest } from "./features/mic-test/MicTest.tsx";
 import { messages } from "./i18n/index.ts";
 
 export function App() {
@@ -15,6 +16,7 @@ export function App() {
       <p role="status" className="status">
         {offlineReady ? messages.status.offlineReady : ""}
       </p>
+      <MicTest />
     </main>
   );
 }
