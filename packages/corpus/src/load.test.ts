@@ -1,0 +1,181 @@
+import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { basename, join, resolve } from "node:path";
+
+import { describe, expect, test } from "vitest";
+
+import { loadCorpus, validatedEntries } from "./load.ts";
+
+const SPECS_CONTENT = resolve(import.meta.dirname, "../../../specs/content");
+const SOURCES = "| Clé | Source |\n|---|---|\n| `redaction-interne` | Rédaction originale |\n";
+
+async function corpusDir(files: Record<string, string>, sources = SOURCES): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), "talk-corpus-"));
+  await writeFile(join(dir, "SOURCES.md"), sources);
+  for (const [path, text] of Object.entries(files)) {
+    await mkdir(join(dir, path, ".."), { recursive: true });
+    await writeFile(join(dir, path), text);
+  }
+  return dir;
+}
+
+function technique(overrides: Record<string, string> = {}, body = "") {
+  const fields: Record<string, string> = {
+    id: "technique.recadrer",
+    kind: "technique",
+    module: "repartie",
+    level: "1",
+    version: "1",
+    status: "validated",
+    sources: "[redaction-interne]",
+    name: "Recadrer",
+    principle: "Déplacer la discussion.",
+    whenToUse: "[Quand le critère vous désavantage.]",
+    whenToAvoid: "[Quand la question est légitime.]",
+    examples: `
+  - { register: informel, theirLine: "Tu es en retard.", answer: "Parlons de l'heure de départ.", comment: Recadre. }
+  - { register: humour, theirLine: "Encore toi ?", answer: "Toujours fidèle.", comment: Léger. }`,
+    ...overrides,
+  };
+  const header = Object.entries(fields)
+    .filter(([, value]) => value !== "")
+    .map(([key, value]) => `${key}: ${value}`)
+    .join("\n");
+  return `---\n${header}\n---\n${body}`;
+}
+
+function scenario(status: string, techniqueId: string) {
+  return `---
+id: scenario.retard
+kind: scenario
+module: repartie
+level: 1
+version: 1
+status: ${status}
+register: pro-assertif
+context: Réunion d'équipe fictive.
+theirLine: "Tu rends toujours tes dossiers en retard."
+suggestedTechniques: [${techniqueId}]
+---
+`;
+}
+
+async function errorsOf(files: Record<string, string>, sources?: string) {
+  return (await loadCorpus(await corpusDir(files, sources))).errors.map((e) => e.message);
+}
+
+test("the reference examples in the specs are valid", async () => {
+  const files: Record<string, string> = {};
+  for (const name of await readdir(join(SPECS_CONTENT, "examples"))) {
+    const [kind, ...rest] = basename(name, ".md").split(".");
+    files[`${kind ?? ""}/${rest.join(".")}.md`] = await readFile(
+      join(SPECS_CONTENT, "examples", name),
+      "utf8",
+    );
+  }
+  const corpus = await loadCorpus(
+    await corpusDir(files, await readFile(join(SPECS_CONTENT, "SOURCES.md"), "utf8")),
+  );
+  expect(corpus.errors).toEqual([]);
+  expect(corpus.entries).toHaveLength(Object.keys(files).length);
+});
+
+test("loads a valid item with its Markdown body and defaults", async () => {
+  const dir = await corpusDir({
+    "technique/recadrer.md": technique({}, "\nRecadrer n'est pas éluder.\n"),
+  });
+  const corpus = await loadCorpus(dir);
+  expect(corpus.errors).toEqual([]);
+  expect(corpus.entries[0]).toMatchObject({
+    id: "technique.recadrer",
+    body: "Recadrer n'est pas éluder.",
+  });
+});
+
+test("only validated items are embedded", async () => {
+  const dir = await corpusDir({
+    "technique/recadrer.md": technique(),
+    "technique/brouillon.md": technique({ id: "technique.brouillon", status: "draft" }),
+  });
+  expect(validatedEntries(await loadCorpus(dir)).map((e) => e.id)).toEqual(["technique.recadrer"]);
+});
+
+describe("rejects", () => {
+  test("a missing header and invalid YAML", async () => {
+    expect(await errorsOf({ "technique/a.md": "pas d'en-tête" })).toEqual([
+      expect.stringContaining("Missing YAML header"),
+    ]);
+    expect(await errorsOf({ "technique/a.md": "---\nid: [\n---\n" })).toEqual([
+      expect.stringContaining("Invalid YAML"),
+    ]);
+  });
+
+  test("an unquoted French colon that turns a string into a mapping", async () => {
+    const errors = await errorsOf({
+      "technique/recadrer.md": technique({
+        whenToAvoid: "\n  - Quand la question est légitime : réponds directement.",
+      }),
+    });
+    expect(errors).toEqual([expect.stringContaining("whenToAvoid.0")]);
+  });
+
+  test("missing fields, wrong types and unknown fields", async () => {
+    const errors = await errorsOf({
+      "technique/recadrer.md": technique({ principle: "", level: "deux", nom: "typo" }),
+    });
+    expect(errors).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("principle"),
+        expect.stringContaining("level"),
+        expect.stringContaining('"nom"'),
+      ]),
+    );
+  });
+
+  test("an id that does not match the file or folder", async () => {
+    expect(await errorsOf({ "technique/autre.md": technique() })).toEqual([
+      'id must be "technique.autre" to match the file, found "technique.recadrer"',
+    ]);
+    expect(await errorsOf({ "word/recadrer.md": technique() })).toEqual(
+      expect.arrayContaining([expect.stringContaining('kind "technique" is in the "word" folder')]),
+    );
+  });
+
+  test("an unknown source key", async () => {
+    expect(
+      await errorsOf({ "technique/recadrer.md": technique({ sources: "[larousse]" }) }),
+    ).toEqual(['Unknown source "larousse": add it to content/SOURCES.md']);
+  });
+
+  test("a scenario pointing to a missing or unvalidated technique", async () => {
+    expect(
+      await errorsOf({ "scenario/retard.md": scenario("draft", "technique.inconnue") }),
+    ).toEqual(['suggestedTechniques: no technique "technique.inconnue"']);
+    expect(
+      await errorsOf({
+        "technique/recadrer.md": technique({ status: "draft" }),
+        "scenario/retard.md": scenario("validated", "technique.recadrer"),
+      }),
+    ).toEqual(['suggestedTechniques: "technique.recadrer" is not validated yet']);
+  });
+
+  test("a framework example whose parts do not match its steps", async () => {
+    const framework = await readFile(join(SPECS_CONTENT, "examples/framework.prep.md"), "utf8");
+    const broken = framework.replace("    exemple:", "    illustration:");
+    expect(
+      await errorsOf(
+        { "framework/prep.md": broken },
+        await readFile(join(SPECS_CONTENT, "SOURCES.md"), "utf8"),
+      ),
+    ).toEqual([expect.stringContaining("example.parts must have exactly the step keys")]);
+  });
+
+  test("stray files and unknown folders", async () => {
+    expect(await errorsOf({ "notes.txt": "x", "techniques/a.md": technique() })).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("Unexpected file"),
+        expect.stringContaining("Unknown kind folder"),
+      ]),
+    );
+  });
+});

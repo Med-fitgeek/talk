@@ -1,3 +1,6 @@
+import { fileURLToPath } from "node:url";
+
+import { corpusPlugin } from "@talk/corpus/vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
@@ -7,6 +10,8 @@ const BACKGROUND_COLOR = "#f7f5f0";
 
 export default defineConfig({
   plugins: [
+    // ADR 0005: an invalid corpus item fails the build; only validated items are embedded.
+    corpusPlugin({ contentDir: fileURLToPath(new URL("../../content", import.meta.url)) }),
     react(),
     VitePWA({
       registerType: "autoUpdate",

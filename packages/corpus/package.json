@@ -1,0 +1,22 @@
+{
+  "name": "@talk/corpus",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./vite": "./src/vite-plugin.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "validate": "node src/cli.ts"
+  },
+  "dependencies": {
+    "@talk/shared": "workspace:*",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "vite": "^8.4.4"
+  }
+}

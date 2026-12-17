@@ -14,7 +14,8 @@ Corpus items are the theory the app teaches. Claude drafts them; the user valida
 3. Write the item in French, `status: draft`, with:
    - a definition written in your own words, never copied from a dictionary or textbook;
    - examples using fictional people and companies only;
+   - double quotes around any YAML value that contains " : " (French spacing before a colon), otherwise YAML reads it as a key;
    - every example consistent with the item's `register` and `level` from the module roadmap in `specs/docs/modules/`.
 4. List each external source by key in `sources`, and add any new source to `content/SOURCES.md` with its licence.
-5. Run the content validation script. Done when it passes.
+5. Run `pnpm validate:content`. Done when it passes.
 6. Show the user the draft and the points you are unsure about (meaning, nuance, register). The user moves it to `validated`.

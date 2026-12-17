@@ -1,0 +1,146 @@
+import { z } from "zod";
+
+// Corpus schemas (ADR 0005). Spec: specs/content/schemas.md, which this file follows field by field.
+// Objects are strict: an unknown field is a typo, and a typo must break the build.
+
+export const ModuleId = z.enum(["repartie", "structuration", "vocabulaire", "figures", "aisance"]);
+export type ModuleId = z.infer<typeof ModuleId>;
+export const Register = z.enum(["pro-assertif", "pro-diplomatique", "informel", "humour"]);
+export type Register = z.infer<typeof Register>;
+export const ContentStatus = z.enum(["draft", "validated"]);
+export type ContentStatus = z.infer<typeof ContentStatus>;
+
+export const CONTENT_KINDS = [
+  "technique",
+  "framework",
+  "word",
+  "figure",
+  "persona",
+  "scenario",
+] as const;
+export type ContentKind = (typeof CONTENT_KINDS)[number];
+
+const text = z.string().trim().min(1);
+
+const Base = z.strictObject({
+  id: z.string().regex(/^[a-z]+\.[a-z0-9-]+$/), // "technique.recadrer"
+  module: ModuleId,
+  level: z.number().int().min(1),
+  version: z.number().int().min(1),
+  status: ContentStatus,
+  sources: z.array(z.string()).default([]), // keys of content/SOURCES.md
+});
+
+export const Technique = Base.extend({
+  kind: z.literal("technique"),
+  name: text,
+  principle: text,
+  whenToUse: z.array(text).min(1),
+  whenToAvoid: z.array(text).min(1),
+  examples: z
+    .array(z.strictObject({ register: Register, theirLine: text, answer: text, comment: text }))
+    .min(2),
+});
+
+export const Framework = Base.extend({
+  kind: z.literal("framework"),
+  name: text,
+  steps: z.array(z.strictObject({ key: text, label: text, guidance: text })).min(2),
+  useCases: z.array(text).min(1),
+  targetSeconds: z.tuple([z.number().positive(), z.number().positive()]),
+  example: z.strictObject({ topic: text, parts: z.record(z.string(), text) }),
+  counterExample: text,
+}).check((ctx) => {
+  const { steps, example, targetSeconds } = ctx.value;
+  const keys = steps.map((step) => step.key);
+  if (new Set(keys).size !== keys.length) {
+    ctx.issues.push({
+      code: "custom",
+      input: keys,
+      path: ["steps"],
+      message: "Duplicate step key",
+    });
+  }
+  const parts = Object.keys(example.parts);
+  if (parts.length !== keys.length || !keys.every((key) => parts.includes(key))) {
+    ctx.issues.push({
+      code: "custom",
+      input: parts,
+      path: ["example", "parts"],
+      message: `example.parts must have exactly the step keys: ${keys.join(", ")}`,
+    });
+  }
+  if (targetSeconds[0] > targetSeconds[1]) {
+    ctx.issues.push({
+      code: "custom",
+      input: targetSeconds,
+      path: ["targetSeconds"],
+      message: "targetSeconds must be [min, max]",
+    });
+  }
+});
+
+export const Word = Base.extend({
+  kind: z.literal("word"),
+  form: text,
+  partOfSpeech: text,
+  definition: text,
+  register: z.enum(["courant", "soutenu", "familier", "professionnel"]),
+  nuances: z.array(z.strictObject({ other: text, difference: text })).default([]),
+  examples: z.array(text).min(2),
+  commonMistakes: z.array(text).default([]),
+  theme: text,
+  frequency: z.number().nonnegative().optional(), // per million, open lexical database
+});
+
+export const Figure = Base.extend({
+  kind: z.literal("figure"),
+  name: text,
+  family: z.enum([
+    "analogie",
+    "insistance",
+    "attenuation",
+    "opposition",
+    "substitution",
+    "construction",
+    "ironie-jeu",
+  ]),
+  definition: text,
+  effect: text,
+  oralUse: text,
+  classicExamples: z.array(text).min(2),
+  conversationExamples: z.array(text).min(2),
+  confusions: z.array(z.strictObject({ with: text, difference: text })).default([]),
+});
+
+export const Persona = Base.extend({
+  kind: z.literal("persona"),
+  name: text,
+  role: text,
+  register: Register,
+  hiddenGoal: text,
+  style: text,
+  aggressiveness: z.number().int().min(1).max(5),
+  openingLines: z.array(text).min(2),
+});
+
+export const Scenario = Base.extend({
+  kind: z.literal("scenario"),
+  register: Register,
+  context: text,
+  theirLine: text,
+  suggestedTechniques: z.array(z.string()), // technique ids
+});
+
+export const ContentItem = z.discriminatedUnion("kind", [
+  Technique,
+  Framework,
+  Word,
+  Figure,
+  Persona,
+  Scenario,
+]);
+export type ContentItem = z.infer<typeof ContentItem>;
+
+/** A corpus item with its Markdown body (the long explanation under the YAML header). */
+export type CorpusEntry = ContentItem & { body: string };

@@ -14,10 +14,11 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test"
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm validate:content && pnpm test",
+    "validate:content": "node packages/corpus/src/cli.ts"
   },
   "simple-git-hooks": {
-    "pre-commit": "pnpm exec lint-staged && pnpm typecheck && pnpm test"
+    "pre-commit": "pnpm exec lint-staged && pnpm typecheck && pnpm validate:content && pnpm test"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,cjs}": [

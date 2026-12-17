@@ -16,8 +16,9 @@ The layout and each package's responsibility are in `specs/docs/architecture.md`
 
 - Dependencies flow `shared` → `engine` / `prompts` → `web` / `api`. Imports go one way along that arrow.
 - `engine` is pure: no I/O, no DOM, no clock or randomness except passed in as arguments. Build it test-first (`tdd` skill).
+- Node runs the workspace's TypeScript directly (type stripping, Node 24+), so scripts such as `packages/corpus/src/cli.ts` need no build step; keep them to erasable syntax (no enums, no namespaces).
 - Internal packages are consumed as TypeScript source (`"exports": "./src/index.ts"`, no build step). Import them as `@talk/<name>`.
-- Corpus items live in `content/` here (ADR 0005); their schema spec is `specs/content/schemas.md`.
+- Corpus items live in `content/` here (ADR 0005); their schema spec is `specs/content/schemas.md`, implemented in `packages/shared/src/content.ts`. `packages/corpus` (Node only) validates them: `pnpm validate:content`, the pre-commit hook and every web build run it. The app imports validated items from `virtual:corpus`.
 
 ## Tooling
 
@@ -26,7 +27,7 @@ Scripts are in the root `package.json`; `pnpm check` runs everything CI should r
 - TypeScript is pinned to 6.0.x because typescript-eslint's type-aware rules support only `<6.1`. Move to 7 when typescript-eslint does.
 - Strict flags live in `tsconfig.base.json`, including `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. Fix the type; keep the flags.
 - Vitest runs every package as a project from the root config. A package that needs a different environment (jsdom for `web`, the Workers pool for `api`) adds its own `vitest.config.ts`.
-- The pre-commit hook (simple-git-hooks) runs lint-staged, typecheck and tests. Once T1.1 lands, add the corpus validation to it. After editing the hook in `package.json`, run `pnpm exec simple-git-hooks`.
+- The pre-commit hook (simple-git-hooks) runs lint-staged, typecheck, corpus validation and tests. After editing the hook in `package.json`, run `pnpm exec simple-git-hooks`.
 - PWA behaviour (installability, offline) is covered by `pnpm --filter @talk/web test:e2e` (Playwright on the installed Google Chrome, not in the hook). The Claude desktop app's browser pane refuses every service worker, so check PWA behaviour there with the e2e tests, not by hand. Set `E2E_BASE_URL` to run them against a deployed build.
 - `apps/api` routes are tested under Node through `createApp` with fake providers (`@cloudflare/vitest-pool-workers` needs Vitest 4; see ADR 0006 note). Live checks against Workers AI use `wrangler dev`, which runs the AI binding remotely on the user's account.
 - Quotas and the spending cap (ADR 0007) live in the `UsageLedger` Durable Object. Prices are in `apps/api/src/pricing.ts`: changing `EVALUATE_MODEL` without adding its price makes `/evaluate` fail closed.
