@@ -4,6 +4,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
+    /** Set on quota refusals (HTTP 429). */
+    readonly resetsOn: string | null = null,
   ) {
     super(`API error ${String(status)}: ${code}`);
     this.name = "ApiError";
@@ -24,7 +26,7 @@ export function createApiClient({ baseUrl, token, fetch: fetchImpl = fetch }: Ap
         headers: { Authorization: `Bearer ${token}`, "Content-Type": audio.type || "audio/webm" },
         body: audio,
       });
-      if (!res.ok) throw new ApiError(res.status, await errorCode(res));
+      if (!res.ok) throw await apiError(res);
       return Transcript.parse(await res.json());
     },
   };
@@ -32,13 +34,13 @@ export function createApiClient({ baseUrl, token, fetch: fetchImpl = fetch }: Ap
 
 export type ApiClient = ReturnType<typeof createApiClient>;
 
-async function errorCode(res: Response): Promise<string> {
-  try {
-    const body = (await res.json()) as { error?: unknown };
-    return typeof body.error === "string" ? body.error : "unknown";
-  } catch {
-    return "unknown";
-  }
+async function apiError(res: Response): Promise<ApiError> {
+  const body = (await res.json().catch(() => ({}))) as { error?: unknown; resetsOn?: unknown };
+  return new ApiError(
+    res.status,
+    typeof body.error === "string" ? body.error : "unknown",
+    typeof body.resetsOn === "string" ? body.resetsOn : null,
+  );
 }
 
 export const api = createApiClient({

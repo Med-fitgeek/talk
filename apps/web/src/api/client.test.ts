@@ -32,6 +32,18 @@ describe("transcribe", () => {
     await expect(api.transcribe(new Blob())).rejects.toEqual(new ApiError(413, "audio_too_large"));
   });
 
+  test("keeps the reset date of a quota refusal", async () => {
+    const { api } = client(
+      Response.json(
+        { error: "daily_audio_quota_exceeded", resetsOn: "2026-12-18" },
+        { status: 429 },
+      ),
+    );
+    await expect(api.transcribe(new Blob())).rejects.toEqual(
+      new ApiError(429, "daily_audio_quota_exceeded", "2026-12-18"),
+    );
+  });
+
   test("rejects a response that does not match the schema", async () => {
     const { api } = client(Response.json({ text: 1 }));
     await expect(api.transcribe(new Blob())).rejects.toThrow();

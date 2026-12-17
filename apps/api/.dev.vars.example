@@ -1,2 +1,4 @@
-# Copy to .dev.vars for `wrangler dev`. The web app needs the same value in VITE_APP_TOKEN.
+# Copy to .dev.vars for `wrangler dev`. The web app needs the same APP_TOKEN in VITE_APP_TOKEN.
 APP_TOKEN=change-me
+# Needed only for POST /evaluate. Use a key from the Claude Console; never commit it.
+ANTHROPIC_API_KEY=

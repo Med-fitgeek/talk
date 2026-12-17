@@ -3,11 +3,21 @@ import { MAX_AUDIO_BYTES } from "@talk/shared";
 import { describe, expect, test, vi } from "vitest";
 
 import { type Bindings, createApp } from "./app.ts";
+import type { LlmClient, LlmEvent } from "./llm.ts";
 import type { SpeechToText } from "./speech-to-text.ts";
+import { type CounterStore, Ledger } from "./usage/ledger.ts";
 
 const TOKEN = "test-token";
 const ORIGIN = "https://web.example.test";
-const env: Bindings = { AI: {} as unknown as Ai, APP_TOKEN: TOKEN, ALLOWED_ORIGINS: ORIGIN };
+const env: Bindings = {
+  AI: {} as unknown as Ai,
+  USAGE: {} as unknown as DurableObjectNamespace,
+  APP_TOKEN: TOKEN,
+  ANTHROPIC_API_KEY: "sk-test",
+  ALLOWED_ORIGINS: ORIGIN,
+  EVALUATE_MODEL: "claude-sonnet-5-5",
+  EVALUATE_FALLBACK_MODEL: "claude-sonnet-5",
+};
 
 const transcript: Transcript = {
   text: "Bonjour à tous.",
@@ -20,72 +30,268 @@ const transcript: Transcript = {
   language: "fr",
 };
 
-function setup(stt: SpeechToText["transcribe"] = () => Promise.resolve(transcript)) {
-  const transcribe = vi.fn(stt);
-  const app = createApp({ speechToText: () => ({ transcribe }) });
-  return { app, transcribe };
+const llmEvents: LlmEvent[] = [
+  { type: "text", text: "Bonne " },
+  { type: "text", text: "réponse." },
+  {
+    type: "done",
+    stopReason: "end_turn",
+    model: "claude-sonnet-5-5",
+    usage: [
+      {
+        model: "claude-sonnet-5-5",
+        inputTokens: 300,
+        outputTokens: 40,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+      },
+    ],
+  },
+];
+
+function memoryStore(): CounterStore {
+  const map = new Map<string, number>();
+  return {
+    get: (key) => Promise.resolve(map.get(key)),
+    put: (key, value) => {
+      map.set(key, value);
+      return Promise.resolve();
+    },
+  };
 }
 
-function post(app: ReturnType<typeof setup>["app"], init: RequestInit = {}, query = "") {
+interface SetupOptions {
+  stt?: SpeechToText["transcribe"];
+  llm?: LlmClient["stream"];
+  limits?: Partial<ConstructorParameters<typeof Ledger>[1]>;
+}
+
+function setup({ stt, llm, limits }: SetupOptions = {}) {
+  const transcribe = vi.fn(stt ?? (() => Promise.resolve(transcript)));
+  const stream = vi.fn(
+    llm ??
+      async function* () {
+        await Promise.resolve();
+        yield* llmEvents;
+      },
+  );
+  const ledger = new Ledger(memoryStore(), {
+    dailyClaudeCalls: 100,
+    monthlyBudgetMicroUsd: 10_000_000,
+    dailyAudioMs: 3_600_000,
+    ...limits,
+  });
+  const app = createApp({
+    speechToText: () => ({ transcribe }),
+    llm: () => ({ stream }),
+    usage: () => ledger,
+  });
+  return { app, transcribe, stream, ledger };
+}
+
+type App = ReturnType<typeof setup>["app"];
+
+function authed(headers: Record<string, string> = {}) {
+  return { Authorization: `Bearer ${TOKEN}`, ...headers };
+}
+
+function postAudio(app: App, init: RequestInit = {}, query = "") {
   return app.request(
     `/transcribe${query}`,
     {
       method: "POST",
       body: new Uint8Array([1, 2, 3]),
       ...init,
-      headers: {
-        Authorization: `Bearer ${TOKEN}`,
+      headers: authed({
         "Content-Type": "audio/webm",
         ...(init.headers as Record<string, string> | undefined),
-      },
+      }),
     },
     env,
   );
 }
 
-describe("POST /transcribe", () => {
-  test("returns the transcript with word timestamps", async () => {
-    const { app, transcribe } = setup();
-    const res = await post(app);
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual(transcript);
-    expect(transcribe).toHaveBeenCalledWith(expect.any(ArrayBuffer), { language: "fr" });
-  });
+function evaluate(
+  app: App,
+  body: unknown = validEvaluation,
+  envOverride: { [K in keyof Bindings]?: Bindings[K] | undefined } = {},
+) {
+  return app.request(
+    "/evaluate",
+    {
+      method: "POST",
+      headers: authed({ "Content-Type": "application/json" }),
+      body: JSON.stringify(body),
+    },
+    { ...env, ...envOverride },
+  );
+}
 
-  test("rejects a missing or wrong token", async () => {
+const validEvaluation = {
+  exerciseType: "smoke",
+  instruction: "Ton collègue dit : « Tu es toujours en retard. » Réponds.",
+  answer: "C'est arrivé deux fois ce mois-ci, parlons des solutions.",
+};
+
+function sseEvents(text: string): { event: string; data: unknown }[] {
+  return text
+    .trim()
+    .split("\n\n")
+    .map((block) => {
+      const lines = block.split("\n");
+      const event =
+        lines
+          .find((l) => l.startsWith("event:"))
+          ?.slice(6)
+          .trim() ?? "";
+      const data =
+        lines
+          .find((l) => l.startsWith("data:"))
+          ?.slice(5)
+          .trim() ?? "null";
+      return { event, data: JSON.parse(data) as unknown };
+    });
+}
+
+describe("auth", () => {
+  test("rejects a missing or wrong token on every route but /health", async () => {
     const { app, transcribe } = setup();
-    expect((await post(app, { headers: { Authorization: "Bearer nope" } })).status).toBe(401);
+    expect((await app.request("/health", {}, env)).status).toBe(200);
+    expect((await postAudio(app, { headers: { Authorization: "Bearer nope" } })).status).toBe(401);
+    expect((await app.request("/budget", {}, env)).status).toBe(401);
     expect(transcribe).not.toHaveBeenCalled();
   });
 
   test("fails closed when the token is not configured", async () => {
     const { app } = setup();
     const res = await app.request(
-      "/transcribe",
-      { method: "POST", headers: { "Content-Type": "audio/webm" }, body: "x" },
+      "/budget",
+      { headers: authed() },
       { ...env, APP_TOKEN: undefined },
     );
     expect(res.status).toBe(500);
   });
+});
+
+describe("POST /transcribe", () => {
+  test("returns the transcript and counts its duration", async () => {
+    const { app, transcribe, ledger } = setup();
+    const res = await postAudio(app);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(transcript);
+    expect(transcribe).toHaveBeenCalledWith(expect.any(ArrayBuffer), { language: "fr" });
+    expect((await ledger.budget()).audioMinutes).toBeCloseTo(1600 / 60_000);
+  });
 
   test("rejects non-audio bodies, unknown languages and empty audio", async () => {
     const { app } = setup();
-    expect((await post(app, { headers: { "Content-Type": "text/plain" } })).status).toBe(415);
-    expect((await post(app, {}, "?language=en")).status).toBe(400);
-    expect((await post(app, { body: new Uint8Array() })).status).toBe(400);
+    expect((await postAudio(app, { headers: { "Content-Type": "text/plain" } })).status).toBe(415);
+    expect((await postAudio(app, {}, "?language=en")).status).toBe(400);
+    expect((await postAudio(app, { body: new Uint8Array() })).status).toBe(400);
   });
 
   test("rejects audio over the size limit", async () => {
     const { app } = setup();
-    const res = await post(app, { body: new Uint8Array(MAX_AUDIO_BYTES + 1) });
-    expect(res.status).toBe(413);
+    expect((await postAudio(app, { body: new Uint8Array(MAX_AUDIO_BYTES + 1) })).status).toBe(413);
+  });
+
+  test("refuses once the daily audio quota is used", async () => {
+    const { app, transcribe } = setup({ limits: { dailyAudioMs: 1000 } });
+    expect((await postAudio(app)).status).toBe(200);
+    const res = await postAudio(app);
+    expect(res.status).toBe(429);
+    expect(await res.json()).toMatchObject({ error: "daily_audio_quota_exceeded" });
+    expect(transcribe).toHaveBeenCalledTimes(1);
   });
 
   test("maps provider failures to 502", async () => {
-    const { app } = setup(() => Promise.reject(new Error("boom")));
+    const { app } = setup({ stt: () => Promise.reject(new Error("boom")) });
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    expect((await post(app)).status).toBe(502);
+    expect((await postAudio(app)).status).toBe(502);
   });
+});
+
+describe("POST /evaluate", () => {
+  test("streams the feedback, then records the cost", async () => {
+    const { app, stream, ledger } = setup();
+    const res = await evaluate(app);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toContain("text/event-stream");
+    expect(sseEvents(await res.text())).toEqual([
+      { event: "delta", data: { text: "Bonne " } },
+      { event: "delta", data: { text: "réponse." } },
+      {
+        event: "done",
+        data: { stopReason: "end_turn", promptVersion: "smoke@0", model: "claude-sonnet-5-5" },
+      },
+    ]);
+    expect(stream).toHaveBeenCalledWith(expect.objectContaining({ id: "smoke@0" }), {
+      model: "claude-sonnet-5-5",
+      fallbackModel: "claude-sonnet-5",
+    });
+    const budget = await ledger.budget();
+    expect(budget.claudeCalls).toBe(1);
+    expect(budget.spentUsd).toBeCloseTo((300 * 2 + 40 * 10) / 1e6);
+  });
+
+  // Backlog T0.5: "Un appel au-delà du quota est refusé proprement".
+  test("refuses the call beyond the daily quota with 429 and a reset date", async () => {
+    const { app, stream } = setup({ limits: { dailyClaudeCalls: 1 } });
+    expect((await evaluate(app)).status).toBe(200);
+    const res = await evaluate(app);
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({
+      error: "daily_quota_exceeded",
+      resetsOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) as unknown,
+    });
+    expect(stream).toHaveBeenCalledTimes(1);
+  });
+
+  test("refuses every call once the monthly cap is reached", async () => {
+    const { app, stream } = setup({ limits: { monthlyBudgetMicroUsd: 1000 } });
+    // The cost is recorded at the end of the stream, so read it fully first.
+    await (await evaluate(app)).text(); // costs 1000 micro-dollars
+    const res = await evaluate(app);
+    expect(res.status).toBe(429);
+    expect(await res.json()).toMatchObject({ error: "monthly_budget_exceeded" });
+    expect(stream).toHaveBeenCalledTimes(1);
+  });
+
+  test("rejects an invalid body without spending quota", async () => {
+    const { app, ledger } = setup();
+    expect((await evaluate(app, { exerciseType: "smoke", instruction: "x" })).status).toBe(400);
+    expect((await evaluate(app, { ...validEvaluation, exerciseType: "joute" })).status).toBe(400);
+    expect((await ledger.budget()).claudeCalls).toBe(0);
+  });
+
+  test("fails closed without an API key or with an unpriced model", async () => {
+    const { app, stream } = setup();
+    expect((await evaluate(app, validEvaluation, { ANTHROPIC_API_KEY: undefined })).status).toBe(
+      500,
+    );
+    expect((await evaluate(app, validEvaluation, { EVALUATE_MODEL: "claude-x" })).status).toBe(500);
+    expect(stream).not.toHaveBeenCalled();
+  });
+
+  test("sends an error event when the provider fails mid-stream", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { app } = setup({
+      llm: async function* () {
+        await Promise.resolve();
+        yield { type: "text", text: "Bon" };
+        throw new Error("overloaded");
+      },
+    });
+    const events = sseEvents(await (await evaluate(app)).text());
+    expect(events.at(-1)).toEqual({ event: "error", data: { error: "evaluation_failed" } });
+  });
+});
+
+test("GET /budget reports usage against the limits", async () => {
+  const { app } = setup();
+  await evaluate(app);
+  const res = await app.request("/budget", { headers: authed() }, env);
+  expect(await res.json()).toMatchObject({ claudeCalls: 1, claudeCallsLimit: 100, capUsd: 10 });
 });
 
 describe("CORS", () => {
@@ -94,10 +300,7 @@ describe("CORS", () => {
     const preflight = (origin: string) =>
       app.request(
         "/transcribe",
-        {
-          method: "OPTIONS",
-          headers: { Origin: origin, "Access-Control-Request-Method": "POST" },
-        },
+        { method: "OPTIONS", headers: { Origin: origin, "Access-Control-Request-Method": "POST" } },
         env,
       );
     expect((await preflight(ORIGIN)).headers.get("Access-Control-Allow-Origin")).toBe(ORIGIN);

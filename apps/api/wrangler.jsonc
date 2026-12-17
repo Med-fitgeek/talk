@@ -1,4 +1,4 @@
-// Hono API Worker (architecture.md). Secret: APP_TOKEN (wrangler secret put APP_TOKEN).
+// Hono API Worker (architecture.md). Secrets: APP_TOKEN, ANTHROPIC_API_KEY (wrangler secret put <NAME>).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "talk-api",
@@ -7,6 +7,17 @@
   "ai": { "binding": "AI" },
   "vars": {
     "ALLOWED_ORIGINS": "https://talk-web.ndongomedoune-ndiaye.workers.dev,http://localhost:5173,http://localhost:4173",
+    // ADR 0003: Sonnet for evaluation; the fallback has the same prices (pricing.ts).
+    "EVALUATE_MODEL": "claude-sonnet-5-5",
+    "EVALUATE_FALLBACK_MODEL": "claude-sonnet-5",
+    // NF-02, NF-03. Days and months follow Europe/Paris.
+    "DAILY_CLAUDE_CALLS": "100",
+    "MONTHLY_BUDGET_USD": "10",
+    "DAILY_AUDIO_MINUTES": "60",
   },
+  "durable_objects": {
+    "bindings": [{ "name": "USAGE", "class_name": "UsageLedger" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UsageLedger"] }],
   "observability": { "enabled": true },
 }

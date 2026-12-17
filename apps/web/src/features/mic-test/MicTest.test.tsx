@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+import { ApiError } from "../../api/client.ts";
 import { MicTest } from "./MicTest.tsx";
 
 class FakeMediaRecorder extends EventTarget {
@@ -58,4 +59,22 @@ test("records, transcribes and shows editable text with word times", async () =>
   expect(await screen.findByRole("textbox")).toHaveValue("Je ne suis pas d'accord.");
   expect(screen.getByText("0,82 s")).toBeInTheDocument();
   expect(screen.getByText("1,78 s")).toBeInTheDocument();
+});
+
+test("explains a daily audio quota refusal", async () => {
+  const transcribe = vi.fn(() =>
+    Promise.reject(new ApiError(429, "daily_audio_quota_exceeded", "2026-12-18")),
+  );
+  render(<MicTest client={{ transcribe }} />);
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Démarrer l'enregistrement" }));
+    await Promise.resolve();
+  });
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Arrêter" }));
+    await Promise.resolve();
+  });
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Quota d'enregistrement du jour atteint. Il se renouvelle le 18 décembre.",
+  );
 });

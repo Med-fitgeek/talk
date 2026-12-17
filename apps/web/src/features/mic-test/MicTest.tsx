@@ -1,7 +1,7 @@
 import type { Transcript } from "@talk/shared";
 import { useState, useSyncExternalStore } from "react";
 
-import { type ApiClient, api } from "../../api/client.ts";
+import { type ApiClient, ApiError, api } from "../../api/client.ts";
 import { useRecorder } from "../../audio/useRecorder.ts";
 import { messages } from "../../i18n/index.ts";
 
@@ -12,7 +12,7 @@ type Phase =
   | { kind: "ready" }
   | { kind: "transcribing" }
   | { kind: "done"; transcript: Transcript }
-  | { kind: "failed" };
+  | { kind: "failed"; message: string };
 
 export function MicTest({ client = api }: { client?: Pick<ApiClient, "transcribe"> }) {
   const [phase, setPhase] = useState<Phase>({ kind: "ready" });
@@ -28,8 +28,8 @@ export function MicTest({ client = api }: { client?: Pick<ApiClient, "transcribe
           setText(transcript.text);
           setPhase({ kind: "done", transcript });
         },
-        () => {
-          setPhase({ kind: "failed" });
+        (error: unknown) => {
+          setPhase({ kind: "failed", message: failureMessage(error) });
         },
       );
     },
@@ -64,7 +64,7 @@ export function MicTest({ client = api }: { client?: Pick<ApiClient, "transcribe
         {!online ? t.needsNetwork : recording ? t.recording : busy ? t.transcribing : ""}
       </p>
       {recorder.state.status === "denied" && <p role="alert">{t.micDenied}</p>}
-      {phase.kind === "failed" && <p role="alert">{t.failed}</p>}
+      {phase.kind === "failed" && <p role="alert">{phase.message}</p>}
 
       {phase.kind === "done" && (
         <>
@@ -90,6 +90,13 @@ export function MicTest({ client = api }: { client?: Pick<ApiClient, "transcribe
       )}
     </section>
   );
+}
+
+function failureMessage(error: unknown): string {
+  if (error instanceof ApiError && error.code === "daily_audio_quota_exceeded" && error.resetsOn) {
+    return t.audioQuota(error.resetsOn);
+  }
+  return t.failed;
 }
 
 function useOnline(): boolean {

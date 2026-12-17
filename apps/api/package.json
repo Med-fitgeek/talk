@@ -10,6 +10,8 @@
     "types": "wrangler types"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
+    "@talk/prompts": "workspace:*",
     "@talk/shared": "workspace:*",
     "hono": "^5.0.3",
     "zod": "^4.6.7"
