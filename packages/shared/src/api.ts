@@ -25,12 +25,13 @@ export const QuotaRefusal = z.object({
 });
 export type QuotaRefusal = z.infer<typeof QuotaRefusal>;
 
-// POST /evaluate. Until T1.4 only the plumbing exercise type "smoke" exists.
-export const EXERCISE_TYPES = ["smoke"] as const;
-export const ExerciseType = z.enum(EXERCISE_TYPES);
-export type ExerciseType = z.infer<typeof ExerciseType>;
+// POST /evaluate. Until T1.4 only the plumbing prompt "smoke" exists; T1.4 switches this to
+// ExerciseType (storage.ts) so that each exercise type selects its evaluation prompt.
+export const EVALUATE_TARGETS = ["smoke"] as const;
+export const EvaluateTarget = z.enum(EVALUATE_TARGETS);
+export type EvaluateTarget = z.infer<typeof EvaluateTarget>;
 export const EvaluateRequest = z.object({
-  exerciseType: ExerciseType,
+  exerciseType: EvaluateTarget,
   instruction: z.string().min(1).max(2000),
   answer: z.string().min(1).max(4000),
 });

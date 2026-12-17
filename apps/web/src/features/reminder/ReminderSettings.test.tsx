@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, expect, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 
 import { PushPermissionDenied } from "../../push/subscription.ts";
 import { ReminderSettings } from "./ReminderSettings.tsx";
@@ -18,9 +18,7 @@ function client() {
   };
 }
 
-beforeEach(() => {
-  localStorage.clear();
-});
+const profileProps = { reminderTime: null, onReminderTimeChange: () => Promise.resolve() };
 
 async function click(name: string) {
   await act(async () => {
@@ -32,8 +30,11 @@ async function click(name: string) {
 test("enables the daily reminder at the chosen time", async () => {
   const api = client();
   const subscribe = vi.fn(() => Promise.resolve(subscription));
+  const onReminderTimeChange = vi.fn(() => Promise.resolve());
   render(
     <ReminderSettings
+      reminderTime={null}
+      onReminderTimeChange={onReminderTimeChange}
       client={api}
       support="supported"
       subscribe={subscribe}
@@ -47,13 +48,14 @@ test("enables the daily reminder at the chosen time", async () => {
   expect(subscribe).toHaveBeenCalledWith("vapid");
   expect(api.setReminder).toHaveBeenCalledWith(subscription, "07:45");
   expect(await screen.findByText("Rappel actif chaque jour à 07 h 45.")).toBeInTheDocument();
-  expect(localStorage.getItem("talk.reminderTime")).toBe("07:45");
+  expect(onReminderTimeChange).toHaveBeenCalledWith("07:45");
 });
 
 test("schedules a test notification", async () => {
   const api = client();
   render(
     <ReminderSettings
+      {...profileProps}
       client={api}
       support="supported"
       subscribe={() => Promise.resolve(subscription)}
@@ -69,6 +71,7 @@ test("schedules a test notification", async () => {
 test("explains a refused permission", async () => {
   render(
     <ReminderSettings
+      {...profileProps}
       client={client()}
       support="supported"
       subscribe={() => Promise.reject(new PushPermissionDenied())}
@@ -81,7 +84,34 @@ test("explains a refused permission", async () => {
 });
 
 test("asks iPhone users to install the app first", () => {
-  render(<ReminderSettings client={client()} support="install-first" />);
+  render(<ReminderSettings {...profileProps} client={client()} support="install-first" />);
   expect(screen.getByText(/installe d'abord l'app/)).toBeInTheDocument();
   expect(screen.queryByRole("button")).toBeNull();
+});
+
+test("starts from the profile's time and offers to disable an active reminder", async () => {
+  const onReminderTimeChange = vi.fn(() => Promise.resolve());
+  const api = client();
+  const unsubscribe = vi.fn(() => Promise.resolve(true));
+  render(
+    <ReminderSettings
+      reminderTime="06:15"
+      onReminderTimeChange={onReminderTimeChange}
+      client={api}
+      support="supported"
+      existing={() =>
+        Promise.resolve({
+          endpoint: subscription.endpoint,
+          unsubscribe,
+        } as unknown as PushSubscription)
+      }
+    />,
+  );
+  expect(screen.getByLabelText("Heure du rappel")).toHaveValue("06:15");
+  // The button appears once the existing push subscription is found.
+  await screen.findByRole("button", { name: "Désactiver le rappel" });
+  await click("Désactiver le rappel");
+  expect(api.deleteReminder).toHaveBeenCalledWith(subscription.endpoint);
+  expect(unsubscribe).toHaveBeenCalled();
+  expect(onReminderTimeChange).toHaveBeenCalledWith(null);
 });

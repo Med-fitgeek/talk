@@ -1,0 +1,113 @@
+import {
+  Attempt,
+  AttemptUpdate,
+  DEFAULT_PROFILE_SETTINGS,
+  NewAttempt,
+  Profile,
+  ProfileSettings,
+} from "@talk/shared";
+import { Dexie, type EntityTable } from "dexie";
+
+import type { Store } from "./store.ts";
+
+export const DATABASE_NAME = "talk";
+
+export class TalkDatabase extends Dexie {
+  profiles!: EntityTable<Profile, "id">;
+  attempts!: EntityTable<Attempt, "id">;
+
+  constructor(name = DATABASE_NAME) {
+    super(name);
+    // Bump the version and add an upgrade for every schema change; never edit a past version.
+    this.version(1).stores({
+      profiles: "id",
+      attempts: "id, [profileId+createdAt], sessionId, exerciseType",
+    });
+  }
+}
+
+/** Store over IndexedDB. Every write is checked against the shared Zod schemas. */
+export class DexieStore implements Store {
+  constructor(
+    private readonly db: TalkDatabase,
+    private readonly now: () => Date = () => new Date(),
+    private readonly newId: () => string = () => crypto.randomUUID(),
+  ) {}
+
+  async getProfile(): Promise<Profile> {
+    return this.db.transaction("rw", this.db.profiles, async () => {
+      const existing = await this.db.profiles.toCollection().first();
+      if (existing) return existing;
+      const id = this.newId();
+      const at = this.now();
+      const profile = Profile.parse({
+        ...DEFAULT_PROFILE_SETTINGS,
+        id,
+        profileId: id,
+        createdAt: at,
+        updatedAt: at,
+      });
+      await this.db.profiles.add(profile);
+      return profile;
+    });
+  }
+
+  async updateProfile(changes: Partial<ProfileSettings>): Promise<Profile> {
+    const current = await this.getProfile();
+    const next = Profile.parse({
+      ...current,
+      ...ProfileSettings.partial().parse(changes),
+      updatedAt: this.now(),
+    });
+    await this.db.profiles.put(next);
+    return next;
+  }
+
+  async addAttempt(attempt: NewAttempt): Promise<Attempt> {
+    const profile = await this.getProfile();
+    const at = this.now();
+    const record = Attempt.parse({
+      ...NewAttempt.parse(attempt),
+      id: this.newId(),
+      profileId: profile.id,
+      createdAt: at,
+      updatedAt: at,
+    });
+    await this.db.attempts.add(record);
+    return record;
+  }
+
+  getAttempt(id: string): Promise<Attempt | undefined> {
+    return this.db.attempts.get(id);
+  }
+
+  async updateAttempt(id: string, changes: AttemptUpdate): Promise<Attempt> {
+    return this.db.transaction("rw", this.db.attempts, async () => {
+      const current = await this.db.attempts.get(id);
+      if (!current) throw new Error(`No attempt ${id}`);
+      const next = Attempt.parse({
+        ...current,
+        ...AttemptUpdate.parse(changes),
+        updatedAt: this.now(),
+      });
+      await this.db.attempts.put(next);
+      return next;
+    });
+  }
+
+  async listAttempts({ limit }: { limit?: number } = {}): Promise<Attempt[]> {
+    const profile = await this.getProfile();
+    const query = this.db.attempts
+      .where("[profileId+createdAt]")
+      .between([profile.id, Dexie.minKey], [profile.id, Dexie.maxKey])
+      .reverse();
+    return limit === undefined ? query.toArray() : query.limit(limit).toArray();
+  }
+}
+
+/** ADR 0002: ask the browser not to evict our data. Returns whether storage is persistent. */
+export async function requestPersistentStorage(): Promise<boolean> {
+  if (!("storage" in navigator) || typeof navigator.storage.persist !== "function") return false;
+  if (await navigator.storage.persisted()) return true;
+  return navigator.storage.persist();
+}

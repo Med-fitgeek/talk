@@ -11,8 +11,6 @@ import {
 } from "../../push/subscription.ts";
 
 const t = messages.reminder;
-// Until the Dexie profile exists (T1.3), the chosen time stays in localStorage.
-const STORAGE_KEY = "talk.reminderTime";
 const DEFAULT_TIME = "08:30";
 
 type Status =
@@ -22,6 +20,9 @@ type Status =
   | { kind: "error"; message: string };
 
 export interface ReminderSettingsProps {
+  /** The profile's reminder time (F-03), null when the reminder is off. */
+  reminderTime: string | null;
+  onReminderTimeChange: (time: string | null) => Promise<void>;
   client?: Pick<ApiClient, "setReminder" | "testReminder" | "deleteReminder">;
   support?: PushSupport;
   subscribe?: typeof subscribeToPush;
@@ -30,20 +31,23 @@ export interface ReminderSettingsProps {
 }
 
 export function ReminderSettings({
+  reminderTime,
+  onReminderTimeChange,
   client = api,
   support = currentPushSupport(),
   subscribe = subscribeToPush,
   existing = currentSubscription,
   vapidPublicKey = import.meta.env.VITE_VAPID_PUBLIC_KEY,
 }: ReminderSettingsProps) {
-  const [time, setTime] = useState(() => localStorage.getItem(STORAGE_KEY) ?? DEFAULT_TIME);
-  const [active, setActive] = useState(false);
+  const [time, setTime] = useState(reminderTime ?? DEFAULT_TIME);
+  const [subscribed, setSubscribed] = useState(false);
+  const active = subscribed && reminderTime !== null;
   const [status, setStatus] = useState<Status>({ kind: "idle" });
 
   useEffect(() => {
     if (support !== "supported") return;
     void existing().then((subscription) => {
-      setActive(subscription !== null && localStorage.getItem(STORAGE_KEY) !== null);
+      setSubscribed(subscription !== null);
     });
   }, [support, existing]);
 
@@ -72,8 +76,8 @@ export function ReminderSettings({
     run(async () => {
       const subscription = await subscribe(vapidPublicKey);
       await client.setReminder(subscription, time);
-      localStorage.setItem(STORAGE_KEY, time);
-      setActive(true);
+      await onReminderTimeChange(time);
+      setSubscribed(true);
       return t.enabledAt(time);
     });
 
@@ -90,8 +94,8 @@ export function ReminderSettings({
         await client.deleteReminder(subscription.endpoint);
         await subscription.unsubscribe();
       }
-      localStorage.removeItem(STORAGE_KEY);
-      setActive(false);
+      await onReminderTimeChange(null);
+      setSubscribed(false);
       return t.disabled;
     });
 

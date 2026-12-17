@@ -1,13 +1,27 @@
+import type { Profile, ProfileSettings } from "@talk/shared";
+import { useEffect, useState } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 
 import { MicTest } from "./features/mic-test/MicTest.tsx";
 import { ReminderSettings } from "./features/reminder/ReminderSettings.tsx";
 import { messages } from "./i18n/index.ts";
+import { type Store, requestPersistentStorage, store as defaultStore } from "./storage/index.ts";
 
-export function App() {
+export function App({ store = defaultStore }: { store?: Store }) {
   const {
     offlineReady: [offlineReady],
   } = useRegisterSW();
+  const [profile, setProfile] = useState<Profile | null>(null);
+
+  useEffect(() => {
+    void store.getProfile().then(setProfile);
+    // ADR 0002: data lives only here, so ask the browser to keep it.
+    void requestPersistentStorage();
+  }, [store]);
+
+  async function updateProfile(changes: Partial<ProfileSettings>) {
+    setProfile(await store.updateProfile(changes));
+  }
 
   return (
     <main className="app">
@@ -18,7 +32,12 @@ export function App() {
         {offlineReady ? messages.status.offlineReady : ""}
       </p>
       <MicTest />
-      <ReminderSettings />
+      {profile && (
+        <ReminderSettings
+          reminderTime={profile.reminderTime}
+          onReminderTimeChange={(reminderTime) => updateProfile({ reminderTime })}
+        />
+      )}
     </main>
   );
 }
