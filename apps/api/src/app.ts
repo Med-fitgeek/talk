@@ -1,3 +1,4 @@
+import Anthropic from "@anthropic-ai/sdk";
 import { buildEvaluatePrompt } from "@talk/prompts";
 import {
   type ApiErrorCode,
@@ -223,8 +224,31 @@ function allowedOrigins(env: Bindings): string[] {
     .filter(Boolean);
 }
 
+// Provider errors describe the request (a bad parameter, an overloaded model), never the
+// learner's text, so their status and message can be logged without breaking NF-04.
 function logError(route: string, error: unknown) {
-  console.error(JSON.stringify({ route, error: error instanceof Error ? error.name : "unknown" }));
+  const details =
+    error instanceof Anthropic.APIError
+      ? {
+          status: error.status as number | undefined,
+          type: errorType(error.error),
+          message: error.message.slice(0, 300),
+        }
+      : {};
+  console.error(
+    JSON.stringify({ route, error: error instanceof Error ? error.name : "unknown", ...details }),
+  );
+}
+
+function errorType(body: unknown): string | null {
+  if (typeof body !== "object" || body === null || !("error" in body)) return null;
+  const inner: unknown = body.error;
+  return typeof inner === "object" &&
+    inner !== null &&
+    "type" in inner &&
+    typeof inner.type === "string"
+    ? inner.type
+    : null;
 }
 
 // Constant-time comparison of two secrets, by hashing them to the same length first.
