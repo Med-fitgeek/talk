@@ -4,6 +4,7 @@ import corpus from "virtual:corpus";
 import { useRegisterSW } from "virtual:pwa-register/react";
 
 import { DrillScreen } from "./features/flash-drill/DrillScreen.tsx";
+import { PrivacyNotice } from "./features/privacy/PrivacyNotice.tsx";
 import { MicTest } from "./features/mic-test/MicTest.tsx";
 import { ReminderSettings } from "./features/reminder/ReminderSettings.tsx";
 import { messages } from "./i18n/index.ts";
@@ -33,23 +34,28 @@ export function App({ store = defaultStore }: { store?: Store }) {
       <p role="status" className="status">
         {offlineReady ? messages.status.offlineReady : ""}
       </p>
-      {profile && (
-        <DrillScreen
-          corpus={corpus}
-          level={profile.levels.repartie}
-          answerMode={profile.defaultAnswerMode}
-          store={store}
-          // F-10: the mode chosen for a drill becomes the profile's default.
-          onAnswerModeChange={(defaultAnswerMode) => void updateProfile({ defaultAnswerMode })}
-        />
-      )}
-      <MicTest />
-      {profile && (
-        <ReminderSettings
-          reminderTime={profile.reminderTime}
-          onReminderTimeChange={(reminderTime) => updateProfile({ reminderTime })}
-        />
-      )}
+      {profile &&
+        (profile.privacyAcknowledgedAt === null ? (
+          <PrivacyNotice
+            onAcknowledge={() => void updateProfile({ privacyAcknowledgedAt: new Date() })}
+          />
+        ) : (
+          <>
+            <DrillScreen
+              corpus={corpus}
+              level={profile.levels.repartie}
+              answerMode={profile.defaultAnswerMode}
+              store={store}
+              // F-10: the mode chosen for a drill becomes the profile's default.
+              onAnswerModeChange={(defaultAnswerMode) => void updateProfile({ defaultAnswerMode })}
+            />
+            <MicTest />
+            <ReminderSettings
+              reminderTime={profile.reminderTime}
+              onReminderTimeChange={(reminderTime) => updateProfile({ reminderTime })}
+            />
+          </>
+        ))}
     </main>
   );
 }

@@ -270,3 +270,10 @@ input[type="time"]:focus-visible {
 .model-answers p {
   margin: 0.25rem 0 0;
 }
+
+.field-hint {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
