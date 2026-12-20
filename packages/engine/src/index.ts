@@ -20,3 +20,11 @@ export {
   isValidTechniqueProduction,
   recordProduction,
 } from "./review.ts";
+export {
+  TECHNIQUE_CARD_TYPE,
+  type TechniqueCard,
+  type TechniqueReviewPlan,
+  gradeTechniqueChoice,
+  planTechniqueReviews,
+  techniqueCard,
+} from "./technique-review.ts";

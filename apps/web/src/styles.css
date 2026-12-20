@@ -277,3 +277,37 @@ input[type="time"]:focus-visible {
   color: var(--color-muted);
   font-size: 0.875rem;
 }
+
+.technique-choices {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0;
+  padding: 0;
+  border: 0;
+}
+
+.technique-choices legend {
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+.button-right {
+  background: #2e6b3a;
+  color: #fff;
+}
+
+.button-wrong {
+  background: #8a2b2b;
+  color: #fff;
+}
+
+.button:disabled.button-right,
+.button:disabled.button-wrong {
+  opacity: 1;
+}
+
+.imposed {
+  margin: 0 0 0.75rem;
+  font-weight: 600;
+  color: var(--color-accent);
+}

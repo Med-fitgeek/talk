@@ -9,6 +9,8 @@ export interface FlashDrill {
   timeLimitSeconds: number;
   /** Techniques the learner's level gives access to; the evaluator's model answers use these. */
   techniques: TechniqueEntry[];
+  /** "Drill à technique imposée" (01-repartie.md); null for a plain flash drill. */
+  imposedTechniqueId: string | null;
 }
 
 export interface PickFlashDrillInput {
@@ -17,6 +19,8 @@ export interface PickFlashDrillInput {
   level: number;
   /** Scenarios used recently, to avoid repeating them while others remain. */
   recentScenarioIds: readonly string[];
+  /** Techniques the learner has recognized in review (F-22, ADR 0010); none by default. */
+  imposableTechniqueIds?: readonly string[];
   /** Returns a number in [0, 1), like Math.random. */
   random: () => number;
 }
@@ -26,6 +30,7 @@ export function pickFlashDrill({
   corpus,
   level,
   recentScenarioIds,
+  imposableTechniqueIds = [],
   random,
 }: PickFlashDrillInput): FlashDrill | null {
   const available = corpus.filter(
@@ -36,14 +41,36 @@ export function pickFlashDrill({
   const pool = fresh.length > 0 ? fresh : scenarios;
   const scenario = pool[Math.floor(random() * pool.length)];
   if (!scenario) return null;
+  const techniques = available.filter(
+    (entry): entry is TechniqueEntry => entry.kind === "technique",
+  );
   return {
     scenario,
     timeLimitSeconds: timeLimitSeconds(level),
-    techniques: available.filter((entry): entry is TechniqueEntry => entry.kind === "technique"),
+    techniques,
+    imposedTechniqueId: pickImposedTechnique(scenario, techniques, imposableTechniqueIds, random),
   };
 }
 
 /** Level 1: 20 s; from level 2 ("Pression") on: 15 s. The optional 10 s of level 4 is not used yet. */
 function timeLimitSeconds(level: number): number {
   return level <= 1 ? 20 : 15;
+}
+
+/** Share of drills that impose a technique when one can be imposed. */
+const IMPOSED_SHARE = 0.5;
+
+/** A technique the scenario suggests, that the learner has recognized, half the time. */
+function pickImposedTechnique(
+  scenario: ScenarioEntry,
+  techniques: readonly TechniqueEntry[],
+  imposable: readonly string[],
+  random: () => number,
+): string | null {
+  const known = new Set(techniques.map((t) => t.id));
+  const candidates = scenario.suggestedTechniques.filter(
+    (id) => imposable.includes(id) && known.has(id),
+  );
+  if (candidates.length === 0 || random() >= IMPOSED_SHARE) return null;
+  return candidates[Math.floor(random() * candidates.length)] ?? null;
 }

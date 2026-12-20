@@ -12,6 +12,7 @@ import { useRecorder } from "../../audio/useRecorder.ts";
 import { messages } from "../../i18n/index.ts";
 import { useOnline } from "../../network/useOnline.ts";
 import { FieldReminder } from "../privacy/PrivacyNotice.tsx";
+import { objective } from "./objective.ts";
 
 const t = messages.flashDrill;
 
@@ -54,6 +55,7 @@ export function FlashDrill({
   now = () => performance.now(),
 }: FlashDrillProps) {
   const { scenario, timeLimitSeconds } = drill;
+  const imposedName = drill.techniques.find((x) => x.id === drill.imposedTechniqueId)?.name;
   const limitMs = timeLimitSeconds * 1000;
   const online = useOnline();
   const [phase, setPhase] = useState<Phase>({ kind: "intro" });
@@ -154,7 +156,7 @@ export function FlashDrill({
     return (
       <section className="card" aria-labelledby="flash-drill-title">
         <h2 id="flash-drill-title">{t.title}</h2>
-        <p>{t.objective(timeLimitSeconds)}</p>
+        <p>{objective(drill)}</p>
         <p className="tag">{t.register[scenario.register]}</p>
         <fieldset className="choice">
           <legend>{t.modeLegend}</legend>
@@ -199,6 +201,7 @@ export function FlashDrill({
     <section className="card" aria-labelledby="flash-drill-title">
       <h2 id="flash-drill-title">{t.title}</h2>
       <p className="tag">{t.register[scenario.register]}</p>
+      {imposedName && <p className="imposed">{t.imposedTechnique(imposedName)}</p>}
       <p>
         <span className="label">{t.contextLabel} : </span>
         {scenario.context}

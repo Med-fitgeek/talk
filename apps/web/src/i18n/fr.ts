@@ -51,6 +51,9 @@ export const fr = {
     title: "Drill éclair",
     objective: (seconds: number) =>
       `Objectif : répondre à la réplique en moins de ${String(seconds)} secondes.`,
+    objectiveWithTechnique: (name: string, seconds: number) =>
+      `Objectif : appliquer « ${name} » en moins de ${String(seconds)} secondes.`,
+    imposedTechnique: (name: string) => `Technique imposée : ${name}`,
     register: {
       "pro-assertif": "Pro assertif",
       "pro-diplomatique": "Pro diplomatique",
@@ -84,6 +87,32 @@ export const fr = {
     rateValue: (wpm: number) => `${String(Math.round(wpm))} mots par minute`,
     unmeasured: "non mesuré",
     next: "Drill suivant",
+  },
+  reviews: {
+    title: "Révisions du jour",
+    loading: "Chargement des révisions…",
+    dueCount: (n: number) =>
+      n === 0
+        ? "Aucune révision due."
+        : n === 1
+          ? "1 révision due."
+          : `${String(n)} révisions dues.`,
+    start: "Commencer",
+    newTitle: "Nouvelle technique",
+    principle: "Principe",
+    whenToUse: "Quand l'utiliser",
+    whenToAvoid: "Quand l'éviter",
+    example: "Exemple",
+    understood: "Passer à la carte",
+    question: "Quelle technique est employée dans cette réponse ?",
+    theySay: "On dit",
+    answered: "Réponse",
+    right: "Juste.",
+    wrong: (name: string) => `Non : c'était « ${name} ».`,
+    next: "Suivant",
+    done: "Révisions terminées pour aujourd'hui.",
+    nothing: "Rien à réviser aujourd'hui. Reviens demain.",
+    failed: "Les révisions n'ont pas pu être chargées.",
   },
   feedback: {
     title: "Feedback",

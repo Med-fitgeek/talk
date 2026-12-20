@@ -307,3 +307,73 @@ test("the next drill brings a different situation", async () => {
   await click("Lancer le drill");
   expect(screen.getByText("Ton équipe est vraiment trop lente.")).toBeInTheDocument();
 });
+
+test("a drill with an imposed technique names it, and its evaluation counts as a production", async () => {
+  const withTechnique: CorpusEntry[] = [
+    {
+      ...scenario("oui-ou-non", "Réponds juste par oui ou par non : ton projet est en retard ?"),
+      suggestedTechniques: ["technique.reformuler"],
+    } as CorpusEntry,
+    {
+      id: "technique.reformuler",
+      kind: "technique",
+      module: "repartie",
+      level: 1,
+      version: 1,
+      status: "validated",
+      validatedBy: "user",
+      validatedAt: "2026-12-17",
+      sources: [],
+      name: "Reformuler",
+      principle: "P",
+      whenToUse: ["Q"],
+      whenToAvoid: ["J"],
+      examples: [],
+      body: "",
+    },
+  ];
+  const evaluate = vi.fn(() =>
+    Promise.resolve({
+      evaluation: {
+        rubricVersion: "repartie-v1" as const,
+        criteria: {
+          pertinence: { score: 2, justification: "J" },
+          ton: { score: 2, justification: "J" },
+          concision: { score: 2, justification: "J" },
+          effet: { score: 2, justification: "J" },
+          technique: { score: 2, justification: "J" },
+        },
+        detectedTechniques: ["technique.reformuler"],
+        improvement: "I",
+        modelAnswers: [
+          { technique: "technique.reformuler", text: "A" },
+          { technique: "technique.reformuler", text: "B" },
+        ],
+        privacyFlag: false,
+      },
+      promptVersion: "repartie-evaluate@2",
+      rubricVersion: "repartie-v1",
+      model: "claude-sonnet-5-5",
+    }),
+  );
+  const onTechniqueProduction = vi.fn();
+  renderDrill({
+    corpus: withTechnique,
+    imposableTechniqueIds: ["technique.reformuler"],
+    onTechniqueProduction,
+    client: { transcribe: vi.fn(), evaluate },
+  });
+  expect(
+    screen.getByText("Objectif : appliquer « Reformuler » en moins de 20 secondes."),
+  ).toBeInTheDocument();
+  await click("Lancer le drill");
+  expect(screen.getByText("Technique imposée : Reformuler")).toBeInTheDocument();
+  await advance(2000);
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "Tu parles de quel délai ?" } });
+  await click("Valider");
+  expect(onTechniqueProduction).toHaveBeenCalledWith(
+    "technique.reformuler",
+    true,
+    expect.any(Date),
+  );
+});

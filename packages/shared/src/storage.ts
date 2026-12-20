@@ -109,3 +109,40 @@ export const AttemptUpdate = Attempt.pick({
   model: true,
 }).partial();
 export type AttemptUpdate = z.infer<typeof AttemptUpdate>;
+
+// ReviewState (architecture.md; statuses and rules in ADR 0010). One record per card of an item.
+export const ItemStatus = z.enum(["new", "learning", "recognized", "acquired"]);
+export type ItemStatus = z.infer<typeof ItemStatus>;
+
+/**
+ * The serialised ts-fsrs card. Only the fields the app reads are checked; the rest of the
+ * scheduler's card is kept as it is.
+ */
+export const FsrsCard = z.looseObject({
+  dueAt: z.date(),
+  reps: z.number().int().nonnegative(),
+  lapses: z.number().int().nonnegative(),
+  state: z.number().int(),
+});
+export type FsrsCard = z.infer<typeof FsrsCard>;
+
+export const ReviewStateRecord = Record.extend({
+  /** Corpus item, e.g. "technique.reformuler". */
+  itemId: z.string(),
+  /** e.g. "example-to-technique". */
+  cardType: z.string(),
+  fsrs: FsrsCard,
+  status: ItemStatus,
+  firstReviewedAt: z.date().nullable(),
+  validProductions: z.array(z.date()),
+});
+export type ReviewStateRecord = z.infer<typeof ReviewStateRecord>;
+
+/** What the engine produces; ids and dates are managed by the store. */
+export const ReviewStateData = ReviewStateRecord.omit({
+  id: true,
+  profileId: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type ReviewStateData = z.infer<typeof ReviewStateData>;

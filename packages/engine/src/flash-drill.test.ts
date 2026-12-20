@@ -108,4 +108,38 @@ describe("pickFlashDrill", () => {
     const drill = pickFlashDrill({ corpus, level: 1, recentScenarioIds: [], random: first });
     expect(drill?.techniques.map((t) => t.id)).toEqual(["technique.reformuler"]);
   });
+
+  describe("imposed technique (F-22: a technique becomes imposable once recognized)", () => {
+    const withSuggestions = [
+      scenario("a", {
+        suggestedTechniques: ["technique.reformuler", "technique.recadrer"],
+      }),
+      technique("reformuler"),
+      technique("recadrer"),
+      technique("silence-assume"),
+    ];
+    const pick = (imposableTechniqueIds: string[], draws: number[]) => {
+      const queue = [...draws];
+      return pickFlashDrill({
+        corpus: withSuggestions,
+        level: 1,
+        recentScenarioIds: [],
+        imposableTechniqueIds,
+        random: () => queue.shift() ?? 0,
+      });
+    };
+
+    test("imposes a technique the scenario suggests and the learner can use, half the time", () => {
+      // Draws: scenario, impose or not, which technique.
+      expect(pick(["technique.recadrer"], [0, 0.2, 0])?.imposedTechniqueId).toBe(
+        "technique.recadrer",
+      );
+      expect(pick(["technique.recadrer"], [0, 0.7, 0])?.imposedTechniqueId).toBeNull();
+    });
+
+    test("never imposes a technique the learner has not recognized, or one the scenario does not suggest", () => {
+      expect(pick([], [0, 0.2, 0])?.imposedTechniqueId).toBeNull();
+      expect(pick(["technique.silence-assume"], [0, 0.2, 0])?.imposedTechniqueId).toBeNull();
+    });
+  });
 });

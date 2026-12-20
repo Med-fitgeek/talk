@@ -5,6 +5,8 @@ import {
   NewAttempt,
   Profile,
   ProfileSettings,
+  ReviewStateData,
+  ReviewStateRecord,
 } from "@talk/shared";
 import { Dexie, type EntityTable } from "dexie";
 
@@ -15,6 +17,7 @@ export const DATABASE_NAME = "talk";
 export class TalkDatabase extends Dexie {
   profiles!: EntityTable<Profile, "id">;
   attempts!: EntityTable<Attempt, "id">;
+  reviewStates!: EntityTable<ReviewStateRecord, "id">;
 
   constructor(name = DATABASE_NAME) {
     super(name);
@@ -22,6 +25,10 @@ export class TalkDatabase extends Dexie {
     this.version(1).stores({
       profiles: "id",
       attempts: "id, [profileId+createdAt], sessionId, exerciseType",
+    });
+    // T2.2: spaced repetition state, one record per card of an item (ADR 0010).
+    this.version(2).stores({
+      reviewStates: "id, &[itemId+cardType]",
     });
   }
 }
@@ -92,6 +99,31 @@ export class DexieStore implements Store {
       });
       await this.db.attempts.put(next);
       return next;
+    });
+  }
+
+  async listReviewStates(): Promise<ReviewStateRecord[]> {
+    return this.db.reviewStates.toArray();
+  }
+
+  async saveReviewState(state: ReviewStateData): Promise<ReviewStateRecord> {
+    const data = ReviewStateData.parse(state);
+    const { id: profileId } = await this.getProfile();
+    return this.db.transaction("rw", this.db.reviewStates, async () => {
+      const existing = await this.db.reviewStates
+        .where("[itemId+cardType]")
+        .equals([data.itemId, data.cardType])
+        .first();
+      const at = this.now();
+      const record = ReviewStateRecord.parse({
+        ...data,
+        id: existing?.id ?? this.newId(),
+        profileId,
+        createdAt: existing?.createdAt ?? at,
+        updatedAt: at,
+      });
+      await this.db.reviewStates.put(record);
+      return record;
     });
   }
 
