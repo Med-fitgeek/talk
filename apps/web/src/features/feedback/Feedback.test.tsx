@@ -29,6 +29,7 @@ const drill: FlashDrill = {
     {
       id: "technique.reformuler",
       kind: "technique",
+      order: 1,
       module: "repartie",
       level: 1,
       version: 1,
@@ -44,6 +45,7 @@ const drill: FlashDrill = {
     {
       id: "technique.silence-assume",
       kind: "technique",
+      order: 2,
       module: "repartie",
       level: 1,
       version: 1,

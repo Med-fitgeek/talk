@@ -7,6 +7,7 @@ version: 1
 status: validated
 validatedBy: user
 validatedAt: 2026-12-17
+order: 3
 sources: [redaction-interne]
 name: "Retourner la question"
 principle: "Renvoyer à l'autre la question ou la charge de la preuve, pour qu'il précise ce qu'il attend avant qu'on s'engage."

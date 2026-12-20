@@ -5,6 +5,7 @@ module: repartie
 level: 1
 version: 1
 status: draft
+order: 1
 sources: [redaction-interne]
 name: "Reformuler"
 principle: "Répéter mot pour mot ce que l'autre vient de dire, sur un ton ironique, pour lui montrer l'absurdité de sa remarque."

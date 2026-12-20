@@ -5,6 +5,7 @@ module: repartie
 level: 1
 version: 1
 status: draft
+order: 5
 sources: [redaction-interne]
 name: "Silence assumé"
 principle: "Ne rien répondre du tout et laisser la question sans réponse, pour faire comprendre à l'autre qu'elle ne mérite pas d'être traitée."

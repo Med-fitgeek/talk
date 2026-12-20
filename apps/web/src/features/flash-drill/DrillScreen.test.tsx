@@ -317,6 +317,7 @@ test("a drill with an imposed technique names it, and its evaluation counts as a
     {
       id: "technique.reformuler",
       kind: "technique",
+      order: 1,
       module: "repartie",
       level: 1,
       version: 1,

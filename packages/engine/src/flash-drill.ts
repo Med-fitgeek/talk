@@ -57,8 +57,8 @@ function timeLimitSeconds(level: number): number {
   return level <= 1 ? 20 : 15;
 }
 
-/** Share of drills that impose a technique when one can be imposed. */
-const IMPOSED_SHARE = 0.5;
+/** Share of drills that impose a technique when one can be imposed; to calibrate after two weeks. */
+export const IMPOSED_TECHNIQUE_SHARE = 0.5;
 
 /** A technique the scenario suggests, that the learner has recognized, half the time. */
 function pickImposedTechnique(
@@ -71,6 +71,6 @@ function pickImposedTechnique(
   const candidates = scenario.suggestedTechniques.filter(
     (id) => imposable.includes(id) && known.has(id),
   );
-  if (candidates.length === 0 || random() >= IMPOSED_SHARE) return null;
+  if (candidates.length === 0 || random() >= IMPOSED_TECHNIQUE_SHARE) return null;
   return candidates[Math.floor(random() * candidates.length)] ?? null;
 }

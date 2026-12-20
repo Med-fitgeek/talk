@@ -25,15 +25,17 @@ export function upsertState(states: readonly ReviewState[], state: ReviewState):
   return [...rest, state];
 }
 
-/** Validated repartie techniques up to the learner's level (F-22). */
+/** Validated repartie techniques up to the learner's level, by level then order (F-22). */
 export function techniqueCatalogue(corpus: readonly CorpusEntry[], level: number): Technique[] {
-  return corpus.filter(
-    (entry): entry is Technique =>
-      entry.kind === "technique" &&
-      entry.module === "repartie" &&
-      entry.status === "validated" &&
-      entry.level <= level,
-  );
+  return corpus
+    .filter(
+      (entry): entry is Technique =>
+        entry.kind === "technique" &&
+        entry.module === "repartie" &&
+        entry.status === "validated" &&
+        entry.level <= level,
+    )
+    .sort((a, b) => a.level - b.level || a.order - b.order);
 }
 
 /** F-22: a technique becomes imposable in drills once recognized (ADR 0010). */

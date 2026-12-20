@@ -11,6 +11,7 @@ function technique(slug: string, name: string): Technique {
   return {
     id: `technique.${slug}`,
     kind: "technique",
+    order: 1,
     module: "repartie",
     level: 1,
     version: 1,

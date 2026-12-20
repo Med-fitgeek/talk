@@ -5,6 +5,7 @@ module: repartie
 level: 1
 version: 1
 status: draft
+order: 4
 sources: [redaction-interne]
 name: "Concéder puis contrer"
 principle: "Reprendre avec ses propres mots la remarque de l'autre pour vérifier qu'on l'a bien comprise avant de répondre."

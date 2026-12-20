@@ -8,6 +8,7 @@ import { gradeTechniqueChoice, planTechniqueReviews, techniqueCard } from "./tec
 
 type Technique = Extract<CorpusEntry, { kind: "technique" }>;
 
+let nextOrder = 1;
 function technique(slug: string, level = 1): Technique {
   return {
     id: `technique.${slug}`,
@@ -18,6 +19,7 @@ function technique(slug: string, level = 1): Technique {
     status: "validated",
     validatedBy: "user",
     validatedAt: "2026-12-17",
+    order: nextOrder++,
     sources: [],
     name: slug,
     principle: `Principe de ${slug}`,

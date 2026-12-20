@@ -5,6 +5,7 @@ module: repartie
 level: 1
 version: 1
 status: draft
+order: 1
 sources: [redaction-interne]
 name: "Reformuler"
 principle: "Reprendre avec ses propres mots ce que l'autre vient de dire, pour vérifier qu'on a compris, montrer qu'on écoute et gagner quelques secondes de réflexion."

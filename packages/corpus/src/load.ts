@@ -61,6 +61,7 @@ export async function loadCorpus(contentDir: string): Promise<Corpus> {
   }
 
   checkLinks(entries, sourceKeys, errors);
+  checkOrders(entries, errors);
   return { entries, errors };
 }
 
@@ -176,4 +177,22 @@ function fileOf(entry: CorpusEntry): string {
 
 function isKind(name: string): name is ContentKind {
   return (CONTENT_KINDS as readonly string[]).includes(name);
+}
+
+/** `order` is unique per module and level (specs/content/schemas.md). */
+function checkOrders(entries: CorpusEntry[], errors: CorpusError[]) {
+  const seen = new Map<string, string>();
+  for (const entry of entries) {
+    if (entry.order === undefined) continue;
+    const key = `${entry.module}/${String(entry.level)}/${String(entry.order)}`;
+    const other = seen.get(key);
+    if (other) {
+      errors.push({
+        file: fileOf(entry),
+        message: `order ${String(entry.order)} is already used by ${other} in ${entry.module} level ${String(entry.level)}`,
+      });
+    } else {
+      seen.set(key, entry.id);
+    }
+  }
 }

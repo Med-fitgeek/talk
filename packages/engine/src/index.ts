@@ -1,4 +1,9 @@
-export { type FlashDrill, type PickFlashDrillInput, pickFlashDrill } from "./flash-drill.ts";
+export {
+  type FlashDrill,
+  IMPOSED_TECHNIQUE_SHARE,
+  type PickFlashDrillInput,
+  pickFlashDrill,
+} from "./flash-drill.ts";
 export {
   type AnswerMetrics,
   type TextAnswer,
