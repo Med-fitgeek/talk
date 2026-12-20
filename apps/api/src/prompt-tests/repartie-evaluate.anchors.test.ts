@@ -56,7 +56,7 @@ async function grade(anchor: Anchor, techniques: TechniqueCard[]): Promise<Repar
   })) {
     if (event.type === "text") text += event.text;
   }
-  const output = prompt.outputSchema.parse(JSON.parse(text));
+  const output = prompt.normalize(prompt.outputSchema.parse(JSON.parse(text)));
   expect(prompt.check(output), anchor.id).toEqual([]);
   return output;
 }

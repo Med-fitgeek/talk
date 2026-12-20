@@ -91,6 +91,13 @@ export function buildRepartieEvaluatePrompt(
     maxTokens: 4096,
     effort: "low",
     outputSchema: RepartieEvaluation,
+    // The model sometimes grades "technique" with no imposed technique: drop it rather than
+    // pay for a second call, since it leaves the other grades untouched.
+    normalize: (output) => {
+      if (imposed || !output.criteria.technique) return output;
+      const { technique: _unrequested, ...criteria } = output.criteria;
+      return { ...output, criteria };
+    },
     check: (output) => {
       const problems: string[] = [];
       const ids = [...output.detectedTechniques, ...output.modelAnswers.map((m) => m.technique)];

@@ -235,7 +235,8 @@ function validOutput<T>(prompt: BuiltPrompt<T>, text: string): T | null {
   }
   const parsed = prompt.outputSchema.safeParse(json);
   if (!parsed.success) return null;
-  return prompt.check(parsed.data).length === 0 ? parsed.data : null;
+  const output = prompt.normalize(parsed.data);
+  return prompt.check(output).length === 0 ? output : null;
 }
 
 function fail(c: AppContext, status: 400 | 401 | 413 | 415 | 500 | 502, error: ApiErrorCode) {

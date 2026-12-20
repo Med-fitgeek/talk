@@ -91,4 +91,11 @@ describe("repartie-evaluate@1", () => {
       "missing technique criterion",
     ]);
   });
+
+  test("drops a technique grade nobody asked for, and keeps one that was imposed", () => {
+    const free = buildRepartieEvaluatePrompt({ ...request, imposedTechniqueId: null });
+    expect(free.normalize(evaluation).criteria.technique).toBeUndefined();
+    expect(free.check(free.normalize(evaluation))).toEqual([]);
+    expect(prompt.normalize(evaluation).criteria.technique).toEqual(evaluation.criteria.technique);
+  });
 });

@@ -12,6 +12,8 @@ export interface BuiltPrompt<Output = unknown> {
   effort: "low" | "medium" | "high";
   /** Structured output (prompts.md rule 2), also used to validate the reply. */
   outputSchema: z.ZodType<Output>;
+  /** Fixes harmless deviations, such as a criterion that was not asked for, before the checks. */
+  normalize: (output: Output) => Output;
   /** Checks the schema cannot express; returns the problems found. */
   check: (output: Output) => string[];
 }
