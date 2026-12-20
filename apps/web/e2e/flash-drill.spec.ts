@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// T1.5 and T1.6 (F-20, F-60): a written flash drill on the built app, with the embedded corpus,
+// T1.5, T1.6 and T1.7 (F-20, F-60, F-05): a written flash drill on the built app, with the embedded corpus,
 // up to the streamed feedback. /evaluate is answered here: the build points at the deployed
 // Worker, and e2e runs must not spend API credit.
 const evaluation = {
@@ -47,6 +47,9 @@ test("a written flash drill runs from the situation to the streamed feedback", a
   );
 
   await page.goto("/");
+  // F-05: first use opens on the privacy notice.
+  await expect(page.getByRole("heading", { name: "Avant de commencer" })).toBeVisible();
+  await page.getByRole("button", { name: "J'ai compris" }).click();
   await page.getByRole("radio", { name: "À l'écrit" }).check();
   await page.getByRole("button", { name: "Lancer le drill" }).click();
 

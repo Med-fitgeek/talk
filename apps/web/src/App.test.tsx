@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { App } from "./App.tsx";
+import { DexieStore, TalkDatabase } from "./storage/dexie-store.ts";
 
 vi.mock("virtual:pwa-register/react", () => ({
   useRegisterSW: () => ({
@@ -15,4 +16,40 @@ test("shows the app name and the offline-ready status", () => {
   render(<App />);
   expect(screen.getByRole("heading", { level: 1, name: "Talk" })).toBeInTheDocument();
   expect(screen.getByText(/prête à fonctionner hors-ligne/)).toBeInTheDocument();
+});
+
+describe("privacy notice (F-05)", () => {
+  let db: TalkDatabase;
+  let counter = 0;
+  beforeEach(() => {
+    db = new TalkDatabase(`app-test-${String(counter++)}`);
+  });
+  afterEach(async () => {
+    db.close();
+    await db.delete();
+  });
+
+  test("on first use, only the notice shows until it is acknowledged", async () => {
+    const store = new DexieStore(db);
+    render(<App store={store} />);
+
+    expect(await screen.findByRole("heading", { name: "Avant de commencer" })).toBeInTheDocument();
+    expect(screen.getByText(/Cloudflare/)).toBeInTheDocument();
+    expect(screen.getByText(/Anthropic/)).toBeInTheDocument();
+    expect(screen.getByText(/ni le nom réel/)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Drill éclair" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "J'ai compris" }));
+    expect(await screen.findByRole("heading", { name: "Drill éclair" })).toBeInTheDocument();
+    expect((await store.getProfile()).privacyAcknowledgedAt).toBeInstanceOf(Date);
+  });
+
+  test("once acknowledged, it does not come back on the next launch", async () => {
+    const store = new DexieStore(db);
+    await store.updateProfile({ privacyAcknowledgedAt: new Date() });
+    render(<App store={store} />);
+
+    expect(await screen.findByRole("heading", { name: "Drill éclair" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Avant de commencer" })).not.toBeInTheDocument();
+  });
 });

@@ -159,6 +159,10 @@ describe("written answer", () => {
     await click("Lancer le drill");
     expect(screen.getByText(/ton projet est en retard/)).toBeInTheDocument();
     expect(screen.getByRole("timer")).toHaveTextContent("20 s");
+    // F-05: the free-text field carries the privacy reminder.
+    expect(screen.getByRole("textbox", { name: "Ta réponse" })).toHaveAccessibleDescription(
+      /Ni donnée confidentielle ni nom réel/,
+    );
 
     await advance(2500);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "C" } });
@@ -225,6 +229,7 @@ describe("oral answer", () => {
     // F-12: the transcript can be corrected before it is kept.
     const field = screen.getByRole("textbox", { name: /Transcription/ });
     expect(field).toHaveValue("Je comprends ta question");
+    expect(field).toHaveAccessibleDescription(/Ni donnée confidentielle ni nom réel/);
     fireEvent.change(field, { target: { value: "Je comprends ta question." } });
     await click("Valider la réponse");
     await click("Passer");

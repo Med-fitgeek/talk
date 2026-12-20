@@ -11,6 +11,7 @@ import { type ApiClient, ApiError, api } from "../../api/client.ts";
 import { useRecorder } from "../../audio/useRecorder.ts";
 import { messages } from "../../i18n/index.ts";
 import { useOnline } from "../../network/useOnline.ts";
+import { FieldReminder } from "../privacy/PrivacyNotice.tsx";
 
 const t = messages.flashDrill;
 
@@ -232,6 +233,7 @@ export function FlashDrill({
                 <span>{t.answerLabel}</span>
                 <textarea
                   rows={3}
+                  aria-describedby="answer-privacy"
                   // The situation and the field arrive together; typing starts at once.
                   autoFocus
                   value={text}
@@ -242,6 +244,7 @@ export function FlashDrill({
                   }}
                 />
               </label>
+              <FieldReminder id="answer-privacy" />
               <button
                 type="button"
                 className="button"
@@ -268,12 +271,14 @@ export function FlashDrill({
             <span>{t.transcriptLabel}</span>
             <textarea
               rows={3}
+              aria-describedby="transcript-privacy"
               value={text}
               onChange={(event) => {
                 setText(event.target.value);
               }}
             />
           </label>
+          <FieldReminder id="transcript-privacy" />
           <button
             type="button"
             className="button"
