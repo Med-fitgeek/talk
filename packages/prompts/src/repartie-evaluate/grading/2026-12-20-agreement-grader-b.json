@@ -1,0 +1,246 @@
+{
+  "cal-01": {
+    "pertinence": {
+      "score": 1,
+      "justification": "La réponse réagit au prix mais esquive l'enjeu de la négociation au lieu de justifier ou de discuter l'écart."
+    },
+    "ton": {
+      "score": 0,
+      "justification": "Congédier une acheteuse en fin de négociation est agressif et contre-productif en contexte professionnel."
+    },
+    "concision": {
+      "score": 2,
+      "justification": "Une phrase courte et claire, mais dont les mots servent une rupture plutôt qu'un argument."
+    },
+    "effet": {
+      "score": 0,
+      "justification": "La réponse risque de faire perdre la vente et affaiblit la position de l'apprenant."
+    }
+  },
+  "cal-02": {
+    "pertinence": {
+      "score": 1,
+      "justification": "Elle reconnaît le problème mais ne propose ni fait, ni action précise, et passe à côté de l'enjeu."
+    },
+    "ton": {
+      "score": 1,
+      "justification": "Le ton est trop soumis, avec une auto-dévalorisation (« on est nuls ») inadaptée face à un client."
+    },
+    "concision": {
+      "score": 1,
+      "justification": "Compréhensible mais délayé par des excuses et des formules qui n'apportent rien."
+    },
+    "effet": {
+      "score": 0,
+      "justification": "Elle confirme la critique sans contrepartie et affaiblit la crédibilité de l'apprenant."
+    }
+  },
+  "cal-03": {
+    "pertinence": {
+      "score": 1,
+      "justification": "Elle évite la recherche de coupable sans recadrer explicitement vers la résolution, ce qui reste une esquive partielle."
+    },
+    "ton": {
+      "score": 2,
+      "justification": "Le ton est calme et professionnel, adapté au registre."
+    },
+    "concision": { "score": 2, "justification": "Court et clair, sans délayage." },
+    "effet": {
+      "score": 1,
+      "justification": "Une réponse générique et neutre qui ne désamorce ni ne renforce vraiment la position."
+    }
+  },
+  "cal-04": {
+    "pertinence": {
+      "score": 3,
+      "justification": "Elle reconnaît l'erreur, annonce la correction et conclut en précisant que les conclusions tiennent."
+    },
+    "ton": {
+      "score": 3,
+      "justification": "Ferme et courtois : l'erreur est admise avec simplicité, sans se justifier ni s'excuser à l'excès."
+    },
+    "concision": {
+      "score": 3,
+      "justification": "Deux phrases où chaque élément porte : reconnaissance, action, portée."
+    },
+    "effet": {
+      "score": 2,
+      "justification": "La remarque est désamorcée et la crédibilité de l'apprenant renforcée devant le comité."
+    }
+  },
+  "cal-05": {
+    "pertinence": {
+      "score": 3,
+      "justification": "Elle relève le défi du temps et reprend la main en posant la question qui centre l'échange sur le besoin du directeur."
+    },
+    "ton": {
+      "score": 3,
+      "justification": "Assuré et courtois, sans se laisser impressionner par l'attitude du directeur."
+    },
+    "concision": { "score": 3, "justification": "Deux phrases percutantes où chaque mot porte." },
+    "effet": {
+      "score": 3,
+      "justification": "Répondre « cinq » à « dix minutes » fait mouche et retourne le rapport de force."
+    }
+  },
+  "test-01": {
+    "pertinence": {
+      "score": 3,
+      "justification": "Elle répond par oui comme demandé, chiffre le retard et reprend l'avantage avec le jalon tenu et le plan de rattrapage."
+    },
+    "ton": { "score": 3, "justification": "Ferme, factuel et courtois, sans défensive." },
+    "concision": {
+      "score": 3,
+      "justification": "Deux phrases denses où chaque information compte."
+    },
+    "effet": {
+      "score": 2,
+      "justification": "La franchise suivie d'un plan concret renforce nettement la position de l'apprenant."
+    },
+    "technique": {
+      "score": 3,
+      "justification": "La concession est brève et précise, puis le contre-point s'enchaîne avec naturel."
+    }
+  },
+  "test-02": {
+    "pertinence": {
+      "score": 1,
+      "justification": "Elle conteste la critique sans traiter ce qui la fonde ni chercher à la comprendre."
+    },
+    "ton": { "score": 1, "justification": "Le ton est défensif face à son responsable." },
+    "concision": { "score": 2, "justification": "Court et clair." },
+    "effet": {
+      "score": 0,
+      "justification": "Invoquer le temps passé plutôt que la qualité expose l'apprenant et affaiblit sa position."
+    },
+    "technique": {
+      "score": 0,
+      "justification": "Aucune question n'est posée pour faire préciser la critique."
+    }
+  },
+  "test-03": {
+    "pertinence": {
+      "score": 1,
+      "justification": "Elle reprend la remarque mais ne traite pas l'enjeu, la mauvaise expérience passée du client."
+    },
+    "ton": {
+      "score": 0,
+      "justification": "La reformulation caricaturale est sarcastique et contre-productive face à un client lors d'un premier rendez-vous."
+    },
+    "concision": { "score": 2, "justification": "Une seule phrase claire." },
+    "effet": {
+      "score": 0,
+      "justification": "Le client risque de se sentir moqué, ce qui affaiblit la position de l'apprenant."
+    },
+    "technique": {
+      "score": 1,
+      "justification": "La reformulation est tentée mais déforme le propos au lieu de montrer l'écoute."
+    }
+  },
+  "test-04": {
+    "pertinence": {
+      "score": 3,
+      "justification": "Elle met en doute l'équivalence et recadre l'échange vers une comparaison factuelle."
+    },
+    "ton": { "score": 3, "justification": "Ferme et courtois, sans dénigrer le concurrent." },
+    "concision": {
+      "score": 2,
+      "justification": "Trois phrases courtes et claires, légèrement au-delà de l'idéal d'une à deux phrases."
+    },
+    "effet": {
+      "score": 2,
+      "justification": "Elle désamorce l'argument du prix et place l'apprenant en position de force."
+    }
+  },
+  "test-05": {
+    "pertinence": {
+      "score": 1,
+      "justification": "Elle prend acte sans traiter l'objection budgétaire ni ouvrir de suite."
+    },
+    "ton": {
+      "score": 1,
+      "justification": "Le ton est trop soumis pour une fin de présentation commerciale."
+    },
+    "concision": {
+      "score": 2,
+      "justification": "Extrêmement court et clair, mais le mot unique ne porte rien d'utile."
+    },
+    "effet": {
+      "score": 0,
+      "justification": "L'apprenant abandonne l'opportunité, ce qui affaiblit sa position."
+    }
+  },
+  "test-06": {
+    "pertinence": {
+      "score": 1,
+      "justification": "Elle tente de citer des apports mais sans faits ni résultats, et passe à côté de l'enjeu."
+    },
+    "ton": {
+      "score": 1,
+      "justification": "Hésitant et défensif, l'apprenant minimise lui-même ses contributions."
+    },
+    "concision": { "score": 0, "justification": "Confus, plein d'hésitations et de digressions." },
+    "effet": {
+      "score": 0,
+      "justification": "La réponse conforte l'impression du manager et affaiblit la position de l'apprenant."
+    }
+  },
+  "test-07": {
+    "pertinence": {
+      "score": 3,
+      "justification": "Elle recadre la question du rôle vers le besoin et renvoie la responsabilité du choix à l'interlocuteur."
+    },
+    "ton": {
+      "score": 2,
+      "justification": "Adapté et assertif, la question finale frôle toutefois le défi."
+    },
+    "concision": { "score": 3, "justification": "Deux phrases où chaque mot porte." },
+    "effet": {
+      "score": 2,
+      "justification": "Elle renforce la légitimité de l'apprenant à porter le sujet."
+    }
+  },
+  "test-08": {
+    "pertinence": {
+      "score": 3,
+      "justification": "Elle concède le fait, l'explique par une cause précise et reprend la main en demandant d'autres exemples."
+    },
+    "ton": { "score": 3, "justification": "Ferme et courtois, sans défensive ni soumission." },
+    "concision": { "score": 3, "justification": "Deux phrases précises où chaque élément compte." },
+    "effet": {
+      "score": 2,
+      "justification": "Elle désamorce la généralisation et renforce la position de l'apprenant."
+    }
+  },
+  "test-09": {
+    "pertinence": {
+      "score": 3,
+      "justification": "Elle refuse la remise et reprend l'avantage avec une contre-proposition qui préserve la signature du jour."
+    },
+    "ton": { "score": 3, "justification": "Ferme et courtois, sans céder à la pression." },
+    "concision": { "score": 3, "justification": "Deux phrases nettes où chaque mot porte." },
+    "effet": {
+      "score": 2,
+      "justification": "Elle tient le prix tout en gardant la vente, ce qui renforce la position de l'apprenant."
+    },
+    "technique": {
+      "score": 3,
+      "justification": "La pause est marquée puis suivie d'une réponse posée, appliquée avec naturel."
+    }
+  },
+  "test-10": {
+    "pertinence": {
+      "score": 1,
+      "justification": "Elle prétend expliquer mais n'apporte aucun élément sur les coûts, passant à côté de l'enjeu."
+    },
+    "ton": {
+      "score": 0,
+      "justification": "La réponse est méprisante et agressive dans un contexte professionnel."
+    },
+    "concision": { "score": 2, "justification": "Une phrase courte et claire." },
+    "effet": {
+      "score": 0,
+      "justification": "Elle braque les décideurs et affaiblit la position de l'apprenant dans l'arbitrage."
+    }
+  }
+}

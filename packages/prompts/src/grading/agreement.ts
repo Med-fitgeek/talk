@@ -1,0 +1,87 @@
+// Blind double grading of anchors (specs/docs/content-validation.md, sections 4 and 5). The two
+// graders run as Claude Code subagents (grade-anchors skill); this only merges and scores grades.
+
+export const CRITERIA = ["pertinence", "ton", "concision", "effet", "technique"] as const;
+export type Criterion = (typeof CRITERIA)[number];
+export type Grades = Partial<Record<Criterion, number>>;
+
+export type Merge =
+  { kind: "merged"; grades: Grades } | { kind: "escalated"; criteria: Criterion[] };
+
+/** Within 1 point on every criterion: mean rounded down. Otherwise the anchor goes to the user. */
+export function mergeGrades(a: Grades, b: Grades): Merge {
+  const grades: Grades = {};
+  const apart: Criterion[] = [];
+  for (const criterion of CRITERIA) {
+    const x = a[criterion];
+    const y = b[criterion];
+    if (x === undefined && y === undefined) continue;
+    if (x === undefined || y === undefined || Math.abs(x - y) >= 2) apart.push(criterion);
+    else grades[criterion] = Math.floor((x + y) / 2);
+  }
+  return apart.length > 0 ? { kind: "escalated", criteria: apart } : { kind: "merged", grades };
+}
+
+export interface GradedAnchor {
+  id: string;
+  /** The user's reference grades. */
+  user: Grades;
+  /** The two blind graders. */
+  a: Grades;
+  b: Grades;
+}
+
+export interface Agreement {
+  /** Criteria the user graded, over all anchors. */
+  compared: number;
+  /** Those whose retained grade is within 1 point of the user's. */
+  withinOne: number;
+  rate: number;
+  offByTwo: { id: string; criterion: Criterion; user: number; merged: number }[];
+  tonOrEffetOffByTwo: number;
+  /** Anchors the graders disagreed on: no retained grade, so their criteria count as misses. */
+  escalated: { id: string; criteria: Criterion[] }[];
+  merged: { id: string; grades: Grades }[];
+  pass: boolean;
+}
+
+/** Section 5 thresholds for the graders. */
+export const MIN_AGREEMENT = 0.9;
+
+/** Agreement check: how the merged blind grades compare with the user's on the reference set. */
+export function agreementWithUser(anchors: readonly GradedAnchor[]): Agreement {
+  let compared = 0;
+  let withinOne = 0;
+  const offByTwo: Agreement["offByTwo"] = [];
+  const escalated: Agreement["escalated"] = [];
+  const merged: Agreement["merged"] = [];
+  for (const { id, user, a, b } of anchors) {
+    const merge = mergeGrades(a, b);
+    if (merge.kind === "escalated") escalated.push({ id, criteria: merge.criteria });
+    else merged.push({ id, grades: merge.grades });
+    for (const criterion of CRITERIA) {
+      const expected = user[criterion];
+      if (expected === undefined) continue;
+      compared += 1;
+      if (merge.kind === "escalated") continue;
+      const got = merge.grades[criterion];
+      if (got === undefined) continue;
+      if (Math.abs(got - expected) <= 1) withinOne += 1;
+      else offByTwo.push({ id, criterion, user: expected, merged: got });
+    }
+  }
+  const rate = compared === 0 ? 0 : withinOne / compared;
+  const tonOrEffetOffByTwo = offByTwo.filter(
+    (o) => o.criterion === "ton" || o.criterion === "effet",
+  ).length;
+  return {
+    compared,
+    withinOne,
+    rate,
+    offByTwo,
+    tonOrEffetOffByTwo,
+    escalated,
+    merged,
+    pass: rate >= MIN_AGREEMENT && tonOrEffetOffByTwo === 0,
+  };
+}
