@@ -13,9 +13,10 @@ Corpus items are the theory the app teaches. Claude drafts them; the user valida
 2. Check the item does not already exist (`content/<kind>/`). If it does, revise it and bump `version` only for a change of meaning.
 3. Write the item in French, `status: draft`, with:
    - a definition written in your own words, never copied from a dictionary or textbook;
+   - every criterion of the content charter in `specs/docs/content-validation.md` (section 1), since the reviewer checks against it;
    - examples using fictional people and companies only;
    - double quotes around any YAML value that contains " : " (French spacing before a colon), otherwise YAML reads it as a key;
    - every example consistent with the item's `register` and `level` from the module roadmap in `specs/docs/modules/`.
 4. List each external source by key in `sources`, and add any new source to `content/SOURCES.md` with its licence.
 5. Run `pnpm validate:content`. Done when it passes.
-6. Show the user the draft and the points you are unsure about (meaning, nuance, register). The user moves it to `validated`.
+6. Hand the item to the `review-content` skill, run in a fresh subagent. Pass it the item path only, never your reasoning. Done when the review verdict is recorded; apply `fix` verdicts and resubmit, at most twice.
