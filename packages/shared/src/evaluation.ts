@@ -28,6 +28,22 @@ export const RepartieEvaluation = z.object({
 });
 export type RepartieEvaluation = z.infer<typeof RepartieEvaluation>;
 
+/**
+ * F-61: the learner's own scores on the same rubric, before seeing the evaluation. "rapidite" is
+ * measured, so it is not self-assessed; "technique" only when a technique is imposed.
+ */
+export const RepartieSelfEvaluation = z.object({
+  rubricVersion: z.literal("repartie-v1"),
+  scores: z.object({
+    pertinence: Score,
+    ton: Score,
+    concision: Score,
+    effet: Score,
+    technique: Score.optional(),
+  }),
+});
+export type RepartieSelfEvaluation = z.infer<typeof RepartieSelfEvaluation>;
+
 /** The parts of a technique card the evaluator needs (prompts.md rule 4: corpus injected). */
 export const TechniqueCard = Technique.pick({
   id: true,
