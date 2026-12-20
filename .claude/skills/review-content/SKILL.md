@@ -9,7 +9,7 @@ You are the reviewer in the circuit of `specs/docs/content-validation.md`. You j
 
 ## Steps
 
-1. Read `specs/docs/content-validation.md`, the item schema in `packages/shared`, and the roadmap of each item's module in `specs/docs/modules/`.
+1. Read `specs/docs/content-validation.md`, the item schema in `packages/shared`, and the roadmap of each item's module in `specs/docs/modules/`. Read only the item files named in your input and the spec files of step 1; never open an answer key or other corpus items.
 2. For each item, check every charter criterion and every checklist row for its `kind`. Verify meaning against references by fetching them (CNRTL / TLFi at cnrtl.fr, Wiktionnaire; two sources for a figure). Done for an item when each checklist row has a result and each point of meaning cites a URL.
 3. Give a verdict per item:
    - `accept`: every row passes;
