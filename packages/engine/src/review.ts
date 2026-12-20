@@ -13,6 +13,8 @@ export interface ReviewState {
   /** Serialised ts-fsrs card (default scheduler, FSRS-7). */
   fsrs: DefaultSchedulerCard;
   status: ItemStatus;
+  /** First time the card was shown in a review; null while it is new (ADR 0010). */
+  firstReviewedAt: Date | null;
   /** When valid productions happened; only the days count (Europe/Paris). */
   validProductions: Date[];
 }
@@ -41,22 +43,38 @@ export async function createReviews(): Promise<Reviews> {
     newReviewState({ itemId, cardType, now }) {
       // A card id derived from the item, not a random one.
       const fsrs = scheduler.newCard({ now, cardId: `${itemId}:${cardType}` });
-      return { itemId, cardType, fsrs, status: "new", validProductions: [] };
+      return {
+        itemId,
+        cardType,
+        fsrs,
+        status: "new",
+        firstReviewedAt: null,
+        validProductions: [],
+      };
     },
     recordReview(state, grade, now) {
       const { card } = scheduler.review({ card: state.fsrs, now, grade: GRADES[grade] });
-      return { ...state, fsrs: card, status: statusAfterReview(state.status, card.state) };
+      const firstReviewedAt = state.firstReviewedAt ?? now;
+      const laterDay = parisDay.format(now) > parisDay.format(firstReviewedAt);
+      return {
+        ...state,
+        fsrs: card,
+        firstReviewedAt,
+        status: statusAfterReview(state.status, card.state, laterDay),
+      };
     },
   };
 }
 
 /**
- * "Reconnu: réussi en révision": the card is in the FSRS review state; a lapse sends it back to
- * learning. "Acquis" comes from productions and is kept: reviews still schedule the card.
+ * ADR 0010. "Reconnu": a successful review on a calendar day (Europe/Paris) after the card was
+ * first shown, the card being in the FSRS review phase; a success right after discovery does not
+ * prove retention. A lapse sends it back to learning. "Acquis" comes from productions and is kept:
+ * reviews still schedule the card.
  */
-function statusAfterReview(previous: ItemStatus, state: State): ItemStatus {
+function statusAfterReview(previous: ItemStatus, state: State, laterDay: boolean): ItemStatus {
   if (previous === "acquired") return "acquired";
-  return state === State.Review ? "recognized" : "learning";
+  return state === State.Review && laterDay ? "recognized" : "learning";
 }
 
 /** Production rubric scores (specs/docs/rubrics/production.md). */
@@ -69,6 +87,20 @@ export interface ProductionScores {
 /** "Valide si Exactitude vaut au moins 2 et Naturel au moins 2": computed by the app, not by Claude. */
 export function isValidProduction({ exactitude, naturel }: ProductionScores): boolean {
   return exactitude >= 2 && naturel >= 2;
+}
+
+/**
+ * ADR 0010, rule 3: a technique is produced validly in a drill where it is imposed when Technique
+ * and Pertinence are both at least 2 (a technique stuck on an off-topic answer does not count).
+ */
+export function isValidTechniqueProduction({
+  technique,
+  pertinence,
+}: {
+  technique?: number;
+  pertinence: number;
+}): boolean {
+  return technique !== undefined && technique >= 2 && pertinence >= 2;
 }
 
 /** Valid productions on this many different days make an item acquired. */

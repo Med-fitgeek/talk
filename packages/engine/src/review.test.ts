@@ -5,6 +5,7 @@ import {
   createReviews,
   dueReviews,
   isValidProduction,
+  isValidTechniqueProduction,
   recordProduction,
 } from "./review.ts";
 
@@ -49,11 +50,33 @@ describe("recordReview", () => {
     expect(hard.fsrs.dueAt.getTime()).toBeLessThan(minutes(day1, 24 * 60).getTime());
   });
 
-  test("a successful review makes the item recognized and schedules it days later", () => {
-    // "Reconnu : réussi en révision". FSRS-7 graduates a successful first review at once.
-    const state = recordReview(fresh(), "good", day1);
-    expect(state.status).toBe("recognized");
-    expect(state.fsrs.dueAt.getTime()).toBeGreaterThan(minutes(day1, 24 * 60).getTime());
+  test("a success on the day the card is first shown leaves the item in learning", () => {
+    // ADR 0010: a success right after discovery does not prove retention, even though FSRS-7
+    // already moved the card to its review phase and schedules it days later.
+    for (const grade of ["good", "easy"] as const) {
+      const state = recordReview(fresh(), grade, day1);
+      expect(state.status).toBe("learning");
+      expect(state.fsrs.dueAt.getTime()).toBeGreaterThan(minutes(day1, 24 * 60).getTime());
+    }
+    const twice = recordReview(recordReview(fresh(), "good", day1), "good", minutes(day1, 600));
+    expect(twice.status).toBe("learning");
+  });
+
+  test("a success on a later day makes the item recognized", () => {
+    const shown = recordReview(fresh(), "good", day1);
+    expect(recordReview(shown, "good", shown.fsrs.dueAt).status).toBe("recognized");
+    expect(recordReview(shown, "hard", shown.fsrs.dueAt).status).toBe("recognized");
+  });
+
+  test("the later day is a calendar day in Europe/Paris", () => {
+    const lateEvening = new Date("2026-12-21T22:30:00Z"); // 23:30 in Paris
+    const afterMidnight = new Date("2026-12-21T23:30:00Z"); // 00:30 the next day
+    const shown = recordReview(
+      newReviewState({ itemId: "word.a", cardType: "definition-to-word", now: lateEvening }),
+      "good",
+      lateEvening,
+    );
+    expect(recordReview(shown, "good", afterMidnight).status).toBe("recognized");
   });
 
   test("does not change the state it is given", () => {
@@ -63,23 +86,22 @@ describe("recordReview", () => {
     expect(before.fsrs.reps).toBe(0);
   });
 
-  test("after a failure, succeeding through the relearning steps makes it recognized", () => {
+  test("after a failure, a success on a later day once the card is back in review recognizes it", () => {
     let state = recordReview(fresh(), "again", day1);
-    state = recordReview(state, "good", state.fsrs.dueAt);
-    expect(state.status).toBe("learning");
+    while (state.fsrs.dueAt.getTime() < minutes(day1, 24 * 60).getTime()) {
+      state = recordReview(state, "good", state.fsrs.dueAt);
+      expect(state.status).toBe("learning");
+    }
     state = recordReview(state, "good", state.fsrs.dueAt);
     expect(state.status).toBe("recognized");
   });
 
   test("a failed review sends a recognized item back to learning", () => {
-    const recognized = recordReview(fresh(), "good", day1);
+    const shown = recordReview(fresh(), "good", day1);
+    const recognized = recordReview(shown, "good", shown.fsrs.dueAt);
     const lapsed = recordReview(recognized, "again", recognized.fsrs.dueAt);
     expect(lapsed.status).toBe("learning");
     expect(lapsed.fsrs.lapses).toBe(1);
-  });
-
-  test("an easy first review can recognize the item at once", () => {
-    expect(recordReview(fresh(), "easy", day1).status).toBe("recognized");
   });
 });
 
@@ -89,6 +111,19 @@ describe("isValidProduction", () => {
     expect(isValidProduction({ exactitude: 2, naturel: 2, registre: 0 })).toBe(true);
     expect(isValidProduction({ exactitude: 3, naturel: 1, registre: 3 })).toBe(false);
     expect(isValidProduction({ exactitude: 1, naturel: 3, registre: 3 })).toBe(false);
+  });
+});
+
+// ADR 0010, rule 3: a technique counts as produced in a drill where it is imposed.
+describe("isValidTechniqueProduction", () => {
+  test("valid when Technique and Pertinence are both at least 2", () => {
+    expect(isValidTechniqueProduction({ technique: 2, pertinence: 2 })).toBe(true);
+    expect(isValidTechniqueProduction({ technique: 3, pertinence: 1 })).toBe(false);
+    expect(isValidTechniqueProduction({ technique: 1, pertinence: 3 })).toBe(false);
+  });
+
+  test("no Technique score (no imposed technique) is not a production of it", () => {
+    expect(isValidTechniqueProduction({ pertinence: 3 })).toBe(false);
   });
 });
 
@@ -131,6 +166,25 @@ describe("recordProduction", () => {
     const reviewed = recordReview(acquired, "again", acquired.fsrs.dueAt);
     expect(reviewed.status).toBe("acquired");
     expect(reviewed.fsrs.reps).toBe(2);
+  });
+});
+
+describe("an acquired item (ADR 0010, rule 2)", () => {
+  test("never loses the status, while its card keeps being scheduled and listed when due", () => {
+    const shown = recordReview(fresh(), "good", day1);
+    const once = recordProduction(shown, { valid: true, at: day1 });
+    const acquired = recordProduction(once, { valid: true, at: new Date("2026-12-22T10:00:00Z") });
+    expect(acquired.status).toBe("acquired");
+
+    expect(dueReviews([acquired], acquired.fsrs.dueAt)).toEqual([acquired]);
+    const failed = recordReview(acquired, "again", acquired.fsrs.dueAt);
+    expect(failed.status).toBe("acquired");
+    expect(failed.fsrs.lapses).toBe(1);
+    expect(failed.fsrs.dueAt.getTime()).toBeLessThan(
+      minutes(acquired.fsrs.dueAt, 24 * 60).getTime(),
+    );
+    const passed = recordReview(failed, "good", failed.fsrs.dueAt);
+    expect(passed.status).toBe("acquired");
   });
 });
 

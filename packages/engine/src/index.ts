@@ -17,5 +17,6 @@ export {
   createReviews,
   dueReviews,
   isValidProduction,
+  isValidTechniqueProduction,
   recordProduction,
 } from "./review.ts";
