@@ -12,6 +12,7 @@
     "validate": "node src/cli.ts"
   },
   "dependencies": {
+    "@talk/prompts": "workspace:*",
     "@talk/shared": "workspace:*",
     "yaml": "^2.9.1"
   },

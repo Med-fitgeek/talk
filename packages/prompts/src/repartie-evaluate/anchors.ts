@@ -12,6 +12,8 @@ export interface Anchor {
   id: string;
   use: "calibration" | "test";
   gradedBy: "user" | "agent-consensus" | "claude-proposal";
+  /** Day of the consensus grading (YYYY-MM-DD): it defines the audit batch (pnpm content:audit). */
+  gradedAt?: string;
   scenario: { id: string; register: Register; context: string; theirLine: string };
   imposedTechniqueId: string | null;
   answer: string;
