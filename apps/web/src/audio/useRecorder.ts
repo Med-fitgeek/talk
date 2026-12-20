@@ -42,13 +42,14 @@ export function useRecorder({ maxDurationMs, onRecorded }: UseRecorderOptions) {
     if (recorderRef.current?.state === "recording") recorderRef.current.stop();
   }, []);
 
-  const start = useCallback(async () => {
+  /** Resolves to true once recording has started, false if the microphone was refused. */
+  const start = useCallback(async (): Promise<boolean> => {
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
       setState({ status: "denied" });
-      return;
+      return false;
     }
     const mimeType = pickMimeType((type) => MediaRecorder.isTypeSupported(type));
     const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
@@ -68,6 +69,7 @@ export function useRecorder({ maxDurationMs, onRecorded }: UseRecorderOptions) {
     recorder.start();
     setState({ status: "recording", startedAt: performance.now() });
     timerRef.current = setTimeout(stop, maxDurationMs);
+    return true;
   }, [maxDurationMs, stop]);
 
   useEffect(() => stop, [stop]);

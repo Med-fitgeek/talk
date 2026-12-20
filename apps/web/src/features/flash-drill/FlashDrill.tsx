@@ -1,0 +1,309 @@
+import {
+  type AnswerMetrics,
+  type FlashDrill as Drill,
+  measureTextAnswer,
+  measureVoiceAnswer,
+} from "@talk/engine";
+import type { AnswerMode, Transcript } from "@talk/shared";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { type ApiClient, ApiError, api } from "../../api/client.ts";
+import { useRecorder } from "../../audio/useRecorder.ts";
+import { messages } from "../../i18n/index.ts";
+import { useOnline } from "../../network/useOnline.ts";
+
+const t = messages.flashDrill;
+
+/** What a finished flash drill hands over: the answer and its measures (F-10, F-13). */
+export interface DrillAnswer {
+  answerMode: AnswerMode;
+  /** Typed answer or corrected transcript; empty when time ran out without an answer. */
+  answerText: string;
+  transcript: Transcript | null;
+  metrics: AnswerMetrics;
+}
+
+type Phase =
+  | { kind: "intro" }
+  | { kind: "answering"; mode: AnswerMode }
+  | { kind: "transcribing" }
+  | { kind: "review"; transcript: Transcript; metrics: AnswerMetrics }
+  | { kind: "failed"; message: string };
+
+export interface FlashDrillProps {
+  drill: Drill;
+  answerMode: AnswerMode;
+  onAnswerModeChange: (mode: AnswerMode) => void;
+  onAnswered: (answer: DrillAnswer) => void;
+  /** Leave a drill that cannot finish (transcription failed). */
+  onSkip: () => void;
+  client?: Pick<ApiClient, "transcribe">;
+  /** Monotonic clock in ms; injected by tests. */
+  now?: () => number;
+}
+
+/** F-20: one situation, a chrono, an oral or written answer. */
+export function FlashDrill({
+  drill,
+  answerMode,
+  onAnswerModeChange,
+  onAnswered,
+  onSkip,
+  client = api,
+  now = () => performance.now(),
+}: FlashDrillProps) {
+  const { scenario, timeLimitSeconds } = drill;
+  const limitMs = timeLimitSeconds * 1000;
+  const online = useOnline();
+  const [phase, setPhase] = useState<Phase>({ kind: "intro" });
+  const [text, setText] = useState("");
+  const [secondsLeft, setSecondsLeft] = useState(timeLimitSeconds);
+
+  const recordingStartedAt = useRef(0);
+  const situationShownAt = useRef(0);
+  const firstKeystrokeAt = useRef<number | null>(null);
+  const finished = useRef(false);
+  const textRef = useRef("");
+
+  const recorder = useRecorder({
+    // The drill's own chrono stops the recording (F-11); this is only a safety net.
+    maxDurationMs: limitMs + 5000,
+    onRecorded: (audio) => {
+      const situationShownAfterMs = situationShownAt.current - recordingStartedAt.current;
+      setPhase({ kind: "transcribing" });
+      client.transcribe(audio).then(
+        (transcript) => {
+          const metrics = measureVoiceAnswer({ transcript, situationShownAfterMs });
+          if (transcript.words.length === 0 && transcript.text.trim() === "") {
+            onAnswered({ answerMode: "voice", answerText: "", transcript, metrics });
+            return;
+          }
+          setText(transcript.text.trim());
+          setPhase({ kind: "review", transcript, metrics });
+        },
+        (error: unknown) => {
+          setPhase({ kind: "failed", message: failureMessage(error) });
+        },
+      );
+    },
+  });
+
+  // Local so the choice shows at once; the profile is saved in the background.
+  const [chosenMode, setChosenMode] = useState(answerMode);
+  const voiceAvailable = online && recorder.state.status !== "unsupported";
+  const mode: AnswerMode = voiceAvailable ? chosenMode : "text";
+
+  function chooseMode(next: AnswerMode) {
+    setChosenMode(next);
+    onAnswerModeChange(next);
+  }
+
+  const finish = useCallback(
+    (finishedMode: AnswerMode) => {
+      if (finished.current) return;
+      finished.current = true;
+      if (finishedMode === "voice") {
+        recorder.stop();
+        return;
+      }
+      onAnswered({
+        answerMode: "text",
+        answerText: textRef.current.trim(),
+        transcript: null,
+        metrics: measureTextAnswer({
+          situationShownAt: situationShownAt.current,
+          firstKeystrokeAt: firstKeystrokeAt.current,
+        }),
+      });
+    },
+    [recorder, onAnswered],
+  );
+
+  // The chrono starts once the situation is on screen (F-13: latency runs from there).
+  const answeringMode = phase.kind === "answering" ? phase.mode : null;
+  useEffect(() => {
+    if (answeringMode === null) return;
+    situationShownAt.current = now();
+    const end = setTimeout(() => {
+      finish(answeringMode);
+    }, limitMs);
+    const tick = setInterval(() => {
+      const left = limitMs - (now() - situationShownAt.current);
+      setSecondsLeft(Math.max(0, Math.ceil(left / 1000)));
+    }, 200);
+    return () => {
+      clearTimeout(end);
+      clearInterval(tick);
+    };
+    // `now` and `finish` are stable for one answer; restarting the chrono on their identity is wrong.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answeringMode, limitMs]);
+
+  async function start() {
+    if (mode === "voice") {
+      if (!(await recorder.start())) return;
+      recordingStartedAt.current = now();
+    }
+    setPhase({ kind: "answering", mode });
+  }
+
+  if (phase.kind === "intro") {
+    return (
+      <section className="card" aria-labelledby="flash-drill-title">
+        <h2 id="flash-drill-title">{t.title}</h2>
+        <p>{t.objective(timeLimitSeconds)}</p>
+        <p className="tag">{t.register[scenario.register]}</p>
+        <fieldset className="choice">
+          <legend>{t.modeLegend}</legend>
+          <label>
+            <input
+              type="radio"
+              name="answer-mode"
+              checked={mode === "voice"}
+              disabled={!voiceAvailable}
+              onChange={() => {
+                chooseMode("voice");
+              }}
+            />{" "}
+            {t.modeVoice}
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="answer-mode"
+              checked={mode === "text"}
+              onChange={() => {
+                chooseMode("text");
+              }}
+            />{" "}
+            {t.modeText}
+          </label>
+        </fieldset>
+        {recorder.state.status === "unsupported" ? (
+          <p className="hint">{t.voiceUnsupported}</p>
+        ) : (
+          !online && <p className="hint">{t.voiceNeedsNetwork}</p>
+        )}
+        {recorder.state.status === "denied" && <p role="alert">{t.micDenied}</p>}
+        <button type="button" className="button" onClick={() => void start()}>
+          {t.start}
+        </button>
+      </section>
+    );
+  }
+
+  return (
+    <section className="card" aria-labelledby="flash-drill-title">
+      <h2 id="flash-drill-title">{t.title}</h2>
+      <p className="tag">{t.register[scenario.register]}</p>
+      <p>
+        <span className="label">{t.contextLabel} : </span>
+        {scenario.context}
+      </p>
+      <blockquote className="their-line" aria-label={t.theirLineLabel}>
+        {scenario.theirLine}
+      </blockquote>
+
+      {phase.kind === "answering" && (
+        <>
+          <p className="timer" role="timer" aria-label={t.timerLabel}>
+            {t.secondsLeft(secondsLeft)}
+          </p>
+          {phase.mode === "voice" ? (
+            <>
+              <p role="status" className="status">
+                {t.recording}
+              </p>
+              <button
+                type="button"
+                className="button button-stop"
+                onClick={() => {
+                  finish("voice");
+                }}
+              >
+                {t.finishVoice}
+              </button>
+            </>
+          ) : (
+            <>
+              <label className="field">
+                <span>{t.answerLabel}</span>
+                <textarea
+                  rows={3}
+                  // The situation and the field arrive together; typing starts at once.
+                  autoFocus
+                  value={text}
+                  onChange={(event) => {
+                    firstKeystrokeAt.current ??= now();
+                    textRef.current = event.target.value;
+                    setText(event.target.value);
+                  }}
+                />
+              </label>
+              <button
+                type="button"
+                className="button"
+                onClick={() => {
+                  finish("text");
+                }}
+              >
+                {t.finishText}
+              </button>
+            </>
+          )}
+        </>
+      )}
+
+      {phase.kind === "transcribing" && (
+        <p role="status" className="status">
+          {t.transcribing}
+        </p>
+      )}
+
+      {phase.kind === "review" && (
+        <>
+          <label className="field">
+            <span>{t.transcriptLabel}</span>
+            <textarea
+              rows={3}
+              value={text}
+              onChange={(event) => {
+                setText(event.target.value);
+              }}
+            />
+          </label>
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              onAnswered({
+                answerMode: "voice",
+                answerText: text.trim(),
+                transcript: phase.transcript,
+                metrics: phase.metrics,
+              });
+            }}
+          >
+            {t.confirm}
+          </button>
+        </>
+      )}
+
+      {phase.kind === "failed" && (
+        <>
+          <p role="alert">{phase.message}</p>
+          <button type="button" className="button" onClick={onSkip}>
+            {t.next}
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
+
+function failureMessage(error: unknown): string {
+  if (error instanceof ApiError && error.code === "daily_audio_quota_exceeded" && error.resetsOn) {
+    return messages.micTest.audioQuota(error.resetsOn);
+  }
+  return t.transcriptionFailed;
+}

@@ -1,0 +1,111 @@
+import type { CorpusEntry } from "@talk/shared";
+import { describe, expect, test } from "vitest";
+
+import { pickFlashDrill } from "./flash-drill.ts";
+
+function scenario(slug: string, overrides: Partial<CorpusEntry> = {}): CorpusEntry {
+  return {
+    id: `scenario.${slug}`,
+    kind: "scenario",
+    module: "repartie",
+    level: 1,
+    version: 1,
+    status: "validated",
+    sources: [],
+    register: "pro-assertif",
+    context: `Contexte ${slug}`,
+    theirLine: `Réplique ${slug}`,
+    suggestedTechniques: [],
+    body: "",
+    ...overrides,
+  } as CorpusEntry;
+}
+
+function technique(slug: string, overrides: Partial<CorpusEntry> = {}): CorpusEntry {
+  return {
+    id: `technique.${slug}`,
+    kind: "technique",
+    module: "repartie",
+    level: 1,
+    version: 1,
+    status: "validated",
+    sources: [],
+    name: slug,
+    principle: "Principe",
+    whenToUse: ["Quand"],
+    whenToAvoid: ["Jamais"],
+    examples: [],
+    body: "",
+    ...overrides,
+  } as CorpusEntry;
+}
+
+const first = () => 0;
+
+describe("pickFlashDrill", () => {
+  test("picks a scenario with the random draw", () => {
+    const corpus = [scenario("a"), scenario("b"), scenario("c")];
+    const drill = pickFlashDrill({ corpus, level: 1, recentScenarioIds: [], random: () => 0.5 });
+    expect(drill?.scenario.id).toBe("scenario.b");
+  });
+
+  test("only draws validated repartie scenarios at or below the learner's level", () => {
+    const corpus = [
+      scenario("draft", { status: "draft" }),
+      scenario("level-2", { level: 2 }),
+      scenario("other-module", { module: "structuration" }),
+      technique("reformuler"),
+      scenario("ok"),
+    ];
+    const drill = pickFlashDrill({ corpus, level: 1, recentScenarioIds: [], random: first });
+    expect(drill?.scenario.id).toBe("scenario.ok");
+  });
+
+  test("skips recently used scenarios while others remain", () => {
+    const corpus = [scenario("a"), scenario("b"), scenario("c")];
+    const drill = pickFlashDrill({
+      corpus,
+      level: 1,
+      recentScenarioIds: ["scenario.a", "scenario.b"],
+      random: first,
+    });
+    expect(drill?.scenario.id).toBe("scenario.c");
+  });
+
+  test("falls back to every scenario when all were used recently", () => {
+    const corpus = [scenario("a"), scenario("b")];
+    const drill = pickFlashDrill({
+      corpus,
+      level: 1,
+      recentScenarioIds: ["scenario.a", "scenario.b"],
+      random: () => 0.99,
+    });
+    expect(drill?.scenario.id).toBe("scenario.b");
+  });
+
+  test("returns null when no scenario is available", () => {
+    expect(
+      pickFlashDrill({ corpus: [technique("x")], level: 1, recentScenarioIds: [], random: first }),
+    ).toBeNull();
+  });
+
+  test("the chrono is 20 s at level 1 and 15 s from level 2 (repartie roadmap)", () => {
+    const corpus = [scenario("a")];
+    const at = (level: number) =>
+      pickFlashDrill({ corpus, level, recentScenarioIds: [], random: first })?.timeLimitSeconds;
+    expect(at(1)).toBe(20);
+    expect(at(2)).toBe(15);
+    expect(at(3)).toBe(15);
+  });
+
+  test("lists the validated repartie techniques the learner's level gives access to", () => {
+    const corpus = [
+      scenario("a"),
+      technique("reformuler"),
+      technique("recadrer", { level: 2 }),
+      technique("brouillon", { status: "draft" }),
+    ];
+    const drill = pickFlashDrill({ corpus, level: 1, recentScenarioIds: [], random: first });
+    expect(drill?.techniques.map((t) => t.id)).toEqual(["technique.reformuler"]);
+  });
+});
