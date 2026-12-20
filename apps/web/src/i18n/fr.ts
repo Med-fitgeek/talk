@@ -23,7 +23,7 @@ export const fr = {
     title: "Avant de commencer",
     local: "Talk garde tes réponses, tes mesures et ta progression sur cet appareil.",
     external:
-      "Pour transcrire et évaluer, certaines fonctions envoient ce que tu dis ou écris à des services externes : l'audio part vers Cloudflare pour être transcrit, puis il est supprimé ; tes réponses partent vers Anthropic (Claude) pour être évaluées.",
+      "Pour transcrire et évaluer, certaines fonctions envoient ce que tu dis ou écris à des services externes : l'audio part vers Cloudflare pour être transcrit, et Talk ne le conserve pas ; tes réponses partent vers Anthropic (Claude) pour être évaluées.",
     rule: "N'y mets jamais de donnée confidentielle, de ton employeur ou de ses clients, ni le nom réel d'une personne ou d'une entreprise.",
     acknowledge: "J'ai compris",
     fieldReminder: "Ni donnée confidentielle ni nom réel : ce texte part vers un service externe.",
@@ -32,7 +32,7 @@ export const fr = {
     title: "Test du micro",
     intro: "Dis une phrase : elle revient transcrite, avec le moment de chaque mot.",
     privacy:
-      "L'audio part vers Cloudflare pour être transcrit, puis il est supprimé. N'y mets ni donnée confidentielle ni nom réel.",
+      "L'audio part vers Cloudflare pour être transcrit ; Talk ne le conserve pas. N'y mets ni donnée confidentielle ni nom réel.",
     start: "Démarrer l'enregistrement",
     stop: "Arrêter",
     recording: "Enregistrement en cours…",
