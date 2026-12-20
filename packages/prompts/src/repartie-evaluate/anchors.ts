@@ -28,7 +28,7 @@ export const ANCHORS: Anchor[] = [
   {
     id: "cal-01",
     use: "calibration",
-    gradedBy: "claude-proposal",
+    gradedBy: "user",
     scenario: proAssertif(
       "scenario.prix-trop-eleve",
       "Rendez-vous commercial avec la responsable achats d'une PME fictive, en fin de négociation.",
@@ -41,7 +41,7 @@ export const ANCHORS: Anchor[] = [
   {
     id: "cal-02",
     use: "calibration",
-    gradedBy: "claude-proposal",
+    gradedBy: "user",
     scenario: proAssertif(
       "scenario.support-absent",
       "Réunion de suivi avec un client mécontent.",
@@ -55,7 +55,7 @@ export const ANCHORS: Anchor[] = [
   {
     id: "cal-03",
     use: "calibration",
-    gradedBy: "claude-proposal",
+    gradedBy: "user",
     scenario: proAssertif(
       "scenario.faute-de-qui",
       "Comité de projet réuni après un incident en production.",
@@ -68,7 +68,7 @@ export const ANCHORS: Anchor[] = [
   {
     id: "cal-04",
     use: "calibration",
-    gradedBy: "claude-proposal",
+    gradedBy: "user",
     scenario: proAssertif(
       "scenario.erreur-tableau",
       "Présentation devant un comité. Un participant relève une vraie erreur.",
@@ -82,7 +82,7 @@ export const ANCHORS: Anchor[] = [
   {
     id: "cal-05",
     use: "calibration",
-    gradedBy: "claude-proposal",
+    gradedBy: "user",
     scenario: proAssertif(
       "scenario.dix-minutes",
       "Démonstration chez un client fictif. Le directeur arrive en retard et s'assoit sans enlever son manteau.",
@@ -97,7 +97,7 @@ export const ANCHORS: Anchor[] = [
   {
     id: "test-01",
     use: "test",
-    gradedBy: "claude-proposal",
+    gradedBy: "user",
     scenario: proAssertif(
       "scenario.oui-ou-non",
       "Réunion de direction sur un projet complexe.",
@@ -111,7 +111,7 @@ export const ANCHORS: Anchor[] = [
   {
     id: "test-02",
     use: "test",
-    gradedBy: "claude-proposal",
+    gradedBy: "user",
     scenario: proAssertif(
       "scenario.rapport-superficiel",
       "Retour de votre responsable sur un rapport que vous avez rendu la veille.",
@@ -124,7 +124,7 @@ export const ANCHORS: Anchor[] = [
   {
     id: "test-03",
     use: "test",
-    gradedBy: "claude-proposal",
+    gradedBy: "user",
     scenario: proAssertif(
       "scenario.deja-essaye",
       "Premier rendez-vous avec un client qui a eu une mauvaise expérience avec un outil similaire.",
@@ -137,7 +137,7 @@ export const ANCHORS: Anchor[] = [
   {
     id: "test-04",
     use: "test",
-    gradedBy: "claude-proposal",
+    gradedBy: "user",
     scenario: proAssertif(
       "scenario.concurrent-moins-cher",
       "Appel avec un prospect qui compare trois offres.",
@@ -151,7 +151,7 @@ export const ANCHORS: Anchor[] = [
   {
     id: "test-05",
     use: "test",
-    gradedBy: "claude-proposal",
+    gradedBy: "user",
     scenario: proAssertif(
       "scenario.pas-de-budget",
       "Fin de présentation devant un client qui semblait intéressé.",
@@ -164,7 +164,7 @@ export const ANCHORS: Anchor[] = [
   {
     id: "test-06",
     use: "test",
-    gradedBy: "claude-proposal",
+    gradedBy: "user",
     scenario: proAssertif(
       "scenario.apport-annuel",
       "Entretien annuel avec votre manager.",
@@ -178,7 +178,7 @@ export const ANCHORS: Anchor[] = [
   {
     id: "test-07",
     use: "test",
-    gradedBy: "claude-proposal",
+    gradedBy: "user",
     scenario: proAssertif(
       "scenario.pas-ton-role",
       "Réunion où vous proposez de prendre en charge une initiative.",
@@ -192,7 +192,7 @@ export const ANCHORS: Anchor[] = [
   {
     id: "test-08",
     use: "test",
-    gradedBy: "claude-proposal",
+    gradedBy: "user",
     scenario: proAssertif(
       "scenario.trop-lent",
       "Point hebdomadaire avec votre manager.",
@@ -206,7 +206,7 @@ export const ANCHORS: Anchor[] = [
   {
     id: "test-09",
     use: "test",
-    gradedBy: "claude-proposal",
+    gradedBy: "user",
     scenario: proAssertif(
       "scenario.remise-immediate",
       "Dernier échange avant la signature d'un contrat.",
@@ -220,7 +220,7 @@ export const ANCHORS: Anchor[] = [
   {
     id: "test-10",
     use: "test",
-    gradedBy: "claude-proposal",
+    gradedBy: "user",
     scenario: proAssertif(
       "scenario.equipe-trop-chere",
       "Arbitrage budgétaire entre les équipes d'une entreprise fictive.",

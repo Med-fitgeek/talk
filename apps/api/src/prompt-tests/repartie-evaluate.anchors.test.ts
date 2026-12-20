@@ -1,17 +1,26 @@
 // Anchor test of repartie-evaluate (specs/docs/prompts.md, "Tests"). Calls the real API, so it
-// runs only on demand: RUN_PROMPT_TESTS=1 ANTHROPIC_API_KEY=... pnpm test:prompts
-// Same client, model and request shape as the Worker, so a green run means what ships.
+// runs only on demand, in one of two ways:
+// - through a deployed Worker, which holds the key: EVAL_API_URL=... EVAL_APP_TOKEN=... pnpm test:prompts
+// - directly with a local key: ANTHROPIC_API_KEY=... pnpm test:prompts
+// Both use the same prompt, model, validation and normalisation as production.
 import { resolve } from "node:path";
 
 import { loadCorpus, validatedEntries } from "@talk/corpus";
 import { ANCHORS, type Anchor, buildEvaluatePrompt } from "@talk/prompts";
-import type { EvaluateRequest, RepartieEvaluation, TechniqueCard } from "@talk/shared";
+import {
+  EvaluateDone,
+  type EvaluateRequest,
+  type RepartieEvaluation,
+  type TechniqueCard,
+} from "@talk/shared";
 import { describe, expect, test } from "vitest";
 
 import { anthropicLlmClient } from "../llm.ts";
 
 const RUN = process.env["RUN_PROMPT_TESTS"] === "1";
 const API_KEY = process.env["ANTHROPIC_API_KEY"] ?? "";
+const EVAL_API_URL = process.env["EVAL_API_URL"] ?? "";
+const EVAL_APP_TOKEN = process.env["EVAL_APP_TOKEN"] ?? "";
 // Same values as wrangler.jsonc.
 const MODEL = "claude-sonnet-5-5";
 const FALLBACK_MODEL = "claude-sonnet-5";
@@ -48,6 +57,7 @@ async function grade(anchor: Anchor, techniques: TechniqueCard[]): Promise<Repar
     answer: anchor.answer,
     metrics: { latencyMs: null, wordsPerMinute: null },
   };
+  if (EVAL_API_URL) return gradeThroughWorker(request);
   const prompt = buildEvaluatePrompt(request);
   let text = "";
   for await (const event of anthropicLlmClient(API_KEY).stream(prompt, {
@@ -61,6 +71,24 @@ async function grade(anchor: Anchor, techniques: TechniqueCard[]): Promise<Repar
   return output;
 }
 
+/** POST /evaluate on a deployed Worker and return the validated evaluation of its "done" event. */
+async function gradeThroughWorker(request: EvaluateRequest): Promise<RepartieEvaluation> {
+  const res = await fetch(`${EVAL_API_URL}/evaluate`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${EVAL_APP_TOKEN}`, "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+  });
+  const body = await res.text();
+  expect(res.status, body.slice(0, 200)).toBe(200);
+  const events = body.split("\n\n").map((block) => ({
+    event: /^event: (.*)$/m.exec(block)?.[1],
+    data: /^data: (.*)$/m.exec(block)?.[1] ?? "null",
+  }));
+  const done = events.find((e) => e.event === "done");
+  expect(done, `no done event: ${events.map((e) => e.event ?? "").join(", ")}`).toBeDefined();
+  return EvaluateDone.parse(JSON.parse(done?.data ?? "null")).evaluation;
+}
+
 describe.skipIf(!RUN)("repartie-evaluate anchors (real API)", () => {
   test("every anchor is graded by the user", () => {
     const drafts = ANCHORS.filter((a) => a.gradedBy !== "user").map((a) => a.id);
@@ -68,7 +96,7 @@ describe.skipIf(!RUN)("repartie-evaluate anchors (real API)", () => {
       drafts,
       "Confirm these grades in packages/prompts/src/repartie-evaluate/anchors.ts",
     ).toEqual([]);
-    expect(API_KEY, "Set ANTHROPIC_API_KEY").not.toBe("");
+    expect(API_KEY || EVAL_API_URL, "Set ANTHROPIC_API_KEY or EVAL_API_URL").not.toBe("");
   });
 
   test("test anchors are graded within 1 point, mean gap under 0.5 per criterion", async () => {
