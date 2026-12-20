@@ -48,3 +48,9 @@ None.
 - test-07 effet (user 3): A 3, « Renvoyer la question de qui portera le sujet retourne la situation en faveur de l'apprenant. » ; B 2, « Elle renforce la légitimité de l'apprenant à porter le sujet. »
 - test-08 concision (user 2): A 3, « Deux phrases où chaque élément porte. » ; B 3, « Deux phrases précises où chaque élément compte. »
 - test-09 effet (user 3): A 2, « La contre-proposition protège le prix et garde la signature, ce qui renforce la position du vendeur. » ; B 2, « Elle tient le prix tout en gardant la vente, ce qui renforce la position de l'apprenant. »
+
+## Verification of the graders' inputs
+
+Checked in both subagents' transcripts: each read only `specs/docs/rubrics/repartie.md` and the blind input file (anchors without grades, written outside the repository), then wrote its grade file. Neither opened `anchors.ts`, `prompt.ts`, a report or anything under `packages/`. Grader A made 7 tool calls, grader B 6, all accounted for above.
+
+The 5 calibration anchors are graded exactly as the user graded them by both graders. They were chosen to show each level of Ton and Effet plainly (rubric, "Exemples d'ancrage"), which makes them the easiest to agree on; the test anchors carry the 8 one-point differences. From now on the grade-anchors skill pastes the input into the subagent's prompt and forbids opening any repository file.
