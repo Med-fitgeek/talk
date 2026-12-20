@@ -6,23 +6,31 @@ export interface AnswerMetrics {
 }
 
 export interface VoiceAnswer {
+  /** Whisper's word timestamps; only the end of the last word is used (see below). */
   transcript: Transcript;
+  /** Detected start of speech, from the start of the recording; null when none was detected. */
+  speechOnsetMs: number | null;
   /** Time between the start of the recording and the situation being fully shown. */
   situationShownAfterMs: number;
 }
 
+/**
+ * F-13 for an oral answer. Whisper stretches the first word over the leading silence
+ * (specs/docs/research/voix-2026-12.md), so the start of speech comes from the onset detected in
+ * the browser, never from the first word. Without an onset, nothing is measured rather than guessed.
+ */
 export function measureVoiceAnswer({
   transcript,
+  speechOnsetMs,
   situationShownAfterMs,
 }: VoiceAnswer): AnswerMetrics {
   const { words } = transcript;
-  const first = words[0];
   const last = words.at(-1);
-  if (!first || !last) return { latencyMs: null, wordsPerMinute: null };
-  const speakingMs = last.endMs - first.startMs;
+  if (!last || speechOnsetMs === null) return { latencyMs: null, wordsPerMinute: null };
+  const latency = Math.round(speechOnsetMs - situationShownAfterMs);
+  const speakingMs = last.endMs - speechOnsetMs;
   return {
-    // Whisper timestamps can land a little before the situation was shown.
-    latencyMs: Math.max(0, Math.round(first.startMs - situationShownAfterMs)),
+    latencyMs: latency >= 0 ? latency : null,
     wordsPerMinute: speakingMs > 0 ? (words.length * 60_000) / speakingMs : null,
   };
 }

@@ -22,7 +22,7 @@ export function MicTest({ client = api }: { client?: Pick<ApiClient, "transcribe
 
   const recorder = useRecorder({
     maxDurationMs: MAX_RECORDING_MS,
-    onRecorded: (audio) => {
+    onRecorded: ({ audio }) => {
       setPhase({ kind: "transcribing" });
       client.transcribe(audio).then(
         (transcript) => {

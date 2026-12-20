@@ -6,3 +6,4 @@ export {
   measureTextAnswer,
   measureVoiceAnswer,
 } from "./metrics.ts";
+export { type SpeechOnsetDetector, createSpeechOnsetDetector, rmsLevel } from "./speech-onset.ts";

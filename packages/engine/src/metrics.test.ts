@@ -13,58 +13,76 @@ function transcript(words: [string, number, number][]): Transcript {
 }
 
 describe("measureVoiceAnswer", () => {
-  test("latency runs from the situation being shown to the first timestamped word", () => {
-    // Recording started 300 ms before the situation was fully shown; first word at 2.1 s.
+  test("latency runs from the situation being shown to the detected start of speech", () => {
+    // Whisper puts the first word at 0 ms even after a silence; only the onset tells when speech began.
     const metrics = measureVoiceAnswer({
       transcript: transcript([
-        ["Je", 2100, 2300],
+        ["Je", 0, 2300],
         ["comprends", 2300, 2900],
       ]),
+      speechOnsetMs: 2100,
       situationShownAfterMs: 300,
     });
     expect(metrics.latencyMs).toBe(1800);
   });
 
-  test("words per minute counts words over the span from the first word to the last", () => {
-    // 5 words between 1.0 s and 3.0 s: 2 s of speech, so 150 words per minute.
+  test("words per minute counts words from the start of speech to the end of the last word", () => {
+    // 5 words between the onset at 1.0 s and the end at 3.0 s: 150 words per minute.
     const metrics = measureVoiceAnswer({
       transcript: transcript([
-        ["Pas", 1000, 1200],
+        ["Pas", 0, 1200],
         ["tout", 1200, 1500],
         ["à", 1500, 1600],
         ["fait", 1600, 2000],
         ["exact", 2500, 3000],
       ]),
+      speechOnsetMs: 1000,
       situationShownAfterMs: 0,
     });
     expect(metrics.wordsPerMinute).toBe(150);
   });
 
-  test("an answer with no recognised word has no latency and no rate", () => {
-    const metrics = measureVoiceAnswer({ transcript: transcript([]), situationShownAfterMs: 200 });
+  test("words with no detected onset give no latency and no rate rather than a guess", () => {
+    const metrics = measureVoiceAnswer({
+      transcript: transcript([["Non", 0, 1500]]),
+      speechOnsetMs: null,
+      situationShownAfterMs: 200,
+    });
     expect(metrics).toEqual({ latencyMs: null, wordsPerMinute: null });
   });
 
-  test("a single word with no measurable duration has a latency but no rate", () => {
+  test("an answer with no recognised word has no latency and no rate, even with an onset", () => {
+    // A cough or a noise can trip the detector without being an answer.
     const metrics = measureVoiceAnswer({
-      transcript: transcript([["Non", 1500, 1500]]),
-      situationShownAfterMs: 500,
+      transcript: transcript([]),
+      speechOnsetMs: 900,
+      situationShownAfterMs: 200,
     });
-    expect(metrics).toEqual({ latencyMs: 1000, wordsPerMinute: null });
+    expect(metrics).toEqual({ latencyMs: null, wordsPerMinute: null });
   });
 
-  test("a word timestamped before the situation was shown counts as an immediate answer", () => {
-    // Whisper timestamps can land a little early.
+  test("an onset before the situation was shown is not a latency", () => {
     const metrics = measureVoiceAnswer({
-      transcript: transcript([["Oui", 100, 400]]),
-      situationShownAfterMs: 250,
+      transcript: transcript([["Oui", 0, 900]]),
+      speechOnsetMs: 250,
+      situationShownAfterMs: 400,
     });
-    expect(metrics.latencyMs).toBe(0);
+    expect(metrics.latencyMs).toBeNull();
+  });
+
+  test("a last word ending at or before the onset gives no rate", () => {
+    const metrics = measureVoiceAnswer({
+      transcript: transcript([["Oui", 0, 800]]),
+      speechOnsetMs: 800,
+      situationShownAfterMs: 0,
+    });
+    expect(metrics).toEqual({ latencyMs: 800, wordsPerMinute: null });
   });
 
   test("latency is a whole number of milliseconds", () => {
     const metrics = measureVoiceAnswer({
-      transcript: transcript([["Oui", 1000, 1400]]),
+      transcript: transcript([["Oui", 0, 1400]]),
+      speechOnsetMs: 1000,
       situationShownAfterMs: 212.6,
     });
     expect(metrics.latencyMs).toBe(787);

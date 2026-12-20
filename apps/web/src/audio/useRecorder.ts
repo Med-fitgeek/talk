@@ -1,4 +1,10 @@
+import { createSpeechOnsetDetector } from "@talk/engine";
 import { useCallback, useEffect, useRef, useState } from "react";
+
+import { openLevelMeter } from "./levelMeter.ts";
+
+/** How often the microphone level is read to detect the start of speech. */
+const LEVEL_SAMPLE_MS = 20;
 
 // WebM/Opus first: Chrome also offers audio/mp4, but Whisper on Workers AI returned a
 // hallucinated transcript for Chrome's MP4 output. Safari (iOS) falls back to MP4/AAC.
@@ -19,18 +25,37 @@ export type RecorderState =
   | { status: "denied" }
   | { status: "unsupported" };
 
+export interface Recording {
+  audio: Blob;
+  /**
+   * Start of speech from the start of the recording, detected from the microphone level (F-13);
+   * null when none was detected or Web Audio is unavailable.
+   */
+  speechOnsetMs: number | null;
+}
+
 export interface UseRecorderOptions {
   /** F-11: recording stops by itself after this duration. */
   maxDurationMs: number;
-  onRecorded: (audio: Blob) => void;
+  onRecorded: (recording: Recording) => void;
+  /** Monotonic clock in ms; injected by tests. */
+  now?: () => number;
 }
 
-export function useRecorder({ maxDurationMs, onRecorded }: UseRecorderOptions) {
+export function useRecorder({
+  maxDurationMs,
+  onRecorded,
+  now = () => performance.now(),
+}: UseRecorderOptions) {
   const [state, setState] = useState<RecorderState>(() =>
     typeof MediaRecorder === "undefined" ? { status: "unsupported" } : { status: "idle" },
   );
   const recorderRef = useRef<MediaRecorder | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const nowRef = useRef(now);
+  useEffect(() => {
+    nowRef.current = now;
+  }, [now]);
   const onRecordedRef = useRef(onRecorded);
   useEffect(() => {
     onRecordedRef.current = onRecorded;
@@ -42,34 +67,54 @@ export function useRecorder({ maxDurationMs, onRecorded }: UseRecorderOptions) {
     if (recorderRef.current?.state === "recording") recorderRef.current.stop();
   }, []);
 
-  /** Resolves to true once recording has started, false if the microphone was refused. */
-  const start = useCallback(async (): Promise<boolean> => {
+  /**
+   * Resolves to the clock reading at which recording started (the origin of `speechOnsetMs`),
+   * or null if the microphone was refused.
+   */
+  const start = useCallback(async (): Promise<number | null> => {
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
       setState({ status: "denied" });
-      return false;
+      return null;
     }
     const mimeType = pickMimeType((type) => MediaRecorder.isTypeSupported(type));
     const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
     const chunks: Blob[] = [];
+    const meter = openLevelMeter(stream);
+    const detector = createSpeechOnsetDetector();
+    let speechOnsetMs: number | null = null;
+    let sampler: ReturnType<typeof setInterval> | null = null;
+    const stopSampling = () => {
+      if (sampler) clearInterval(sampler);
+      sampler = null;
+    };
     recorder.addEventListener("dataavailable", (event) => {
       if (event.data.size > 0) chunks.push(event.data);
     });
     recorder.addEventListener("stop", () => {
+      stopSampling();
+      meter?.close();
       for (const track of stream.getTracks()) track.stop();
       recorderRef.current = null;
       setState({ status: "idle" });
       // Some browsers leave mimeType empty when none was requested.
       const type = recorder.mimeType !== "" ? recorder.mimeType : (mimeType ?? "");
-      onRecordedRef.current(new Blob(chunks, { type }));
+      onRecordedRef.current({ audio: new Blob(chunks, { type }), speechOnsetMs });
     });
     recorderRef.current = recorder;
     recorder.start();
-    setState({ status: "recording", startedAt: performance.now() });
+    const startedAt = nowRef.current();
+    if (meter) {
+      sampler = setInterval(() => {
+        speechOnsetMs = detector.push(nowRef.current() - startedAt, meter.read());
+        if (speechOnsetMs !== null) stopSampling();
+      }, LEVEL_SAMPLE_MS);
+    }
+    setState({ status: "recording", startedAt });
     timerRef.current = setTimeout(stop, maxDurationMs);
-    return true;
+    return startedAt;
   }, [maxDurationMs, stop]);
 
   useEffect(() => stop, [stop]);

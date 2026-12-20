@@ -45,12 +45,34 @@ const corpus = [
   scenario("trop-lent", "Ton équipe est vraiment trop lente."),
 ];
 
-let clock = 0;
-const now = () => clock;
+/** Microphone level the fake analyser reports (RMS); tests raise it when "speech" starts. */
+let micLevel = 0.002;
 
-/** Moves both the drill's clock and the fake timers forward. */
+class FakeAudioContext {
+  resume() {
+    return Promise.resolve();
+  }
+  close() {
+    return Promise.resolve();
+  }
+  createMediaStreamSource() {
+    return { connect: () => undefined, disconnect: () => undefined };
+  }
+  createAnalyser() {
+    return {
+      fftSize: 1024,
+      getFloatTimeDomainData(buffer: Float32Array) {
+        // A square wave of amplitude micLevel has an RMS of micLevel.
+        buffer.forEach((_, i) => (buffer[i] = i % 2 === 0 ? micLevel : -micLevel));
+      },
+    };
+  }
+}
+
+// The fake timers also drive Date, so the drill's clock follows them.
+const now = () => Date.now();
+
 async function advance(ms: number) {
-  clock += ms;
   await act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
   });
@@ -90,10 +112,11 @@ async function click(name: string) {
 }
 
 beforeEach(() => {
-  clock = 0;
+  micLevel = 0.002;
   FakeMediaRecorder.stops = 0;
-  vi.useFakeTimers();
+  vi.useFakeTimers({ now: 0 });
   vi.stubGlobal("MediaRecorder", FakeMediaRecorder);
+  vi.stubGlobal("AudioContext", FakeAudioContext);
   Object.defineProperty(navigator, "mediaDevices", {
     configurable: true,
     value: { getUserMedia: () => Promise.resolve({ getTracks: () => [] }) },
@@ -158,11 +181,12 @@ describe("written answer", () => {
 });
 
 describe("oral answer", () => {
-  test("the chrono stops the recording; latency and rate come from the word timestamps", async () => {
+  test("the chrono stops the recording; latency and rate start at the detected speech", async () => {
+    // Whisper stretches the first word over the silence before it (research note voix-2026-12).
     const transcribe = vi.fn(() =>
       Promise.resolve(
         transcript([
-          ["Je", 1800, 2000],
+          ["Je", 0, 2000],
           ["comprends", 2000, 2600],
           ["ta", 2600, 2800],
           ["question", 2800, 3800],
@@ -173,7 +197,10 @@ describe("oral answer", () => {
     await click("Lancer le drill");
     expect(screen.getByText("Enregistrement en cours : réponds à voix haute.")).toBeInTheDocument();
 
-    await advance(20_000);
+    // The level is read every 20 ms: speech starts on the 1800 ms reading.
+    await advance(1780);
+    micLevel = 0.2;
+    await advance(18_220);
     expect(FakeMediaRecorder.stops).toBe(1);
     expect(transcribe).toHaveBeenCalledWith(expect.any(Blob));
 
@@ -185,8 +212,18 @@ describe("oral answer", () => {
 
     expect(screen.getByText("Je comprends ta question.")).toBeInTheDocument();
     expect(screen.getByText("1,8 s")).toBeInTheDocument();
-    // 4 words over 2 s of speech.
+    // 4 words from the onset at 1.8 s to the end of the last word at 3.8 s.
     expect(screen.getByText("120 mots par minute")).toBeInTheDocument();
+  });
+
+  test("without a detected start of speech, latency and rate are not measured", async () => {
+    vi.stubGlobal("AudioContext", undefined);
+    const transcribe = vi.fn(() => Promise.resolve(transcript([["Non", 0, 1300]])));
+    renderDrill({ answerMode: "voice", client: { transcribe } });
+    await click("Lancer le drill");
+    await advance(20_000);
+    await click("Valider la réponse");
+    expect(screen.getAllByText("non mesuré")).toHaveLength(2);
   });
 
   test("can be stopped before the chrono ends", async () => {

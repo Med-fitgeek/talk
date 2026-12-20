@@ -68,12 +68,13 @@ export function FlashDrill({
   const recorder = useRecorder({
     // The drill's own chrono stops the recording (F-11); this is only a safety net.
     maxDurationMs: limitMs + 5000,
-    onRecorded: (audio) => {
+    now,
+    onRecorded: ({ audio, speechOnsetMs }) => {
       const situationShownAfterMs = situationShownAt.current - recordingStartedAt.current;
       setPhase({ kind: "transcribing" });
       client.transcribe(audio).then(
         (transcript) => {
-          const metrics = measureVoiceAnswer({ transcript, situationShownAfterMs });
+          const metrics = measureVoiceAnswer({ transcript, speechOnsetMs, situationShownAfterMs });
           if (transcript.words.length === 0 && transcript.text.trim() === "") {
             onAnswered({ answerMode: "voice", answerText: "", transcript, metrics });
             return;
@@ -141,8 +142,9 @@ export function FlashDrill({
 
   async function start() {
     if (mode === "voice") {
-      if (!(await recorder.start())) return;
-      recordingStartedAt.current = now();
+      const startedAt = await recorder.start();
+      if (startedAt === null) return;
+      recordingStartedAt.current = startedAt;
     }
     setPhase({ kind: "answering", mode });
   }
