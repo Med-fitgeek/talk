@@ -143,8 +143,8 @@ function formatReport(rows: Row[], means: Map<Key, number>, models: string[]): s
 }
 
 describe.skipIf(!RUN)("repartie-evaluate anchors (real API)", () => {
-  test("every anchor is graded by the user", () => {
-    const drafts = ANCHORS.filter((a) => a.gradedBy !== "user").map((a) => a.id);
+  test("no anchor is a draft proposal", () => {
+    const drafts = ANCHORS.filter((a) => a.gradedBy === "claude-proposal").map((a) => a.id);
     expect(
       drafts,
       "Confirm these grades in packages/prompts/src/repartie-evaluate/anchors.ts",
@@ -154,7 +154,7 @@ describe.skipIf(!RUN)("repartie-evaluate anchors (real API)", () => {
 
   test("test anchors are graded within 1 point, mean gap under 0.5 per criterion", async () => {
     const techniques = await levelOneTechniques();
-    const anchors = ANCHORS.filter((a) => a.use === "test" && a.gradedBy === "user");
+    const anchors = ANCHORS.filter((a) => a.use === "test" && a.gradedBy !== "claude-proposal");
     const outputs = await Promise.all(anchors.map((anchor) => grade(anchor, techniques)));
 
     const gaps = new Map<Key, number[]>();

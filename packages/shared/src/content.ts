@@ -9,6 +9,9 @@ export const Register = z.enum(["pro-assertif", "pro-diplomatique", "informel", 
 export type Register = z.infer<typeof Register>;
 export const ContentStatus = z.enum(["draft", "validated"]);
 export type ContentStatus = z.infer<typeof ContentStatus>;
+/** "user": validated by the user; "agent": accepted by the reviewer agent (specs/docs/content-validation.md). */
+export const ValidatedBy = z.enum(["user", "agent"]);
+export type ValidatedBy = z.infer<typeof ValidatedBy>;
 
 export const CONTENT_KINDS = [
   "technique",
@@ -28,6 +31,9 @@ const Base = z.strictObject({
   level: z.number().int().min(1),
   version: z.number().int().min(1),
   status: ContentStatus,
+  // Required when status is validated (ADR 0009): who validated the item, and on which day.
+  validatedBy: ValidatedBy.optional(),
+  validatedAt: z.iso.date().optional(), // YYYY-MM-DD
   sources: z.array(z.string()).default([]), // keys of content/SOURCES.md
 });
 
@@ -132,14 +138,25 @@ export const Scenario = Base.extend({
   suggestedTechniques: z.array(z.string()), // technique ids
 });
 
-export const ContentItem = z.discriminatedUnion("kind", [
-  Technique,
-  Framework,
-  Word,
-  Figure,
-  Persona,
-  Scenario,
-]);
+export const ContentItem = z
+  .discriminatedUnion("kind", [Technique, Framework, Word, Figure, Persona, Scenario])
+  .check((ctx) => {
+    // A validation trace exists exactly when the item is validated: an item sent back to draft
+    // after an audit must not keep a misleading one.
+    const validated = ctx.value.status === "validated";
+    for (const key of ["validatedBy", "validatedAt"] as const) {
+      const present = ctx.value[key] !== undefined;
+      if (present === validated) continue;
+      ctx.issues.push({
+        code: "custom",
+        input: ctx.value,
+        path: [key],
+        message: validated
+          ? "required when status is validated"
+          : "only allowed when status is validated",
+      });
+    }
+  });
 export type ContentItem = z.infer<typeof ContentItem>;
 
 /** A corpus item with its Markdown body (the long explanation under the YAML header). */

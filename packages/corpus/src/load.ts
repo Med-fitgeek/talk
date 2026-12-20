@@ -1,7 +1,13 @@
 import { readFile, readdir } from "node:fs/promises";
 import { basename, join, relative } from "node:path";
 
-import { CONTENT_KINDS, ContentItem, type ContentKind, type CorpusEntry } from "@talk/shared";
+import {
+  CONTENT_KINDS,
+  ContentItem,
+  type ContentKind,
+  type CorpusEntry,
+  type ValidatedBy,
+} from "@talk/shared";
 import { parse as parseYaml } from "yaml";
 
 // Loads content/<kind>/<slug>.md, validates every item (ADR 0005) and the links between them.
@@ -58,6 +64,15 @@ export async function loadCorpus(contentDir: string): Promise<Corpus> {
 /** Items the app may embed: only validated ones (ADR 0005). */
 export function validatedEntries(corpus: Corpus): CorpusEntry[] {
   return corpus.entries.filter((entry) => entry.status === "validated");
+}
+
+/** How many validated items each validator accepted (ADR 0009). */
+export function validationCounts(corpus: Corpus): Record<ValidatedBy, number> {
+  const counts: Record<ValidatedBy, number> = { user: 0, agent: 0 };
+  for (const entry of validatedEntries(corpus)) {
+    if (entry.validatedBy) counts[entry.validatedBy] += 1;
+  }
+  return counts;
 }
 
 export function formatErrors(errors: CorpusError[]): string {

@@ -5,6 +5,8 @@ module: repartie
 level: 1
 version: 1
 status: validated
+validatedBy: user
+validatedAt: 2026-12-17
 sources: [redaction-interne]
 register: pro-assertif
 context: "Réunion où l'on vous confie un sujet plus gros que d'habitude."
