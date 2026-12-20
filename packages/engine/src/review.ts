@@ -113,6 +113,11 @@ const parisDay = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 
+/** The calendar day of `date` in Europe/Paris, as YYYY-MM-DD. */
+export function parisDayOf(date: Date): string {
+  return parisDay.format(date);
+}
+
 /** Applies one production; only a valid one counts towards "acquis". */
 export function recordProduction(
   state: ReviewState,

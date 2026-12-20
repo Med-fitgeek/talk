@@ -13,6 +13,7 @@ import { messages } from "../../i18n/index.ts";
 import { useOnline } from "../../network/useOnline.ts";
 import type { Store } from "../../storage/index.ts";
 import type { DrillAnswer } from "../flash-drill/FlashDrill.tsx";
+import { objective } from "../flash-drill/objective.ts";
 import { parsePartialJson } from "./partial-json.ts";
 
 const t = messages.feedback;
@@ -38,13 +39,19 @@ export interface FeedbackProps {
   client: Pick<ApiClient, "evaluate">;
   store: Pick<Store, "addAttempt" | "updateAttempt">;
   onNext: () => void;
+  /** Called with the validated evaluation, e.g. to count the imposed technique's production. */
+  onEvaluated?: (evaluation: RepartieEvaluation, at: Date) => void;
 }
 
 /**
  * F-60, F-61: the attempt is stored at once, evaluated in the background while the learner may
  * rate it, then shown criterion by criterion as it streams (NF-01).
  */
-export function Feedback({ drill, answer, client, store, onNext }: FeedbackProps) {
+export function Feedback({ drill, answer, client, store, onNext, onEvaluated }: FeedbackProps) {
+  const imposed = drill.imposedTechniqueId !== null;
+  const selfCriteria: readonly CriterionKey[] = imposed
+    ? [...SELF_CRITERIA, "technique"]
+    : SELF_CRITERIA;
   const online = useOnline();
   const answered = answer.answerText !== "";
   const [status, setStatus] = useState<Status>(() =>
@@ -95,6 +102,7 @@ export function Feedback({ drill, answer, client, store, onNext }: FeedbackProps
         ({ evaluation, promptVersion, rubricVersion, model }) => {
           setStatus({ kind: "done", evaluation });
           saveToAttempt({ evaluation, promptVersion, rubricVersion, model });
+          onEvaluated?.(evaluation, new Date());
         },
         (error: unknown) => {
           setStatus({ kind: "failed", message: failureMessage(error) });
@@ -105,7 +113,7 @@ export function Feedback({ drill, answer, client, store, onNext }: FeedbackProps
   }, []);
 
   function submitSelfEvaluation() {
-    const scores = completeSelfScores(selfScores);
+    const scores = completeSelfScores(selfScores, imposed);
     if (!scores) return;
     const value: RepartieSelfEvaluation = { rubricVersion: RUBRIC_VERSION, scores };
     setSelfEvaluation(value);
@@ -134,6 +142,8 @@ export function Feedback({ drill, answer, client, store, onNext }: FeedbackProps
 
       {selfStep === "rating" ? (
         <SelfRating
+          criteria={selfCriteria}
+          imposed={imposed}
           scores={selfScores}
           onChange={(key, score) => {
             setSelfScores((current) => ({ ...current, [key]: score }));
@@ -188,22 +198,26 @@ export function Feedback({ drill, answer, client, store, onNext }: FeedbackProps
 }
 
 function SelfRating({
+  criteria,
+  imposed,
   scores,
   onChange,
   onSubmit,
   onSkip,
 }: {
+  criteria: readonly CriterionKey[];
+  imposed: boolean;
   scores: Partial<Record<CriterionKey, number>>;
   onChange: (key: CriterionKey, score: number) => void;
   onSubmit: () => void;
   onSkip: () => void;
 }) {
-  const complete = completeSelfScores(scores) !== null;
+  const complete = completeSelfScores(scores, imposed) !== null;
   return (
     <div className="self-rating">
       <h3>{t.selfTitle}</h3>
       <p className="hint">{t.selfIntro}</p>
-      {SELF_CRITERIA.map((key) => (
+      {criteria.map((key) => (
         <fieldset key={key} className="choice">
           <legend>{t.criteria[key]}</legend>
           {SCORES.map((score) => (
@@ -323,21 +337,23 @@ function preview(text: string): Partial<RepartieEvaluation> {
 
 function completeSelfScores(
   scores: Partial<Record<CriterionKey, number>>,
+  imposed: boolean,
 ): RepartieSelfEvaluation["scores"] | null {
-  const { pertinence, ton, concision, effet } = scores;
+  const { pertinence, ton, concision, effet, technique } = scores;
   if (pertinence === undefined || ton === undefined || concision === undefined) return null;
   if (effet === undefined) return null;
-  return { pertinence, ton, concision, effet };
+  if (!imposed) return { pertinence, ton, concision, effet };
+  return technique === undefined ? null : { pertinence, ton, concision, effet, technique };
 }
 
 function newAttempt(drill: FlashDrill, answer: DrillAnswer): NewAttempt {
   return {
     sessionId: null,
     exerciseType: "flash-drill",
-    itemIds: [drill.scenario.id],
+    itemIds: [drill.scenario.id, ...(drill.imposedTechniqueId ? [drill.imposedTechniqueId] : [])],
     prompt: {
       situation: `${drill.scenario.context}\n${drill.scenario.theirLine}`,
-      instruction: td.objective(drill.timeLimitSeconds),
+      instruction: objective(drill),
       constraints: [
         `register:${drill.scenario.register}`,
         `timeLimitSeconds:${String(drill.timeLimitSeconds)}`,
@@ -374,7 +390,7 @@ function evaluateRequest(drill: FlashDrill, answer: DrillAnswer): EvaluateReques
       whenToUse,
       whenToAvoid,
     })),
-    imposedTechniqueId: null,
+    imposedTechniqueId: drill.imposedTechniqueId,
     timeLimitSeconds: drill.timeLimitSeconds,
     answer: answer.answerText.slice(0, MAX_ANSWER_LENGTH),
     metrics: answer.metrics,

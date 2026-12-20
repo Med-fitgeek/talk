@@ -7,6 +7,7 @@ version: 1
 status: validated
 validatedBy: user
 validatedAt: 2026-12-17
+order: 4
 sources: [redaction-interne]
 name: "Concéder puis contrer"
 principle: "Reconnaître brièvement ce qui est juste dans la remarque de l'autre, puis avancer son propre point."

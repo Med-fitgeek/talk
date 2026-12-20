@@ -29,6 +29,7 @@ function technique(overrides: Record<string, string> = {}, body = "") {
     status: "validated",
     validatedBy: "user",
     validatedAt: "2026-12-17",
+    order: "1",
     sources: "[redaction-interne]",
     name: "Recadrer",
     principle: "Déplacer la discussion.",
@@ -102,6 +103,7 @@ test("only validated items are embedded", async () => {
       status: "draft",
       validatedBy: "",
       validatedAt: "",
+      order: "2",
     }),
   });
   expect(validatedEntries(await loadCorpus(dir)).map((e) => e.id)).toEqual(["technique.recadrer"]);
@@ -120,12 +122,17 @@ test("content/reviews/ holds review and audit reports, not items", async () => {
 test("counts validated items by who validated them (ADR 0009)", async () => {
   const dir = await corpusDir({
     "technique/recadrer.md": technique(),
-    "technique/reformuler.md": technique({ id: "technique.reformuler", validatedBy: "agent" }),
+    "technique/reformuler.md": technique({
+      id: "technique.reformuler",
+      validatedBy: "agent",
+      order: "2",
+    }),
     "technique/brouillon.md": technique({
       id: "technique.brouillon",
       status: "draft",
       validatedBy: "",
       validatedAt: "",
+      order: "3",
     }),
   });
   expect(validationCounts(await loadCorpus(dir))).toEqual({ user: 1, agent: 1 });
@@ -139,6 +146,26 @@ describe("rejects", () => {
     expect((await loadCorpus(dir)).errors.map((e) => e.message)).toEqual([
       "validatedBy: required when status is validated",
       "validatedAt: required when status is validated",
+    ]);
+  });
+
+  test("a technique without an order (its place in the level)", async () => {
+    const dir = await corpusDir({ "technique/recadrer.md": technique({ order: "" }) });
+    expect((await loadCorpus(dir)).errors.map((e) => e.message)).toEqual([
+      expect.stringMatching(/^order:/),
+    ]);
+  });
+
+  test("two items of the same module and level with the same order", async () => {
+    const dir = await corpusDir({
+      "technique/recadrer.md": technique(),
+      "technique/reformuler.md": technique({ id: "technique.reformuler" }),
+    });
+    expect((await loadCorpus(dir)).errors).toEqual([
+      {
+        file: "technique/reformuler.md",
+        message: "order 1 is already used by technique.recadrer in repartie level 1",
+      },
     ]);
   });
 

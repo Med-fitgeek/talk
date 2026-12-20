@@ -1,7 +1,7 @@
 import type { FlashDrill } from "@talk/engine";
 import type { EvaluateDone, EvaluateRequest, RepartieEvaluation } from "@talk/shared";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { ApiError, type EvaluateHandlers } from "../../api/client.ts";
 import { DexieStore, TalkDatabase } from "../../storage/dexie-store.ts";
@@ -24,10 +24,12 @@ const drill: FlashDrill = {
     body: "",
   },
   timeLimitSeconds: 20,
+  imposedTechniqueId: null,
   techniques: [
     {
       id: "technique.reformuler",
       kind: "technique",
+      order: 1,
       module: "repartie",
       level: 1,
       version: 1,
@@ -43,6 +45,7 @@ const drill: FlashDrill = {
     {
       id: "technique.silence-assume",
       kind: "technique",
+      order: 2,
       module: "repartie",
       level: 1,
       version: 1,
@@ -354,5 +357,46 @@ test("time out without an answer: no evaluation, no self-rating, Rapidité 0", a
   expect(screen.getByText("0/3")).toBeInTheDocument();
   await waitFor(async () => {
     expect(await storedAttempts()).toHaveLength(1);
+  });
+});
+
+describe("with an imposed technique", () => {
+  const imposedDrill: FlashDrill = { ...drill, imposedTechniqueId: "technique.reformuler" };
+  const imposedEvaluation: RepartieEvaluation = {
+    ...evaluation,
+    criteria: {
+      ...evaluation.criteria,
+      technique: { score: 3, justification: "Reformulation neutre et précise." },
+    },
+  };
+
+  test("sends the technique, rates it too, and hands the evaluation over", async () => {
+    const evaluate = vi.fn(() => Promise.resolve({ ...done, evaluation: imposedEvaluation }));
+    const onEvaluated = vi.fn();
+    render(
+      <Feedback
+        drill={imposedDrill}
+        answer={answer}
+        client={{ evaluate }}
+        store={store}
+        onNext={vi.fn()}
+        onEvaluated={onEvaluated}
+      />,
+    );
+    expect(evaluate).toHaveBeenCalledWith(
+      expect.objectContaining({ imposedTechniqueId: "technique.reformuler" }),
+      expect.anything(),
+    );
+    expect(screen.getByRole("group", { name: "Technique" })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(onEvaluated).toHaveBeenCalledWith(imposedEvaluation, expect.any(Date));
+    });
+    await waitFor(async () => {
+      const [stored] = await storedAttempts();
+      expect(stored?.itemIds).toEqual(["scenario.oui-ou-non", "technique.reformuler"]);
+      expect(stored?.prompt.instruction).toBe(
+        "Objectif : appliquer « Reformuler » en moins de 20 secondes.",
+      );
+    });
   });
 });

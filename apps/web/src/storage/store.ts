@@ -1,4 +1,12 @@
-import type { Attempt, AttemptUpdate, NewAttempt, Profile, ProfileSettings } from "@talk/shared";
+import type {
+  Attempt,
+  AttemptUpdate,
+  NewAttempt,
+  Profile,
+  ProfileSettings,
+  ReviewStateData,
+  ReviewStateRecord,
+} from "@talk/shared";
 
 /**
  * Local data access (ADR 0002). An interface so that sync between devices can come in v2
@@ -14,4 +22,9 @@ export interface Store {
   updateAttempt(id: string, changes: AttemptUpdate): Promise<Attempt>;
   /** Newest first. */
   listAttempts(options?: { limit?: number }): Promise<Attempt[]>;
+
+  /** Spaced repetition state of every card started (T2.2, ADR 0010). */
+  listReviewStates(): Promise<ReviewStateRecord[]>;
+  /** Creates or replaces the record of this item and card type. */
+  saveReviewState(state: ReviewStateData): Promise<ReviewStateRecord>;
 }

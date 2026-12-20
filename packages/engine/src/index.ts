@@ -1,4 +1,9 @@
-export { type FlashDrill, type PickFlashDrillInput, pickFlashDrill } from "./flash-drill.ts";
+export {
+  type FlashDrill,
+  IMPOSED_TECHNIQUE_SHARE,
+  type PickFlashDrillInput,
+  pickFlashDrill,
+} from "./flash-drill.ts";
 export {
   type AnswerMetrics,
   type TextAnswer,
@@ -20,3 +25,11 @@ export {
   isValidTechniqueProduction,
   recordProduction,
 } from "./review.ts";
+export {
+  TECHNIQUE_CARD_TYPE,
+  type TechniqueCard,
+  type TechniqueReviewPlan,
+  gradeTechniqueChoice,
+  planTechniqueReviews,
+  techniqueCard,
+} from "./technique-review.ts";

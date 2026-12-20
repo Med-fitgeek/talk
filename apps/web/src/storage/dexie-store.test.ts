@@ -1,4 +1,5 @@
-import type { NewAttempt } from "@talk/shared";
+import type { NewAttempt, ReviewStateData } from "@talk/shared";
+import { Dexie } from "dexie";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { DexieStore, TalkDatabase } from "./dexie-store.ts";
@@ -96,4 +97,75 @@ describe("attempts (T1.3)", () => {
     await expect(store.addAttempt({ ...attempt, answerMode: "sms" as "text" })).rejects.toThrow();
     await expect(store.updateAttempt("missing", { disputed: true })).rejects.toThrow("No attempt");
   });
+});
+
+describe("review states (T2.2)", () => {
+  const card = (dueAt: Date) => ({
+    dueAt,
+    reps: 1,
+    lapses: 0,
+    state: 2,
+    stability: 3.2,
+    cardId: "technique.reformuler:example-to-technique",
+  });
+  const reviewState = (itemId: string, dueAt: Date): ReviewStateData => ({
+    itemId,
+    cardType: "example-to-technique",
+    fsrs: card(dueAt),
+    status: "learning",
+    firstReviewedAt: new Date(Date.UTC(2026, 11, 21, 8)),
+    validProductions: [],
+  });
+
+  test("are saved, kept across a reopen, and keep the scheduler's own fields", async () => {
+    const store = open("talk-review-1");
+    const due = new Date(Date.UTC(2026, 11, 26, 8));
+    await store.saveReviewState(reviewState("technique.reformuler", due));
+    const reopened = open("talk-review-1");
+    const [saved] = await reopened.listReviewStates();
+    expect(saved).toMatchObject({ itemId: "technique.reformuler", status: "learning" });
+    expect(saved?.fsrs).toMatchObject({ dueAt: due, stability: 3.2 });
+  });
+
+  test("one record per item and card type: saving again replaces it", async () => {
+    const store = open("talk-review-2");
+    await store.saveReviewState(
+      reviewState("technique.reformuler", new Date(Date.UTC(2026, 11, 26))),
+    );
+    const first = await store.listReviewStates();
+    await store.saveReviewState({
+      ...reviewState("technique.reformuler", new Date(Date.UTC(2026, 11, 30))),
+      status: "recognized",
+    });
+    const states = await store.listReviewStates();
+    expect(states).toHaveLength(1);
+    expect(states[0]).toMatchObject({ status: "recognized", id: first[0]?.id });
+  });
+
+  test("reject an invalid record", async () => {
+    const store = open("talk-review-3");
+    await expect(
+      store.saveReviewState({
+        ...reviewState("technique.x", new Date()),
+        status: "maybe" as never,
+      }),
+    ).rejects.toThrow();
+  });
+});
+
+test("a database from version 1, with attempts, opens at the current version and keeps them", async () => {
+  const name = "talk-migration";
+  const v1 = new Dexie(name);
+  v1.version(1).stores({
+    profiles: "id",
+    attempts: "id, [profileId+createdAt], sessionId, exerciseType",
+  });
+  const old = open(`${name}-seed`);
+  const seeded = await old.addAttempt(attempt);
+  await v1.table("attempts").add(seeded);
+  v1.close();
+
+  const store = open(name);
+  expect(await store.getAttempt(seeded.id)).toEqual(seeded);
+  expect(await store.listReviewStates()).toEqual([]);
 });

@@ -5,6 +5,7 @@ module: repartie
 level: 1
 version: 1
 status: draft
+order: 2
 sources: [redaction-interne]
 name: "Demander une précision"
 principle: "Renvoyer à l'autre la question ou la charge de la preuve, pour qu'il dise lui-même ce qu'il attend."

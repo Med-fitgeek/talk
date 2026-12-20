@@ -5,6 +5,7 @@ module: repartie
 level: 1
 version: 1
 status: draft
+order: 2
 sources: [redaction-interne]
 name: "Demander une précision"
 principle: "Répondre à une critique vague ou à une généralité par une question qui amène l'autre à préciser les faits."

@@ -1,3 +1,10 @@
+import {
+  type ReviewState,
+  type Reviews,
+  TECHNIQUE_CARD_TYPE,
+  createReviews,
+  recordProduction,
+} from "@talk/engine";
 import type { Profile, ProfileSettings } from "@talk/shared";
 import { useEffect, useState } from "react";
 import corpus from "virtual:corpus";
@@ -6,6 +13,14 @@ import { useRegisterSW } from "virtual:pwa-register/react";
 import { DrillScreen } from "./features/flash-drill/DrillScreen.tsx";
 import { PrivacyNotice } from "./features/privacy/PrivacyNotice.tsx";
 import { MicTest } from "./features/mic-test/MicTest.tsx";
+import { ReviewsScreen } from "./features/reviews/ReviewsScreen.tsx";
+import {
+  imposableTechniques,
+  techniqueCatalogue,
+  toEngineState,
+  toStoredState,
+  upsertState,
+} from "./features/reviews/review-states.ts";
 import { ReminderSettings } from "./features/reminder/ReminderSettings.tsx";
 import { messages } from "./i18n/index.ts";
 import { type Store, requestPersistentStorage, store as defaultStore } from "./storage/index.ts";
@@ -15,15 +30,34 @@ export function App({ store = defaultStore }: { store?: Store }) {
     offlineReady: [offlineReady],
   } = useRegisterSW();
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [reviews, setReviews] = useState<Reviews | null>(null);
+  const [reviewStates, setReviewStates] = useState<ReviewState[] | null>(null);
 
   useEffect(() => {
     void store.getProfile().then(setProfile);
+    void createReviews().then(setReviews);
+    void store.listReviewStates().then((records) => {
+      setReviewStates(records.map(toEngineState));
+    });
     // ADR 0002: data lives only here, so ask the browser to keep it.
     void requestPersistentStorage();
   }, [store]);
 
   async function updateProfile(changes: Partial<ProfileSettings>) {
     setProfile(await store.updateProfile(changes));
+  }
+
+  async function saveReviewState(state: ReviewState) {
+    const record = await store.saveReviewState(toStoredState(state));
+    setReviewStates((current) => upsertState(current ?? [], toEngineState(record)));
+  }
+
+  /** ADR 0010 rule 3: a drill with an imposed technique counts towards acquiring it. */
+  function recordTechniqueProduction(techniqueId: string, valid: boolean, at: Date) {
+    const state = reviewStates?.find(
+      (s) => s.itemId === techniqueId && s.cardType === TECHNIQUE_CARD_TYPE,
+    );
+    if (state) void saveReviewState(recordProduction(state, { valid, at }));
   }
 
   return (
@@ -41,14 +75,28 @@ export function App({ store = defaultStore }: { store?: Store }) {
           />
         ) : (
           <>
-            <DrillScreen
-              corpus={corpus}
-              level={profile.levels.repartie}
-              answerMode={profile.defaultAnswerMode}
-              store={store}
-              // F-10: the mode chosen for a drill becomes the profile's default.
-              onAnswerModeChange={(defaultAnswerMode) => void updateProfile({ defaultAnswerMode })}
-            />
+            {reviews && reviewStates && (
+              <>
+                <ReviewsScreen
+                  catalogue={techniqueCatalogue(corpus, profile.levels.repartie)}
+                  states={reviewStates}
+                  reviews={reviews}
+                  onSave={saveReviewState}
+                />
+                <DrillScreen
+                  corpus={corpus}
+                  level={profile.levels.repartie}
+                  answerMode={profile.defaultAnswerMode}
+                  store={store}
+                  imposableTechniqueIds={imposableTechniques(reviewStates)}
+                  onTechniqueProduction={recordTechniqueProduction}
+                  // F-10: the mode chosen for a drill becomes the profile's default.
+                  onAnswerModeChange={(defaultAnswerMode) =>
+                    void updateProfile({ defaultAnswerMode })
+                  }
+                />
+              </>
+            )}
             <MicTest />
             <ReminderSettings
               reminderTime={profile.reminderTime}

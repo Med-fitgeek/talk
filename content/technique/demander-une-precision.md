@@ -7,6 +7,7 @@ version: 1
 status: validated
 validatedBy: user
 validatedAt: 2026-12-17
+order: 2
 sources: [redaction-interne]
 name: "Demander une précision"
 principle: "Répondre à une critique vague ou à une généralité par une question qui amène l'autre à préciser les faits."

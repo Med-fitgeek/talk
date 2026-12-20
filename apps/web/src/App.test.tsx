@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { App } from "./App.tsx";
@@ -51,5 +51,23 @@ describe("privacy notice (F-05)", () => {
 
     expect(await screen.findByRole("heading", { name: "Drill éclair" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Avant de commencer" })).not.toBeInTheDocument();
+  });
+
+  test("today's reviews introduce a technique, and the review is kept on the device (T2.2)", async () => {
+    const store = new DexieStore(db);
+    await store.updateProfile({ privacyAcknowledgedAt: new Date() });
+    render(<App store={store} />);
+
+    expect(await screen.findByRole("heading", { name: "Révisions du jour" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Commencer" }));
+    expect(screen.getByText("Nouvelle technique")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Passer à la carte" }));
+    const group = screen.getByRole("group", { name: /Quelle technique/ });
+    const [first] = within(group).getAllByRole("button");
+    if (first) fireEvent.click(first);
+
+    await waitFor(async () => {
+      expect(await store.listReviewStates()).toHaveLength(1);
+    });
   });
 });

@@ -1,4 +1,4 @@
-import { type FlashDrill as Drill, pickFlashDrill } from "@talk/engine";
+import { type FlashDrill as Drill, isValidTechniqueProduction, pickFlashDrill } from "@talk/engine";
 import type { AnswerMode, CorpusEntry } from "@talk/shared";
 import { useState } from "react";
 
@@ -17,6 +17,10 @@ export interface DrillScreenProps {
   level: number;
   answerMode: AnswerMode;
   onAnswerModeChange: (mode: AnswerMode) => void;
+  /** Techniques recognized in review, which drills may impose (F-22, ADR 0010). */
+  imposableTechniqueIds?: readonly string[];
+  /** ADR 0010 rule 3: an imposed technique was used, validly or not. */
+  onTechniqueProduction?: (techniqueId: string, valid: boolean, at: Date) => void;
   /** Where attempts are kept (F-03). */
   store: Pick<Store, "addAttempt" | "updateAttempt">;
   client?: Pick<ApiClient, "transcribe" | "evaluate">;
@@ -30,6 +34,8 @@ export function DrillScreen({
   level,
   answerMode,
   onAnswerModeChange,
+  imposableTechniqueIds = [],
+  onTechniqueProduction,
   store,
   client = api,
   random = Math.random,
@@ -37,7 +43,7 @@ export function DrillScreen({
 }: DrillScreenProps) {
   const [recent, setRecent] = useState<string[]>([]);
   const [drill, setDrill] = useState<Drill | null>(() =>
-    pickFlashDrill({ corpus, level, recentScenarioIds: [], random }),
+    pickFlashDrill({ corpus, level, recentScenarioIds: [], imposableTechniqueIds, random }),
   );
   const [answer, setAnswer] = useState<DrillAnswer | null>(null);
   const [round, setRound] = useState(0);
@@ -45,7 +51,15 @@ export function DrillScreen({
   function next() {
     const nextRecent = drill ? [drill.scenario.id, ...recent].slice(0, RECENT_LIMIT) : recent;
     setRecent(nextRecent);
-    setDrill(pickFlashDrill({ corpus, level, recentScenarioIds: nextRecent, random }));
+    setDrill(
+      pickFlashDrill({
+        corpus,
+        level,
+        recentScenarioIds: nextRecent,
+        imposableTechniqueIds,
+        random,
+      }),
+    );
     setAnswer(null);
     setRound((n) => n + 1);
   }
@@ -68,6 +82,17 @@ export function DrillScreen({
         client={client}
         store={store}
         onNext={next}
+        onEvaluated={(evaluation, at) => {
+          const techniqueId = drill.imposedTechniqueId;
+          if (!techniqueId) return;
+          const valid = isValidTechniqueProduction({
+            pertinence: evaluation.criteria.pertinence.score,
+            ...(evaluation.criteria.technique
+              ? { technique: evaluation.criteria.technique.score }
+              : {}),
+          });
+          onTechniqueProduction?.(techniqueId, valid, at);
+        }}
       />
     );
   }

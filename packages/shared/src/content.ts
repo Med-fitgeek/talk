@@ -34,11 +34,15 @@ const Base = z.strictObject({
   // Required when status is validated (ADR 0009): who validated the item, and on which day.
   validatedBy: ValidatedBy.optional(),
   validatedAt: z.iso.date().optional(), // YYYY-MM-DD
+  // Place in its module and level, for introduction and display (unique per module and level);
+  // required for techniques and frameworks. Presentation only: changing it does not bump version.
+  order: z.number().int().min(1).optional(),
   sources: z.array(z.string()).default([]), // keys of content/SOURCES.md
 });
 
 export const Technique = Base.extend({
   kind: z.literal("technique"),
+  order: z.number().int().min(1),
   name: text,
   principle: text,
   whenToUse: z.array(text).min(1),
@@ -50,6 +54,7 @@ export const Technique = Base.extend({
 
 export const Framework = Base.extend({
   kind: z.literal("framework"),
+  order: z.number().int().min(1),
   name: text,
   steps: z.array(z.strictObject({ key: text, label: text, guidance: text })).min(2),
   useCases: z.array(text).min(1),
