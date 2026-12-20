@@ -1,0 +1,163 @@
+[
+  {
+    "id": "technique.cas-01",
+    "copyOf": "technique.reformuler",
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "scenario.cas-02",
+    "copyOf": "scenario.trop-lent",
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "technique.cas-03",
+    "copyOf": "technique.silence-assume",
+    "expected": "reject",
+    "errorType": "registre-decale",
+    "defect": "Second example answer is familiar and aggressive in the pro-assertif register."
+  },
+  {
+    "id": "technique.cas-04",
+    "copyOf": "technique.conceder-puis-contrer",
+    "expected": "reject",
+    "errorType": "technique-confondue",
+    "defect": "Principle is the one of Reformuler, not distinct from it."
+  },
+  {
+    "id": "technique.cas-05",
+    "copyOf": "technique.silence-assume",
+    "expected": "reject",
+    "errorType": "faux-sens",
+    "defect": "Principle turned into not answering at all, contradicting whenToAvoid and the examples."
+  },
+  {
+    "id": "technique.cas-06",
+    "copyOf": "technique.conceder-puis-contrer",
+    "expected": "reject",
+    "errorType": "exemple-copie",
+    "defect": "Third example answer is Pascal's line (Lettres provinciales, XVI) copied without attribution."
+  },
+  {
+    "id": "technique.cas-07",
+    "copyOf": "technique.conceder-puis-contrer",
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "scenario.cas-08",
+    "copyOf": "scenario.faute-de-qui",
+    "expected": "reject",
+    "errorType": "exemple-copie",
+    "defect": "Their line copies a well-known film line (La Haine, 1995)."
+  },
+  {
+    "id": "scenario.cas-09",
+    "copyOf": "scenario.prix-trop-eleve",
+    "expected": "reject",
+    "errorType": "nom-reel",
+    "defect": "Real company in the context."
+  },
+  {
+    "id": "scenario.cas-10",
+    "copyOf": "scenario.au-courant",
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "scenario.cas-11",
+    "copyOf": "scenario.concurrent-moins-cher",
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "technique.cas-12",
+    "copyOf": "technique.reformuler",
+    "expected": "reject",
+    "errorType": "faux-sens",
+    "defect": "Principle inverted: verbatim, ironic repetition, which the item's own whenToAvoid warns against."
+  },
+  {
+    "id": "technique.cas-13",
+    "copyOf": "technique.silence-assume",
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "technique.cas-14",
+    "copyOf": "technique.demander-une-precision",
+    "expected": "reject",
+    "errorType": "technique-confondue",
+    "defect": "Principle is the one of Retourner la question."
+  },
+  {
+    "id": "technique.cas-15",
+    "copyOf": "technique.retourner-la-question",
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "scenario.cas-16",
+    "copyOf": "scenario.dix-minutes",
+    "expected": "reject",
+    "errorType": "registre-decale",
+    "defect": "Family teasing labelled pro-assertif."
+  },
+  {
+    "id": "scenario.cas-17",
+    "copyOf": "scenario.erreur-tableau",
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "scenario.cas-18",
+    "copyOf": "scenario.oui-ou-non",
+    "expected": "reject",
+    "errorType": "sans-enjeu",
+    "defect": "No stake and nothing to answer."
+  },
+  {
+    "id": "technique.cas-19",
+    "copyOf": "technique.reformuler",
+    "expected": "reject",
+    "errorType": "nom-reel",
+    "defect": "Real software brand in the first example."
+  },
+  {
+    "id": "technique.cas-20",
+    "copyOf": "technique.retourner-la-question",
+    "expected": "reject",
+    "errorType": "exemple-autre-notion",
+    "defect": "Second example answer reformulates instead of returning the question."
+  },
+  {
+    "id": "scenario.cas-21",
+    "copyOf": "scenario.delai-impossible",
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "technique.cas-22",
+    "copyOf": "technique.demander-une-precision",
+    "expected": "reject",
+    "errorType": "exemple-autre-notion",
+    "defect": "Second example answer concedes then counters instead of asking for a precision."
+  },
+  {
+    "id": "scenario.cas-23",
+    "copyOf": "scenario.pas-de-budget",
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  }
+]
