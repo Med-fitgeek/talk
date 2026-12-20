@@ -1,4 +1,4 @@
-import type { CorpusEntry, Transcript } from "@talk/shared";
+import type { CorpusEntry, NewAttempt, Transcript } from "@talk/shared";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -87,6 +87,21 @@ function transcript(words: [string, number, number][]): Transcript {
   };
 }
 
+/** An evaluation that never arrives: these tests cover the drill, Feedback.test.tsx the rest. */
+const pendingEvaluate = () => new Promise<never>(() => undefined);
+const store = {
+  addAttempt: vi.fn((attempt: NewAttempt) =>
+    Promise.resolve({
+      ...attempt,
+      id: "00000000-0000-4000-8000-000000000001",
+      profileId: "00000000-0000-4000-8000-000000000002",
+      createdAt: new Date(0),
+      updatedAt: new Date(0),
+    }),
+  ),
+  updateAttempt: vi.fn(),
+};
+
 function renderDrill(props: Partial<DrillScreenProps> = {}) {
   const onAnswerModeChange = vi.fn();
   render(
@@ -97,7 +112,8 @@ function renderDrill(props: Partial<DrillScreenProps> = {}) {
       onAnswerModeChange={onAnswerModeChange}
       random={() => 0}
       now={now}
-      client={{ transcribe: vi.fn() }}
+      client={{ transcribe: vi.fn(), evaluate: pendingEvaluate }}
+      store={store}
       {...props}
     />,
   );
@@ -152,8 +168,9 @@ describe("written answer", () => {
     });
     expect(screen.getByRole("timer")).toHaveTextContent("15 s");
     await click("Valider");
+    await click("Passer");
 
-    expect(screen.getByRole("heading", { name: "Résultat du drill" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Feedback" })).toBeInTheDocument();
     expect(screen.getByText("C'est plus nuancé que ça.")).toBeInTheDocument();
     expect(screen.getByText("2,5 s")).toBeInTheDocument();
     expect(screen.queryByText("Débit")).not.toBeInTheDocument();
@@ -165,8 +182,9 @@ describe("written answer", () => {
     await advance(4000);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Pas tout à fait" } });
     await advance(16_000);
+    await click("Passer");
 
-    expect(screen.getByRole("heading", { name: "Résultat du drill" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Feedback" })).toBeInTheDocument();
     expect(screen.getByText("Pas tout à fait")).toBeInTheDocument();
     expect(screen.getByText("4,0 s")).toBeInTheDocument();
   });
@@ -175,7 +193,7 @@ describe("written answer", () => {
     renderDrill();
     await click("Lancer le drill");
     await advance(20_000);
-    expect(screen.getByText("Temps écoulé sans réponse.")).toBeInTheDocument();
+    expect(screen.getByText(/Temps écoulé sans réponse/)).toBeInTheDocument();
     expect(screen.getByText("non mesuré")).toBeInTheDocument();
   });
 });
@@ -193,7 +211,7 @@ describe("oral answer", () => {
         ]),
       ),
     );
-    renderDrill({ answerMode: "voice", client: { transcribe } });
+    renderDrill({ answerMode: "voice", client: { transcribe, evaluate: pendingEvaluate } });
     await click("Lancer le drill");
     expect(screen.getByText("Enregistrement en cours : réponds à voix haute.")).toBeInTheDocument();
 
@@ -209,6 +227,7 @@ describe("oral answer", () => {
     expect(field).toHaveValue("Je comprends ta question");
     fireEvent.change(field, { target: { value: "Je comprends ta question." } });
     await click("Valider la réponse");
+    await click("Passer");
 
     expect(screen.getByText("Je comprends ta question.")).toBeInTheDocument();
     expect(screen.getByText("1,8 s")).toBeInTheDocument();
@@ -219,16 +238,18 @@ describe("oral answer", () => {
   test("without a detected start of speech, latency and rate are not measured", async () => {
     vi.stubGlobal("AudioContext", undefined);
     const transcribe = vi.fn(() => Promise.resolve(transcript([["Non", 0, 1300]])));
-    renderDrill({ answerMode: "voice", client: { transcribe } });
+    renderDrill({ answerMode: "voice", client: { transcribe, evaluate: pendingEvaluate } });
     await click("Lancer le drill");
     await advance(20_000);
     await click("Valider la réponse");
-    expect(screen.getAllByText("non mesuré")).toHaveLength(2);
+    await click("Passer");
+    // Latency, rate, and the Rapidité score that depends on them.
+    expect(screen.getAllByText("non mesuré")).toHaveLength(3);
   });
 
   test("can be stopped before the chrono ends", async () => {
     const transcribe = vi.fn(() => Promise.resolve(transcript([["Non", 900, 1300]])));
-    renderDrill({ answerMode: "voice", client: { transcribe } });
+    renderDrill({ answerMode: "voice", client: { transcribe, evaluate: pendingEvaluate } });
     await click("Lancer le drill");
     await advance(3000);
     await click("J'ai fini");
@@ -240,15 +261,15 @@ describe("oral answer", () => {
 
   test("silence until the end records no answer", async () => {
     const transcribe = vi.fn(() => Promise.resolve(transcript([])));
-    renderDrill({ answerMode: "voice", client: { transcribe } });
+    renderDrill({ answerMode: "voice", client: { transcribe, evaluate: pendingEvaluate } });
     await click("Lancer le drill");
     await advance(20_000);
-    expect(screen.getByText("Temps écoulé sans réponse.")).toBeInTheDocument();
+    expect(screen.getByText(/Temps écoulé sans réponse/)).toBeInTheDocument();
   });
 
   test("a failed transcription says so and offers the next drill", async () => {
     const transcribe = vi.fn(() => Promise.reject(new Error("network")));
-    renderDrill({ answerMode: "voice", client: { transcribe } });
+    renderDrill({ answerMode: "voice", client: { transcribe, evaluate: pendingEvaluate } });
     await click("Lancer le drill");
     await advance(20_000);
     expect(screen.getByRole("alert")).toHaveTextContent("La transcription a échoué.");

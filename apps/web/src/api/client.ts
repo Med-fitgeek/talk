@@ -1,4 +1,11 @@
-import { type PushSubscriptionJson, ReminderScheduled, Transcript } from "@talk/shared";
+import {
+  EvaluateDelta,
+  EvaluateDone,
+  type EvaluateRequest,
+  type PushSubscriptionJson,
+  ReminderScheduled,
+  Transcript,
+} from "@talk/shared";
 
 export class ApiError extends Error {
   constructor(
@@ -10,6 +17,13 @@ export class ApiError extends Error {
     super(`API error ${String(status)}: ${code}`);
     this.name = "ApiError";
   }
+}
+
+export interface EvaluateHandlers {
+  /** A piece of the evaluation's JSON text, to show it while it arrives (NF-01). */
+  onDelta?: (text: string) => void;
+  /** The first output was invalid; the evaluation starts over and the preview must be reset. */
+  onRetry?: () => void;
 }
 
 export interface ApiConfig {
@@ -54,10 +68,52 @@ export function createApiClient({ baseUrl, token, fetch: fetchImpl = fetch }: Ap
       if (!res.ok) throw await apiError(res);
       return Transcript.parse(await res.json());
     },
+    /** POST /evaluate: streams the evaluation, resolves with the validated one (F-60). */
+    async evaluate(
+      request: EvaluateRequest,
+      handlers: EvaluateHandlers = {},
+    ): Promise<EvaluateDone> {
+      const res = await sendJson("POST", "/evaluate", request);
+      for await (const { event, data } of serverSentEvents(res)) {
+        if (event === "delta") handlers.onDelta?.(EvaluateDelta.parse(JSON.parse(data)).text);
+        else if (event === "retry") handlers.onRetry?.();
+        else if (event === "done") return EvaluateDone.parse(JSON.parse(data));
+        else if (event === "error") {
+          const body = JSON.parse(data) as { error?: unknown };
+          throw new ApiError(res.status, typeof body.error === "string" ? body.error : "unknown");
+        }
+      }
+      throw new ApiError(res.status, "evaluation_failed");
+    },
   };
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>;
+
+/** The events of a text/event-stream body, as they arrive. */
+async function* serverSentEvents(res: Response): AsyncGenerator<{ event: string; data: string }> {
+  if (!res.body) return;
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += value.replaceAll("\r\n", "\n");
+    let end = buffer.indexOf("\n\n");
+    while (end !== -1) {
+      const block = buffer.slice(0, end);
+      buffer = buffer.slice(end + 2);
+      let event = "message";
+      const data: string[] = [];
+      for (const line of block.split("\n")) {
+        if (line.startsWith("event:")) event = line.slice(6).trim();
+        else if (line.startsWith("data:")) data.push(line.slice(5).replace(/^ /, ""));
+      }
+      if (data.length > 0) yield { event, data: data.join("\n") };
+      end = buffer.indexOf("\n\n");
+    }
+  }
+}
 
 async function apiError(res: Response): Promise<ApiError> {
   const body = (await res.json().catch(() => ({}))) as { error?: unknown; resetsOn?: unknown };

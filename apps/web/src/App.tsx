@@ -38,6 +38,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
           corpus={corpus}
           level={profile.levels.repartie}
           answerMode={profile.defaultAnswerMode}
+          store={store}
           // F-10: the mode chosen for a drill becomes the profile's default.
           onAnswerModeChange={(defaultAnswerMode) => void updateProfile({ defaultAnswerMode })}
         />

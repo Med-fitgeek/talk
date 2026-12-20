@@ -211,3 +211,62 @@ input[type="time"]:focus-visible {
   margin: 0;
   font-weight: 600;
 }
+
+.criteria {
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.criteria li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  padding: 0.625rem 0;
+  border-bottom: 1px solid #e6e2d9;
+}
+
+.criterion-name {
+  font-weight: 600;
+}
+
+.criterion-score {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+.criterion-self {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.criterion-why {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.self-rating .choice {
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.self-rating .choice legend {
+  width: 100%;
+}
+
+.model-answers {
+  padding: 0;
+  list-style: none;
+}
+
+.model-answers li {
+  margin-bottom: 0.75rem;
+}
+
+.model-answers p {
+  margin: 0.25rem 0 0;
+}

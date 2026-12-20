@@ -2,8 +2,10 @@ import { type FlashDrill as Drill, pickFlashDrill } from "@talk/engine";
 import type { AnswerMode, CorpusEntry } from "@talk/shared";
 import { useState } from "react";
 
-import type { ApiClient } from "../../api/client.ts";
+import { type ApiClient, api } from "../../api/client.ts";
 import { messages } from "../../i18n/index.ts";
+import type { Store } from "../../storage/index.ts";
+import { Feedback } from "../feedback/Feedback.tsx";
 import { type DrillAnswer, FlashDrill } from "./FlashDrill.tsx";
 
 const t = messages.flashDrill;
@@ -15,18 +17,21 @@ export interface DrillScreenProps {
   level: number;
   answerMode: AnswerMode;
   onAnswerModeChange: (mode: AnswerMode) => void;
-  client?: Pick<ApiClient, "transcribe">;
+  /** Where attempts are kept (F-03). */
+  store: Pick<Store, "addAttempt" | "updateAttempt">;
+  client?: Pick<ApiClient, "transcribe" | "evaluate">;
   random?: () => number;
   now?: () => number;
 }
 
-/** Runs flash drills one after the other. The feedback screen (T1.6) will replace the result. */
+/** Runs flash drills one after the other: drill, then feedback (F-20, F-60). */
 export function DrillScreen({
   corpus,
   level,
   answerMode,
   onAnswerModeChange,
-  client,
+  store,
+  client = api,
   random = Math.random,
   now,
 }: DrillScreenProps) {
@@ -56,39 +61,14 @@ export function DrillScreen({
 
   if (answer) {
     return (
-      <section className="card" aria-labelledby="drill-result-title">
-        <h2 id="drill-result-title">{t.resultTitle}</h2>
-        <blockquote className="their-line">{drill.scenario.theirLine}</blockquote>
-        {answer.answerText === "" ? (
-          <p>{t.noAnswer}</p>
-        ) : (
-          <p>
-            <span className="label">{t.answerLabel} : </span>
-            {answer.answerText}
-          </p>
-        )}
-        <dl className="metrics">
-          <dt>{t.latency}</dt>
-          <dd>
-            {answer.metrics.latencyMs === null
-              ? t.unmeasured
-              : t.latencyValue(answer.metrics.latencyMs)}
-          </dd>
-          {answer.answerMode === "voice" && (
-            <>
-              <dt>{t.rate}</dt>
-              <dd>
-                {answer.metrics.wordsPerMinute === null
-                  ? t.unmeasured
-                  : t.rateValue(answer.metrics.wordsPerMinute)}
-              </dd>
-            </>
-          )}
-        </dl>
-        <button type="button" className="button" onClick={next}>
-          {t.next}
-        </button>
-      </section>
+      <Feedback
+        key={round}
+        drill={drill}
+        answer={answer}
+        client={client}
+        store={store}
+        onNext={next}
+      />
     );
   }
 
@@ -100,7 +80,7 @@ export function DrillScreen({
       onAnswerModeChange={onAnswerModeChange}
       onAnswered={setAnswer}
       onSkip={next}
-      {...(client ? { client } : {})}
+      client={client}
       {...(now ? { now } : {})}
     />
   );

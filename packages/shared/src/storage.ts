@@ -76,13 +76,16 @@ export const Attempt = Record.extend({
     latencyMs: z.number().int().nonnegative().nullable(),
     wordsPerMinute: z.number().nonnegative().nullable(),
   }),
-  /** Validated evaluator output, typed per rubric from T1.4; null while it waits for the network. */
+  // null = the attempt has not been evaluated yet (evaluation, promptVersion, rubricVersion, model).
+  /** Validated evaluator output, typed per rubric (RepartieEvaluation for flash drills). */
   evaluation: z.record(z.string(), z.unknown()).nullable(),
+  /** F-61: the learner's own scores, given before seeing the evaluation. */
   selfEvaluation: z.record(z.string(), z.unknown()).nullable(),
   /** Marked "unfair" by the user (F-62). */
   disputed: z.boolean(),
-  promptVersion: z.string(),
-  rubricVersion: z.string(),
+  /** Prompt that produced the evaluation, e.g. "repartie-evaluate@2". */
+  promptVersion: z.string().nullable(),
+  rubricVersion: z.string().nullable(),
   /** Model that produced the evaluation; null until it exists. */
   model: z.string().nullable(),
 });
@@ -101,6 +104,8 @@ export const AttemptUpdate = Attempt.pick({
   evaluation: true,
   selfEvaluation: true,
   disputed: true,
+  promptVersion: true,
+  rubricVersion: true,
   model: true,
 }).partial();
 export type AttemptUpdate = z.infer<typeof AttemptUpdate>;

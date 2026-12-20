@@ -7,3 +7,4 @@ export {
   measureVoiceAnswer,
 } from "./metrics.ts";
 export { type SpeechOnsetDetector, createSpeechOnsetDetector, rmsLevel } from "./speech-onset.ts";
+export { type RapiditeInput, rapiditeScore } from "./rapidite.ts";
