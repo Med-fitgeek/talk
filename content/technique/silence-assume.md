@@ -5,6 +5,8 @@ module: repartie
 level: 1
 version: 1
 status: validated
+validatedBy: user
+validatedAt: 2026-12-17
 sources: [redaction-interne]
 name: "Silence assumé"
 principle: "Marquer une pause volontaire de deux ou trois secondes avant de répondre, pour montrer qu'on réfléchit et qu'on ne cède pas à la pression."

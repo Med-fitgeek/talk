@@ -3,13 +3,15 @@ import type { Register } from "@talk/shared";
 // Graded reference answers for repartie-evaluate (prompts.md, "Tests").
 // - calibration: shown in the prompt as examples, at least one per level of Ton and Effet.
 // - test: kept out of the prompt; the anchor test grades them and compares with these scores.
-// Anchors are graded by the user. "claude-proposal" grades are a draft to confirm: the prompt
-// ignores them and the anchor test refuses to run until every anchor is "user".
+// gradedBy (specs/docs/content-validation.md, section 4):
+// - "user": graded by the user; only these calibrate the prompt.
+// - "agent-consensus": blind double grading by two agents (grade-anchors skill); test anchors only.
+// - "claude-proposal": a draft to confirm; the prompt ignores it and the anchor test refuses to run.
 
 export interface Anchor {
   id: string;
   use: "calibration" | "test";
-  gradedBy: "user" | "claude-proposal";
+  gradedBy: "user" | "agent-consensus" | "claude-proposal";
   scenario: { id: string; register: Register; context: string; theirLine: string };
   imposedTechniqueId: string | null;
   answer: string;

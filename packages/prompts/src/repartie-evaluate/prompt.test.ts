@@ -65,6 +65,11 @@ describe("repartie-evaluate@2", () => {
     expect(prompt.user).toContain("latencyMs: 1800");
   });
 
+  test("calibrates only with the user's grades, not agent-consensus ones (content-validation.md, 4.5)", () => {
+    const consensus = ANCHORS.map((a) => ({ ...a, gradedBy: "agent-consensus" as const }));
+    expect(calibrationAnchors(consensus)).toEqual([]);
+  });
+
   test("never shows draft grades to the model", () => {
     expect(calibrationAnchors(ANCHORS.map((a) => ({ ...a, gradedBy: "claude-proposal" })))).toEqual(
       [],

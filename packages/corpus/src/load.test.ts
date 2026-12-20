@@ -4,7 +4,7 @@ import { basename, join, resolve } from "node:path";
 
 import { describe, expect, test } from "vitest";
 
-import { loadCorpus, validatedEntries } from "./load.ts";
+import { loadCorpus, validatedEntries, validationCounts } from "./load.ts";
 
 const SPECS_CONTENT = resolve(import.meta.dirname, "../../../specs/content");
 const SOURCES = "| Clé | Source |\n|---|---|\n| `redaction-interne` | Rédaction originale |\n";
@@ -27,6 +27,8 @@ function technique(overrides: Record<string, string> = {}, body = "") {
     level: "1",
     version: "1",
     status: "validated",
+    validatedBy: "user",
+    validatedAt: "2026-12-17",
     sources: "[redaction-interne]",
     name: "Recadrer",
     principle: "Déplacer la discussion.",
@@ -52,7 +54,7 @@ module: repartie
 level: 1
 version: 1
 status: ${status}
-register: pro-assertif
+${status === "validated" ? "validatedBy: agent\nvalidatedAt: 2026-12-20\n" : ""}register: pro-assertif
 context: Réunion d'équipe fictive.
 theirLine: "Tu rends toujours tes dossiers en retard."
 suggestedTechniques: [${techniqueId}]
@@ -100,7 +102,41 @@ test("only validated items are embedded", async () => {
   expect(validatedEntries(await loadCorpus(dir)).map((e) => e.id)).toEqual(["technique.recadrer"]);
 });
 
+test("counts validated items by who validated them (ADR 0009)", async () => {
+  const dir = await corpusDir({
+    "technique/recadrer.md": technique(),
+    "technique/reformuler.md": technique({ id: "technique.reformuler", validatedBy: "agent" }),
+    "technique/brouillon.md": technique({
+      id: "technique.brouillon",
+      status: "draft",
+      validatedBy: "",
+      validatedAt: "",
+    }),
+  });
+  expect(validationCounts(await loadCorpus(dir))).toEqual({ user: 1, agent: 1 });
+});
+
 describe("rejects", () => {
+  test("a validated item that does not say who validated it and when", async () => {
+    const dir = await corpusDir({
+      "technique/recadrer.md": technique({ validatedBy: "", validatedAt: "" }),
+    });
+    expect((await loadCorpus(dir)).errors.map((e) => e.message)).toEqual([
+      "validatedBy: required when status is validated",
+      "validatedAt: required when status is validated",
+    ]);
+  });
+
+  test("an unknown validator and a date that is not YYYY-MM-DD", async () => {
+    const dir = await corpusDir({
+      "technique/recadrer.md": technique({ validatedBy: "claude", validatedAt: "17/12/2026" }),
+    });
+    const messages = (await loadCorpus(dir)).errors.map((e) => e.message);
+    expect(messages).toHaveLength(2);
+    expect(messages[0]).toMatch(/^validatedBy:/);
+    expect(messages[1]).toMatch(/^validatedAt:/);
+  });
+
   test("a missing header and invalid YAML", async () => {
     expect(await errorsOf({ "technique/a.md": "pas d'en-tête" })).toEqual([
       expect.stringContaining("Missing YAML header"),

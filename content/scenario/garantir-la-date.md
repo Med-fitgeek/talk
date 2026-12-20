@@ -5,6 +5,8 @@ module: repartie
 level: 1
 version: 1
 status: validated
+validatedBy: user
+validatedAt: 2026-12-17
 sources: [redaction-interne]
 register: pro-assertif
 context: "Point d'avancement avec le sponsor du projet."

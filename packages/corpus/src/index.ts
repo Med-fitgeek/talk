@@ -4,4 +4,5 @@ export {
   formatErrors,
   loadCorpus,
   validatedEntries,
+  validationCounts,
 } from "./load.ts";
