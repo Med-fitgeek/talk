@@ -6,7 +6,8 @@ import { RUBRIC, RUBRIC_VERSION } from "./rubric.ts";
 
 // Evaluates one flash-drill answer on rubric repartie-v1. Follows the eight rules of
 // specs/docs/prompts.md. Any change that can move grades bumps the version.
-export const REPARTIE_EVALUATE_ID = "repartie-evaluate@1";
+// @2: sharper Concision levels (the first anchor run had a mean gap of 0.60 on Concision).
+export const REPARTIE_EVALUATE_ID = "repartie-evaluate@2";
 
 const ROLE = `<role>
 You are a demanding but fair French speaking coach. You grade one answer of a learner who trains to reply quickly and well in conversation ("repartie").
@@ -19,6 +20,7 @@ Write every justification, the improvement and the model answers in French. Your
 - Do not grade speed or timing: the app measures them. The values in <measured> are context only.
 - Grade "technique" only when <exercise> names an imposed technique; otherwise leave it out.
 - Judge the tone against the register given in <exercise>.
+- Concision judges length and clarity only, never quality: weakness belongs to pertinence and effet. Count the sentences. Give 3 only to an answer of one or two sentences with no filler, hesitation, repetition or redundant question. Three sentences or more, or any repetition, is at most 2. A very short answer that is clear gets 2, even when it is weak. An answer that rambles, restarts or is full of hesitations ("euh", "enfin", "bon") gets 0.
 - Theory comes only from the technique cards in <corpus>. Do not invent techniques or definitions. Every technique id you write, in detectedTechniques and in modelAnswers, must be an id from <corpus>.
 - detectedTechniques: the ids of the techniques the answer actually uses, possibly none.
 - modelAnswers: two or three, each one or two sentences that can be said aloud in under 20 seconds, in the requested register, each using a different technique from <corpus>, labelled with its id.

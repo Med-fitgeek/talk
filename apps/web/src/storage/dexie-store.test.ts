@@ -35,7 +35,7 @@ const attempt: NewAttempt = {
   evaluation: null,
   selfEvaluation: null,
   disputed: false,
-  promptVersion: "repartie-evaluate@1",
+  promptVersion: "repartie-evaluate@2",
   rubricVersion: "repartie-v1",
   model: null,
 };
