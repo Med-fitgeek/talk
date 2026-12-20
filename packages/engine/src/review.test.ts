@@ -1,0 +1,169 @@
+import { beforeAll, describe, expect, test } from "vitest";
+
+import {
+  type Reviews,
+  createReviews,
+  dueReviews,
+  isValidProduction,
+  recordProduction,
+} from "./review.ts";
+
+let reviews: Reviews;
+beforeAll(async () => {
+  reviews = await createReviews();
+});
+const newReviewState: Reviews["newReviewState"] = (input) => reviews.newReviewState(input);
+const recordReview: Reviews["recordReview"] = (...args) => reviews.recordReview(...args);
+
+const day1 = new Date("2026-12-21T08:00:00Z");
+
+describe("newReviewState", () => {
+  test("a card never reviewed is new and due now", () => {
+    const state = newReviewState({
+      itemId: "word.esquiver",
+      cardType: "definition-to-word",
+      now: day1,
+    });
+    expect(state).toMatchObject({
+      itemId: "word.esquiver",
+      cardType: "definition-to-word",
+      status: "new",
+      validProductions: [],
+    });
+    expect(state.fsrs.dueAt).toEqual(day1);
+  });
+});
+
+const minutes = (date: Date, n: number) => new Date(date.getTime() + n * 60_000);
+const fresh = () =>
+  newReviewState({ itemId: "word.esquiver", cardType: "definition-to-word", now: day1 });
+
+describe("recordReview", () => {
+  test("a failed or hard first review puts the card in learning, due again soon", () => {
+    const failed = recordReview(fresh(), "again", day1);
+    expect(failed.status).toBe("learning");
+    expect(failed.fsrs.reps).toBe(1);
+    expect(failed.fsrs.dueAt.getTime()).toBeLessThanOrEqual(minutes(day1, 10).getTime());
+    const hard = recordReview(fresh(), "hard", day1);
+    expect(hard.status).toBe("learning");
+    expect(hard.fsrs.dueAt.getTime()).toBeLessThan(minutes(day1, 24 * 60).getTime());
+  });
+
+  test("a successful review makes the item recognized and schedules it days later", () => {
+    // "Reconnu : réussi en révision". FSRS-7 graduates a successful first review at once.
+    const state = recordReview(fresh(), "good", day1);
+    expect(state.status).toBe("recognized");
+    expect(state.fsrs.dueAt.getTime()).toBeGreaterThan(minutes(day1, 24 * 60).getTime());
+  });
+
+  test("does not change the state it is given", () => {
+    const before = fresh();
+    recordReview(before, "good", day1);
+    expect(before.status).toBe("new");
+    expect(before.fsrs.reps).toBe(0);
+  });
+
+  test("after a failure, succeeding through the relearning steps makes it recognized", () => {
+    let state = recordReview(fresh(), "again", day1);
+    state = recordReview(state, "good", state.fsrs.dueAt);
+    expect(state.status).toBe("learning");
+    state = recordReview(state, "good", state.fsrs.dueAt);
+    expect(state.status).toBe("recognized");
+  });
+
+  test("a failed review sends a recognized item back to learning", () => {
+    const recognized = recordReview(fresh(), "good", day1);
+    const lapsed = recordReview(recognized, "again", recognized.fsrs.dueAt);
+    expect(lapsed.status).toBe("learning");
+    expect(lapsed.fsrs.lapses).toBe(1);
+  });
+
+  test("an easy first review can recognize the item at once", () => {
+    expect(recordReview(fresh(), "easy", day1).status).toBe("recognized");
+  });
+});
+
+// specs/docs/rubrics/production.md, "Règle d'acquisition".
+describe("isValidProduction", () => {
+  test("valid when Exactitude and Naturel are both at least 2", () => {
+    expect(isValidProduction({ exactitude: 2, naturel: 2, registre: 0 })).toBe(true);
+    expect(isValidProduction({ exactitude: 3, naturel: 1, registre: 3 })).toBe(false);
+    expect(isValidProduction({ exactitude: 1, naturel: 3, registre: 3 })).toBe(false);
+  });
+});
+
+describe("recordProduction", () => {
+  test("one valid production is not enough to acquire the item", () => {
+    const state = recordProduction(fresh(), { valid: true, at: day1 });
+    expect(state.validProductions).toEqual([day1]);
+    expect(state.status).toBe("new");
+  });
+
+  test("two valid productions on different days make the item acquired", () => {
+    const once = recordProduction(fresh(), { valid: true, at: day1 });
+    const nextDay = new Date("2026-12-22T19:00:00Z");
+    expect(recordProduction(once, { valid: true, at: nextDay }).status).toBe("acquired");
+  });
+
+  test("two valid productions on the same day do not", () => {
+    const once = recordProduction(fresh(), { valid: true, at: day1 });
+    expect(recordProduction(once, { valid: true, at: minutes(day1, 120) }).status).toBe("new");
+  });
+
+  test("days are counted in Europe/Paris time", () => {
+    // 23:30 and 00:30 in Paris: one hour apart, but two days.
+    const lateEvening = new Date("2026-12-21T22:30:00Z");
+    const afterMidnight = new Date("2026-12-21T23:30:00Z");
+    const once = recordProduction(fresh(), { valid: true, at: lateEvening });
+    expect(recordProduction(once, { valid: true, at: afterMidnight }).status).toBe("acquired");
+  });
+
+  test("an invalid production changes nothing", () => {
+    const before = recordProduction(fresh(), { valid: true, at: day1 });
+    const after = recordProduction(before, { valid: false, at: new Date("2026-12-23T10:00:00Z") });
+    expect(after).toEqual(before);
+  });
+
+  test("an acquired item stays acquired after a failed review, which still reschedules it", () => {
+    const learning = recordReview(fresh(), "good", day1);
+    const once = recordProduction(learning, { valid: true, at: day1 });
+    const acquired = recordProduction(once, { valid: true, at: new Date("2026-12-22T10:00:00Z") });
+    const reviewed = recordReview(acquired, "again", acquired.fsrs.dueAt);
+    expect(reviewed.status).toBe("acquired");
+    expect(reviewed.fsrs.reps).toBe(2);
+  });
+});
+
+describe("dueReviews", () => {
+  const card = (itemId: string, reviewedAt: Date) =>
+    recordReview(
+      newReviewState({ itemId, cardType: "definition-to-word", now: reviewedAt }),
+      // A failed review: due again a minute later.
+      "again",
+      reviewedAt,
+    );
+
+  test("lists the started cards due by now, most overdue first", () => {
+    const early = card("word.a", day1);
+    const later = card("word.b", minutes(day1, 5));
+    const notYet = card("word.c", minutes(day1, 60));
+    const now = minutes(day1, 30);
+    expect(dueReviews([later, notYet, early], now).map((s) => s.itemId)).toEqual([
+      "word.a",
+      "word.b",
+    ]);
+  });
+
+  test("leaves out new cards: introducing a notion is the session's choice (T4.1)", () => {
+    const never = newReviewState({ itemId: "word.new", cardType: "definition-to-word", now: day1 });
+    expect(dueReviews([never], minutes(day1, 30))).toEqual([]);
+  });
+
+  test("caps the list so reviews do not take the whole session", () => {
+    const states = ["word.a", "word.b", "word.c"].map((id, i) => card(id, minutes(day1, i)));
+    expect(dueReviews(states, minutes(day1, 60), { limit: 2 }).map((s) => s.itemId)).toEqual([
+      "word.a",
+      "word.b",
+    ]);
+  });
+});

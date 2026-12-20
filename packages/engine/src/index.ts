@@ -8,3 +8,14 @@ export {
 } from "./metrics.ts";
 export { type SpeechOnsetDetector, createSpeechOnsetDetector, rmsLevel } from "./speech-onset.ts";
 export { type RapiditeInput, rapiditeScore } from "./rapidite.ts";
+export {
+  type ItemStatus,
+  type ProductionScores,
+  type ReviewGrade,
+  type ReviewState,
+  type Reviews,
+  createReviews,
+  dueReviews,
+  isValidProduction,
+  recordProduction,
+} from "./review.ts";
