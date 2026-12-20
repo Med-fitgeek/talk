@@ -12,6 +12,7 @@
     "deploy": "vite build && WRANGLER_SEND_METRICS=false wrangler deploy"
   },
   "dependencies": {
+    "@talk/engine": "workspace:*",
     "@talk/shared": "workspace:*",
     "dexie": "^4.4.7",
     "react": "^19.3.1",

@@ -3,10 +3,11 @@
 // - through a deployed Worker, which holds the key: EVAL_API_URL=... EVAL_APP_TOKEN=... pnpm test:prompts
 // - directly with a local key: ANTHROPIC_API_KEY=... pnpm test:prompts
 // Both use the same prompt, model, validation and normalisation as production.
+import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 import { loadCorpus, validatedEntries } from "@talk/corpus";
-import { ANCHORS, type Anchor, buildEvaluatePrompt } from "@talk/prompts";
+import { ANCHORS, type Anchor, REPARTIE_EVALUATE_ID, buildEvaluatePrompt } from "@talk/prompts";
 import {
   EvaluateDone,
   type EvaluateRequest,
@@ -46,7 +47,13 @@ async function levelOneTechniques(): Promise<TechniqueCard[]> {
   );
 }
 
-async function grade(anchor: Anchor, techniques: TechniqueCard[]): Promise<RepartieEvaluation> {
+interface Graded {
+  evaluation: RepartieEvaluation;
+  /** Model that answered, as the Worker reports it; the requested model on the direct route. */
+  model: string;
+}
+
+async function grade(anchor: Anchor, techniques: TechniqueCard[]): Promise<Graded> {
   const request: EvaluateRequest = {
     exerciseType: "flash-drill",
     rubricVersion: "repartie-v1",
@@ -68,11 +75,11 @@ async function grade(anchor: Anchor, techniques: TechniqueCard[]): Promise<Repar
   }
   const output = prompt.normalize(prompt.outputSchema.parse(JSON.parse(text)));
   expect(prompt.check(output), anchor.id).toEqual([]);
-  return output;
+  return { evaluation: output, model: MODEL };
 }
 
 /** POST /evaluate on a deployed Worker and return the validated evaluation of its "done" event. */
-async function gradeThroughWorker(request: EvaluateRequest): Promise<RepartieEvaluation> {
+async function gradeThroughWorker(request: EvaluateRequest): Promise<Graded> {
   const res = await fetch(`${EVAL_API_URL}/evaluate`, {
     method: "POST",
     headers: { Authorization: `Bearer ${EVAL_APP_TOKEN}`, "Content-Type": "application/json" },
@@ -86,7 +93,53 @@ async function gradeThroughWorker(request: EvaluateRequest): Promise<RepartieEva
   }));
   const done = events.find((e) => e.event === "done");
   expect(done, `no done event: ${events.map((e) => e.event ?? "").join(", ")}`).toBeDefined();
-  return EvaluateDone.parse(JSON.parse(done?.data ?? "null")).evaluation;
+  const { evaluation, model } = EvaluateDone.parse(JSON.parse(done?.data ?? "null"));
+  return { evaluation, model };
+}
+
+interface Row {
+  anchorId: string;
+  criterion: Key;
+  expected: number;
+  actual: number;
+}
+
+/** The versioned summary of one real run, committed next to the prompt. */
+function formatReport(rows: Row[], means: Map<Key, number>, models: string[]): string {
+  const outOfTolerance = rows.filter((r) => !(Math.abs(r.actual - r.expected) <= MAX_GAP));
+  return [
+    `# Anchor test report: ${REPARTIE_EVALUATE_ID}`,
+    "",
+    `- Date: ${new Date().toISOString()}`,
+    `- Route: ${EVAL_API_URL ? "deployed Worker" : "direct API call"}`,
+    `- Model: ${[...new Set(models)].join(", ")}`,
+    `- Test anchors: ${String(new Set(rows.map((r) => r.anchorId)).size)}`,
+    `- Tolerance: every grade within ${String(MAX_GAP)} point, mean gap under ${String(MAX_MEAN_GAP)} per criterion`,
+    "",
+    "## Mean gap per criterion",
+    "",
+    "| Criterion | Mean gap |",
+    "|---|---|",
+    ...[...means].map(([key, mean]) => `| ${key} | ${mean.toFixed(2)} |`),
+    "",
+    "## Grades out of tolerance",
+    "",
+    ...(outOfTolerance.length === 0
+      ? ["None."]
+      : outOfTolerance.map(
+          (r) =>
+            `- ${r.anchorId} ${r.criterion}: expected ${String(r.expected)}, got ${String(r.actual)}`,
+        )),
+    "",
+    "## All grades",
+    "",
+    "| Anchor | Criterion | Expected | Got |",
+    "|---|---|---|---|",
+    ...rows.map(
+      (r) => `| ${r.anchorId} | ${r.criterion} | ${String(r.expected)} | ${String(r.actual)} |`,
+    ),
+    "",
+  ].join("\n");
 }
 
 describe.skipIf(!RUN)("repartie-evaluate anchors (real API)", () => {
@@ -105,23 +158,36 @@ describe.skipIf(!RUN)("repartie-evaluate anchors (real API)", () => {
     const outputs = await Promise.all(anchors.map((anchor) => grade(anchor, techniques)));
 
     const gaps = new Map<Key, number[]>();
-    const rows: string[] = [];
+    const rows: Row[] = [];
     anchors.forEach((anchor, i) => {
-      const output = outputs[i];
+      const output = outputs[i]?.evaluation;
       if (!output) return;
       for (const [key, expected] of Object.entries(anchor.grades) as [Key, number][]) {
         const actual = output.criteria[key]?.score ?? Number.NaN;
         const gap = Math.abs(actual - expected);
         gaps.set(key, [...(gaps.get(key) ?? []), gap]);
-        rows.push(`${anchor.id} ${key}: expected ${String(expected)}, got ${String(actual)}`);
+        rows.push({ anchorId: anchor.id, criterion: key, expected, actual });
         expect.soft(gap, `${anchor.id} ${key}`).toBeLessThanOrEqual(MAX_GAP);
       }
     });
+    const means = new Map<Key, number>();
     for (const [key, list] of gaps) {
       const mean = list.reduce((a, b) => a + b, 0) / list.length;
-      rows.push(`mean gap ${key}: ${mean.toFixed(2)}`);
+      means.set(key, mean);
       expect.soft(mean, `mean gap ${key}`).toBeLessThan(MAX_MEAN_GAP);
     }
-    console.log(rows.join("\n"));
+    // Every real run leaves a versioned summary, committed with the prompt (one file per version).
+    const report = formatReport(
+      rows,
+      means,
+      outputs.map((o) => o.model),
+    );
+    console.log(report);
+    const dir = resolve(
+      import.meta.dirname,
+      "../../../../packages/prompts/src/repartie-evaluate/reports",
+    );
+    await mkdir(dir, { recursive: true });
+    await writeFile(resolve(dir, `${REPARTIE_EVALUATE_ID}.md`), report);
   }, 180_000);
 });

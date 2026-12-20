@@ -258,6 +258,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@talk/engine':
+        specifier: workspace:*
+        version: link:../../packages/engine
       '@talk/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -339,7 +342,11 @@ importers:
         specifier: ^8.4.4
         version: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)
 
-  packages/engine: {}
+  packages/engine:
+    dependencies:
+      '@talk/shared':
+        specifier: workspace:*
+        version: link:../shared
 
   packages/prompts:
     dependencies:

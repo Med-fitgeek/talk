@@ -1,7 +1,9 @@
 import type { Profile, ProfileSettings } from "@talk/shared";
 import { useEffect, useState } from "react";
+import corpus from "virtual:corpus";
 import { useRegisterSW } from "virtual:pwa-register/react";
 
+import { DrillScreen } from "./features/flash-drill/DrillScreen.tsx";
 import { MicTest } from "./features/mic-test/MicTest.tsx";
 import { ReminderSettings } from "./features/reminder/ReminderSettings.tsx";
 import { messages } from "./i18n/index.ts";
@@ -31,6 +33,15 @@ export function App({ store = defaultStore }: { store?: Store }) {
       <p role="status" className="status">
         {offlineReady ? messages.status.offlineReady : ""}
       </p>
+      {profile && (
+        <DrillScreen
+          corpus={corpus}
+          level={profile.levels.repartie}
+          answerMode={profile.defaultAnswerMode}
+          // F-10: the mode chosen for a drill becomes the profile's default.
+          onAnswerModeChange={(defaultAnswerMode) => void updateProfile({ defaultAnswerMode })}
+        />
+      )}
       <MicTest />
       {profile && (
         <ReminderSettings

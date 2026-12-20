@@ -1,0 +1,283 @@
+import type { CorpusEntry, Transcript } from "@talk/shared";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+
+import { DrillScreen, type DrillScreenProps } from "./DrillScreen.tsx";
+
+class FakeMediaRecorder extends EventTarget {
+  static isTypeSupported = () => true;
+  static stops = 0;
+  state: "inactive" | "recording" = "inactive";
+  mimeType = "audio/webm";
+  start() {
+    this.state = "recording";
+  }
+  stop() {
+    FakeMediaRecorder.stops += 1;
+    this.state = "inactive";
+    const data = Object.assign(new Event("dataavailable"), {
+      data: new Blob([new Uint8Array([1])], { type: "audio/webm" }),
+    });
+    this.dispatchEvent(data);
+    this.dispatchEvent(new Event("stop"));
+  }
+}
+
+function scenario(slug: string, theirLine: string): CorpusEntry {
+  return {
+    id: `scenario.${slug}`,
+    kind: "scenario",
+    module: "repartie",
+    level: 1,
+    version: 1,
+    status: "validated",
+    sources: [],
+    register: "pro-assertif",
+    context: "Réunion de direction sur un projet complexe.",
+    theirLine,
+    suggestedTechniques: [],
+    body: "",
+  };
+}
+
+const corpus = [
+  scenario("oui-ou-non", "Réponds juste par oui ou par non : ton projet est en retard ?"),
+  scenario("trop-lent", "Ton équipe est vraiment trop lente."),
+];
+
+/** Microphone level the fake analyser reports (RMS); tests raise it when "speech" starts. */
+let micLevel = 0.002;
+
+class FakeAudioContext {
+  resume() {
+    return Promise.resolve();
+  }
+  close() {
+    return Promise.resolve();
+  }
+  createMediaStreamSource() {
+    return { connect: () => undefined, disconnect: () => undefined };
+  }
+  createAnalyser() {
+    return {
+      fftSize: 1024,
+      getFloatTimeDomainData(buffer: Float32Array) {
+        // A square wave of amplitude micLevel has an RMS of micLevel.
+        buffer.forEach((_, i) => (buffer[i] = i % 2 === 0 ? micLevel : -micLevel));
+      },
+    };
+  }
+}
+
+// The fake timers also drive Date, so the drill's clock follows them.
+const now = () => Date.now();
+
+async function advance(ms: number) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
+
+function transcript(words: [string, number, number][]): Transcript {
+  return {
+    text: words.map(([word]) => word).join(" "),
+    words: words.map(([word, startMs, endMs]) => ({ word, startMs, endMs })),
+    durationMs: null,
+    language: "fr",
+  };
+}
+
+function renderDrill(props: Partial<DrillScreenProps> = {}) {
+  const onAnswerModeChange = vi.fn();
+  render(
+    <DrillScreen
+      corpus={corpus}
+      level={1}
+      answerMode="text"
+      onAnswerModeChange={onAnswerModeChange}
+      random={() => 0}
+      now={now}
+      client={{ transcribe: vi.fn() }}
+      {...props}
+    />,
+  );
+  return { onAnswerModeChange };
+}
+
+async function click(name: string) {
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name }));
+    await Promise.resolve();
+  });
+}
+
+beforeEach(() => {
+  micLevel = 0.002;
+  FakeMediaRecorder.stops = 0;
+  vi.useFakeTimers({ now: 0 });
+  vi.stubGlobal("MediaRecorder", FakeMediaRecorder);
+  vi.stubGlobal("AudioContext", FakeAudioContext);
+  Object.defineProperty(navigator, "mediaDevices", {
+    configurable: true,
+    value: { getUserMedia: () => Promise.resolve({ getTracks: () => [] }) },
+  });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("written answer", () => {
+  test("states the objective and register, then hides the situation until the drill starts", () => {
+    renderDrill();
+    expect(
+      screen.getByText("Objectif : répondre à la réplique en moins de 20 secondes."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Pro assertif")).toBeInTheDocument();
+    expect(screen.queryByText(/ton projet est en retard/)).not.toBeInTheDocument();
+  });
+
+  test("measures latency to the first keystroke and shows the answer", async () => {
+    renderDrill();
+    await click("Lancer le drill");
+    expect(screen.getByText(/ton projet est en retard/)).toBeInTheDocument();
+    expect(screen.getByRole("timer")).toHaveTextContent("20 s");
+
+    await advance(2500);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "C" } });
+    await advance(3000);
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "C'est plus nuancé que ça." },
+    });
+    expect(screen.getByRole("timer")).toHaveTextContent("15 s");
+    await click("Valider");
+
+    expect(screen.getByRole("heading", { name: "Résultat du drill" })).toBeInTheDocument();
+    expect(screen.getByText("C'est plus nuancé que ça.")).toBeInTheDocument();
+    expect(screen.getByText("2,5 s")).toBeInTheDocument();
+    expect(screen.queryByText("Débit")).not.toBeInTheDocument();
+  });
+
+  test("the chrono ends the drill and keeps what was typed", async () => {
+    renderDrill();
+    await click("Lancer le drill");
+    await advance(4000);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Pas tout à fait" } });
+    await advance(16_000);
+
+    expect(screen.getByRole("heading", { name: "Résultat du drill" })).toBeInTheDocument();
+    expect(screen.getByText("Pas tout à fait")).toBeInTheDocument();
+    expect(screen.getByText("4,0 s")).toBeInTheDocument();
+  });
+
+  test("time running out with nothing typed records no answer and no latency", async () => {
+    renderDrill();
+    await click("Lancer le drill");
+    await advance(20_000);
+    expect(screen.getByText("Temps écoulé sans réponse.")).toBeInTheDocument();
+    expect(screen.getByText("non mesuré")).toBeInTheDocument();
+  });
+});
+
+describe("oral answer", () => {
+  test("the chrono stops the recording; latency and rate start at the detected speech", async () => {
+    // Whisper stretches the first word over the silence before it (research note voix-2026-12).
+    const transcribe = vi.fn(() =>
+      Promise.resolve(
+        transcript([
+          ["Je", 0, 2000],
+          ["comprends", 2000, 2600],
+          ["ta", 2600, 2800],
+          ["question", 2800, 3800],
+        ]),
+      ),
+    );
+    renderDrill({ answerMode: "voice", client: { transcribe } });
+    await click("Lancer le drill");
+    expect(screen.getByText("Enregistrement en cours : réponds à voix haute.")).toBeInTheDocument();
+
+    // The level is read every 20 ms: speech starts on the 1800 ms reading.
+    await advance(1780);
+    micLevel = 0.2;
+    await advance(18_220);
+    expect(FakeMediaRecorder.stops).toBe(1);
+    expect(transcribe).toHaveBeenCalledWith(expect.any(Blob));
+
+    // F-12: the transcript can be corrected before it is kept.
+    const field = screen.getByRole("textbox", { name: /Transcription/ });
+    expect(field).toHaveValue("Je comprends ta question");
+    fireEvent.change(field, { target: { value: "Je comprends ta question." } });
+    await click("Valider la réponse");
+
+    expect(screen.getByText("Je comprends ta question.")).toBeInTheDocument();
+    expect(screen.getByText("1,8 s")).toBeInTheDocument();
+    // 4 words from the onset at 1.8 s to the end of the last word at 3.8 s.
+    expect(screen.getByText("120 mots par minute")).toBeInTheDocument();
+  });
+
+  test("without a detected start of speech, latency and rate are not measured", async () => {
+    vi.stubGlobal("AudioContext", undefined);
+    const transcribe = vi.fn(() => Promise.resolve(transcript([["Non", 0, 1300]])));
+    renderDrill({ answerMode: "voice", client: { transcribe } });
+    await click("Lancer le drill");
+    await advance(20_000);
+    await click("Valider la réponse");
+    expect(screen.getAllByText("non mesuré")).toHaveLength(2);
+  });
+
+  test("can be stopped before the chrono ends", async () => {
+    const transcribe = vi.fn(() => Promise.resolve(transcript([["Non", 900, 1300]])));
+    renderDrill({ answerMode: "voice", client: { transcribe } });
+    await click("Lancer le drill");
+    await advance(3000);
+    await click("J'ai fini");
+    expect(transcribe).toHaveBeenCalledOnce();
+    expect(screen.getByRole("textbox")).toHaveValue("Non");
+    await advance(20_000);
+    expect(FakeMediaRecorder.stops).toBe(1);
+  });
+
+  test("silence until the end records no answer", async () => {
+    const transcribe = vi.fn(() => Promise.resolve(transcript([])));
+    renderDrill({ answerMode: "voice", client: { transcribe } });
+    await click("Lancer le drill");
+    await advance(20_000);
+    expect(screen.getByText("Temps écoulé sans réponse.")).toBeInTheDocument();
+  });
+
+  test("a failed transcription says so and offers the next drill", async () => {
+    const transcribe = vi.fn(() => Promise.reject(new Error("network")));
+    renderDrill({ answerMode: "voice", client: { transcribe } });
+    await click("Lancer le drill");
+    await advance(20_000);
+    expect(screen.getByRole("alert")).toHaveTextContent("La transcription a échoué.");
+    await click("Drill suivant");
+    expect(screen.getByRole("button", { name: "Lancer le drill" })).toBeInTheDocument();
+  });
+
+  test("offline, voice is unavailable and the drill falls back to writing", () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    renderDrill({ answerMode: "voice" });
+    expect(screen.getByRole("radio", { name: "À l'oral" })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: "À l'écrit" })).toBeChecked();
+    expect(screen.getByText(/demande une connexion réseau/)).toBeInTheDocument();
+  });
+});
+
+test("choosing a mode reports it so the profile keeps it as default (F-10)", () => {
+  const { onAnswerModeChange } = renderDrill({ answerMode: "voice" });
+  fireEvent.click(screen.getByRole("radio", { name: "À l'écrit" }));
+  // Checked at once, without waiting for the profile to be saved.
+  expect(screen.getByRole("radio", { name: "À l'écrit" })).toBeChecked();
+  expect(onAnswerModeChange).toHaveBeenCalledWith("text");
+});
+
+test("the next drill brings a different situation", async () => {
+  renderDrill();
+  await click("Lancer le drill");
+  await advance(20_000);
+  await click("Drill suivant");
+  await click("Lancer le drill");
+  expect(screen.getByText("Ton équipe est vraiment trop lente.")).toBeInTheDocument();
+});

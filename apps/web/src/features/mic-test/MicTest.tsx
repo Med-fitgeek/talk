@@ -1,9 +1,10 @@
 import type { Transcript } from "@talk/shared";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 
 import { type ApiClient, ApiError, api } from "../../api/client.ts";
 import { useRecorder } from "../../audio/useRecorder.ts";
 import { messages } from "../../i18n/index.ts";
+import { useOnline } from "../../network/useOnline.ts";
 
 const MAX_RECORDING_MS = 30_000;
 const t = messages.micTest;
@@ -21,7 +22,7 @@ export function MicTest({ client = api }: { client?: Pick<ApiClient, "transcribe
 
   const recorder = useRecorder({
     maxDurationMs: MAX_RECORDING_MS,
-    onRecorded: (audio) => {
+    onRecorded: ({ audio }) => {
       setPhase({ kind: "transcribing" });
       client.transcribe(audio).then(
         (transcript) => {
@@ -97,18 +98,4 @@ function failureMessage(error: unknown): string {
     return t.audioQuota(error.resetsOn);
   }
   return t.failed;
-}
-
-function useOnline(): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
-      window.addEventListener("online", onChange);
-      window.addEventListener("offline", onChange);
-      return () => {
-        window.removeEventListener("online", onChange);
-        window.removeEventListener("offline", onChange);
-      };
-    },
-    () => navigator.onLine,
-  );
 }
