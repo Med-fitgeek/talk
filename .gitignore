@@ -12,4 +12,3 @@ coverage/
 dev-dist/
 test-results/
 playwright-report/
-prompt-test-report.txt
