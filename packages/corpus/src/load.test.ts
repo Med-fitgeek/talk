@@ -97,7 +97,12 @@ test("loads a valid item with its Markdown body and defaults", async () => {
 test("only validated items are embedded", async () => {
   const dir = await corpusDir({
     "technique/recadrer.md": technique(),
-    "technique/brouillon.md": technique({ id: "technique.brouillon", status: "draft" }),
+    "technique/brouillon.md": technique({
+      id: "technique.brouillon",
+      status: "draft",
+      validatedBy: "",
+      validatedAt: "",
+    }),
   });
   expect(validatedEntries(await loadCorpus(dir)).map((e) => e.id)).toEqual(["technique.recadrer"]);
 });
@@ -124,6 +129,16 @@ describe("rejects", () => {
     expect((await loadCorpus(dir)).errors.map((e) => e.message)).toEqual([
       "validatedBy: required when status is validated",
       "validatedAt: required when status is validated",
+    ]);
+  });
+
+  test("a draft that still carries a validation trace", async () => {
+    const dir = await corpusDir({
+      "technique/recadrer.md": technique({ status: "draft" }),
+    });
+    expect((await loadCorpus(dir)).errors.map((e) => e.message)).toEqual([
+      "validatedBy: only allowed when status is validated",
+      "validatedAt: only allowed when status is validated",
     ]);
   });
 
@@ -189,7 +204,7 @@ describe("rejects", () => {
     ).toEqual(['suggestedTechniques: no technique "technique.inconnue"']);
     expect(
       await errorsOf({
-        "technique/recadrer.md": technique({ status: "draft" }),
+        "technique/recadrer.md": technique({ status: "draft", validatedBy: "", validatedAt: "" }),
         "scenario/retard.md": scenario("validated", "technique.recadrer"),
       }),
     ).toEqual(['suggestedTechniques: "technique.recadrer" is not validated yet']);

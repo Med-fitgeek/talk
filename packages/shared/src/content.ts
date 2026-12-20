@@ -141,16 +141,20 @@ export const Scenario = Base.extend({
 export const ContentItem = z
   .discriminatedUnion("kind", [Technique, Framework, Word, Figure, Persona, Scenario])
   .check((ctx) => {
-    if (ctx.value.status !== "validated") return;
+    // A validation trace exists exactly when the item is validated: an item sent back to draft
+    // after an audit must not keep a misleading one.
+    const validated = ctx.value.status === "validated";
     for (const key of ["validatedBy", "validatedAt"] as const) {
-      if (ctx.value[key] === undefined) {
-        ctx.issues.push({
-          code: "custom",
-          input: ctx.value,
-          path: [key],
-          message: "required when status is validated",
-        });
-      }
+      const present = ctx.value[key] !== undefined;
+      if (present === validated) continue;
+      ctx.issues.push({
+        code: "custom",
+        input: ctx.value,
+        path: [key],
+        message: validated
+          ? "required when status is validated"
+          : "only allowed when status is validated",
+      });
     }
   });
 export type ContentItem = z.infer<typeof ContentItem>;
