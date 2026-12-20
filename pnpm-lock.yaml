@@ -328,6 +328,9 @@ importers:
 
   packages/corpus:
     dependencies:
+      '@talk/prompts':
+        specifier: workspace:*
+        version: link:../prompts
       '@talk/shared':
         specifier: workspace:*
         version: link:../shared

@@ -107,6 +107,16 @@ test("only validated items are embedded", async () => {
   expect(validatedEntries(await loadCorpus(dir)).map((e) => e.id)).toEqual(["technique.recadrer"]);
 });
 
+test("content/reviews/ holds review and audit reports, not items", async () => {
+  const dir = await corpusDir({
+    "technique/recadrer.md": technique(),
+    "reviews/2026-12-21-lot-1.md": "# Relecture\n\nPas un élément du corpus.\n",
+  });
+  const corpus = await loadCorpus(dir);
+  expect(corpus.errors).toEqual([]);
+  expect(corpus.entries).toHaveLength(1);
+});
+
 test("counts validated items by who validated them (ADR 0009)", async () => {
   const dir = await corpusDir({
     "technique/recadrer.md": technique(),

@@ -24,6 +24,8 @@ export interface Corpus {
 }
 
 export const SOURCES_FILE = "SOURCES.md";
+/** Review and audit reports (specs/docs/content-validation.md, section 6); never loaded as items. */
+export const REVIEWS_DIR = "reviews";
 
 export async function loadCorpus(contentDir: string): Promise<Corpus> {
   const errors: CorpusError[] = [];
@@ -38,6 +40,7 @@ export async function loadCorpus(contentDir: string): Promise<Corpus> {
       }
       continue;
     }
+    if (dirent.name === REVIEWS_DIR) continue;
     if (!isKind(dirent.name)) {
       errors.push({
         file: dirent.name,
