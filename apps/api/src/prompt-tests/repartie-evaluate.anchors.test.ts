@@ -3,6 +3,7 @@
 // - through a deployed Worker, which holds the key: EVAL_API_URL=... EVAL_APP_TOKEN=... pnpm test:prompts
 // - directly with a local key: ANTHROPIC_API_KEY=... pnpm test:prompts
 // Both use the same prompt, model, validation and normalisation as production.
+import { writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 import { loadCorpus, validatedEntries } from "@talk/corpus";
@@ -122,6 +123,9 @@ describe.skipIf(!RUN)("repartie-evaluate anchors (real API)", () => {
       rows.push(`mean gap ${key}: ${mean.toFixed(2)}`);
       expect.soft(mean, `mean gap ${key}`).toBeLessThan(MAX_MEAN_GAP);
     }
-    console.log(rows.join("\n"));
+    // Vitest hides the output of passing tests, so the report also goes to a file.
+    const report = rows.join("\n");
+    console.log(report);
+    await writeFile(resolve(import.meta.dirname, "../../prompt-test-report.txt"), `${report}\n`);
   }, 180_000);
 });
