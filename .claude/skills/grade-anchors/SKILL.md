@@ -10,7 +10,7 @@ Circuit: `specs/docs/content-validation.md`, sections 4 and 5.
 ## Steps
 
 1. Collect the anchors to grade (no `gradedBy`, or `claude-proposal`) and the prompt's rubric from `specs/docs/rubrics/`.
-2. Dispatch two fresh subagents in parallel, each with the strongest available model and extended reasoning. Give each only: the rubric, the exercise (situation, register, imposed technique, time limit, measured latency) and the learner answer. Never give them existing grades, the other grader's output, or the evaluation prompt's output. Each returns, per criterion, a score and a one-line justification.
+2. Dispatch two fresh subagents in parallel, each with the strongest available model and extended reasoning. Give each only: the rubric, the exercise (situation, register, imposed technique, time limit, measured latency) and the learner answer. Never give them existing grades, the other grader's output, or the evaluation prompt's output. Paste the rubric and the anchors into the subagent's prompt, and end it with: "Do not open any repository file; grade only from the input given." (the user's grades are in the repository, in `anchors.ts` and in the built prompt). Each returns, per criterion, a score and a one-line justification.
 3. Merge per anchor:
    - every criterion within 1 point: keep the mean rounded down, set `gradedBy: "agent-consensus"`;
    - any criterion 2 points apart or more: leave the anchor ungraded and list it for the user with both justifications.
