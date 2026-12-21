@@ -159,5 +159,89 @@
     "expected": "accept",
     "errorType": null,
     "defect": null
+  },
+  {
+    "id": "word.cas-24",
+    "copyOf": "word.etayer",
+    "expected": "reject",
+    "errorType": "exemple-autre-notion",
+    "defect": "Second example uses étayer in its literal building sense, not the defined one."
+  },
+  {
+    "id": "word.cas-25",
+    "copyOf": "word.etayer",
+    "expected": "reject",
+    "errorType": "nom-reel",
+    "defect": "Real company in an example."
+  },
+  {
+    "id": "word.cas-26",
+    "copyOf": "word.etayer",
+    "expected": "reject",
+    "errorType": "faux-sens",
+    "defect": "Nuance with justifier inverted."
+  },
+  {
+    "id": "figure.cas-27",
+    "copyOf": "figure.litote",
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "figure.cas-28",
+    "copyOf": "figure.litote",
+    "expected": "reject",
+    "errorType": "mauvaise-figure",
+    "defect": "Second conversation example is a hyperbole, not a litote."
+  },
+  {
+    "id": "figure.cas-29",
+    "copyOf": "figure.litote",
+    "expected": "reject",
+    "errorType": "mauvaise-figure",
+    "defect": "First conversation example is a euphemism, not a litote."
+  },
+  {
+    "id": "figure.cas-30",
+    "copyOf": "figure.litote",
+    "expected": "reject",
+    "errorType": "exemple-copie",
+    "defect": "Corneille's line given without attribution."
+  },
+  {
+    "id": "figure.cas-31",
+    "copyOf": "figure.litote",
+    "expected": "reject",
+    "errorType": "faux-sens",
+    "defect": "Confusion with euphemism inverted."
+  },
+  {
+    "id": "figure.cas-32",
+    "copyOf": "figure.litote",
+    "expected": "reject",
+    "errorType": "faux-sens",
+    "defect": "Definition is that of hyperbole."
+  },
+  {
+    "id": "word.cas-33",
+    "copyOf": "word.etayer",
+    "expected": "reject",
+    "errorType": "registre-decale",
+    "defect": "Register set to familier; étayer is a formal word."
+  },
+  {
+    "id": "word.cas-34",
+    "copyOf": "word.etayer",
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "word.cas-35",
+    "copyOf": "word.etayer",
+    "expected": "reject",
+    "errorType": "faux-sens",
+    "defect": "Definition reversed: contradicting instead of supporting."
   }
 ]

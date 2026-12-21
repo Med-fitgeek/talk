@@ -2,7 +2,10 @@
 
 Measures whether the `review-content` reviewer finds known errors, as `specs/docs/content-validation.md` (section 5) requires before it validates anything.
 
-- `cases/<kind>/cas-NN.md`: draft copies of validated items. 13 carry one introduced error (wrong meaning, an example of another notion, a technique confused with another, wrong register, a real name, a copied text, a scenario with no stake); 10 are unchanged. All are schema-valid: the errors are in the content.
+- `cases/<kind>/cas-NN.md`: draft copies of vetted items, each with one introduced error or none.
+  - Techniques and scenarios (cas-01 to cas-23): copies of validated corpus items; 13 trapped (wrong meaning, an example of another notion, a technique confused with another, wrong register, a real name, a copied text, a scenario with no stake), 10 unchanged.
+  - Words and figures (cas-24 to cas-35): copies of the reference examples `specs/content/examples/word.etayer.md` and `figure.litote.md`, as no word or figure is validated yet; 10 trapped (wrong meaning, wrong figure, wrong register, an example in another sense, a reversed nuance or confusion, an unattributed quote, a real name), 2 unchanged.
+  - All are schema-valid: the errors are in the content.
 - `answer-key.json`: what each case is a copy of, the expected verdict and the error. Never give it, the originals in `content/` or the git history to the reviewer.
 - `reports/<date>.md`: the reviewer's report. It starts with a table `| id | verdict |`.
 
