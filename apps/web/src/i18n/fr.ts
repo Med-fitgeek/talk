@@ -88,6 +88,33 @@ export const fr = {
     unmeasured: "non mesuré",
     next: "Drill suivant",
   },
+  nav: {
+    label: "Navigation",
+    today: "Aujourd'hui",
+    techniques: "Techniques",
+  },
+  catalogue: {
+    title: "Techniques",
+    intro:
+      "Les techniques de repartie débloquées, par niveau. Elles restent consultables hors-ligne.",
+    level: (n: number) => `Niveau ${String(n)}`,
+    status: {
+      new: "Nouvelle",
+      learning: "En apprentissage",
+      recognized: "Reconnue",
+      acquired: "Acquise",
+    },
+    statusLabel: "Statut",
+    back: "Retour aux techniques",
+    principle: "Principe",
+    whenToUse: "Quand l'utiliser",
+    whenToAvoid: "Quand l'éviter",
+    examples: "Exemples",
+    theySay: "On dit",
+    answer: "Réponse",
+    notes: "À retenir",
+    empty: "Aucune technique débloquée pour l'instant.",
+  },
   reviews: {
     title: "Révisions du jour",
     loading: "Chargement des révisions…",

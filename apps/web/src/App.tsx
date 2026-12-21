@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import corpus from "virtual:corpus";
 import { useRegisterSW } from "virtual:pwa-register/react";
 
+import { TechniquesPage } from "./features/catalogue/TechniquesPage.tsx";
 import { DrillScreen } from "./features/flash-drill/DrillScreen.tsx";
 import { PrivacyNotice } from "./features/privacy/PrivacyNotice.tsx";
 import { MicTest } from "./features/mic-test/MicTest.tsx";
@@ -32,6 +33,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [reviews, setReviews] = useState<Reviews | null>(null);
   const [reviewStates, setReviewStates] = useState<ReviewState[] | null>(null);
+  const [view, setView] = useState<"today" | "techniques">("today");
 
   useEffect(() => {
     void store.getProfile().then(setProfile);
@@ -75,33 +77,57 @@ export function App({ store = defaultStore }: { store?: Store }) {
           />
         ) : (
           <>
-            {reviews && reviewStates && (
-              <>
-                <ReviewsScreen
-                  catalogue={techniqueCatalogue(corpus, profile.levels.repartie)}
-                  states={reviewStates}
-                  reviews={reviews}
-                  onSave={saveReviewState}
-                />
-                <DrillScreen
-                  corpus={corpus}
-                  level={profile.levels.repartie}
-                  answerMode={profile.defaultAnswerMode}
-                  store={store}
-                  imposableTechniqueIds={imposableTechniques(reviewStates)}
-                  onTechniqueProduction={recordTechniqueProduction}
-                  // F-10: the mode chosen for a drill becomes the profile's default.
-                  onAnswerModeChange={(defaultAnswerMode) =>
-                    void updateProfile({ defaultAnswerMode })
-                  }
-                />
-              </>
+            <nav className="tabs" aria-label={messages.nav.label}>
+              {(["today", "techniques"] as const).map((target) => (
+                <button
+                  key={target}
+                  type="button"
+                  className="tab"
+                  aria-current={view === target ? "page" : undefined}
+                  onClick={() => {
+                    setView(target);
+                  }}
+                >
+                  {messages.nav[target]}
+                </button>
+              ))}
+            </nav>
+            {/* Hidden rather than unmounted: a drill or review in progress survives a look at the catalogue. */}
+            <div hidden={view !== "today"}>
+              {reviews && reviewStates && (
+                <>
+                  <ReviewsScreen
+                    catalogue={techniqueCatalogue(corpus, profile.levels.repartie)}
+                    states={reviewStates}
+                    reviews={reviews}
+                    onSave={saveReviewState}
+                  />
+                  <DrillScreen
+                    corpus={corpus}
+                    level={profile.levels.repartie}
+                    answerMode={profile.defaultAnswerMode}
+                    store={store}
+                    imposableTechniqueIds={imposableTechniques(reviewStates)}
+                    onTechniqueProduction={recordTechniqueProduction}
+                    // F-10: the mode chosen for a drill becomes the profile's default.
+                    onAnswerModeChange={(defaultAnswerMode) =>
+                      void updateProfile({ defaultAnswerMode })
+                    }
+                  />
+                </>
+              )}
+              <MicTest />
+              <ReminderSettings
+                reminderTime={profile.reminderTime}
+                onReminderTimeChange={(reminderTime) => updateProfile({ reminderTime })}
+              />
+            </div>
+            {view === "techniques" && reviewStates && (
+              <TechniquesPage
+                catalogue={techniqueCatalogue(corpus, profile.levels.repartie)}
+                states={reviewStates}
+              />
             )}
-            <MicTest />
-            <ReminderSettings
-              reminderTime={profile.reminderTime}
-              onReminderTimeChange={(reminderTime) => updateProfile({ reminderTime })}
-            />
           </>
         ))}
     </main>

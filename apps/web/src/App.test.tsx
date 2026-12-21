@@ -70,4 +70,25 @@ describe("privacy notice (F-05)", () => {
       expect(await store.listReviewStates()).toHaveLength(1);
     });
   });
+
+  test("the Techniques tab lists the corpus techniques in roadmap order (T2.2b)", async () => {
+    const store = new DexieStore(db);
+    await store.updateProfile({ privacyAcknowledgedAt: new Date() });
+    render(<App store={store} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Techniques" }));
+    const level1 = await screen.findByRole("region", { name: "Niveau 1" });
+    const names = within(level1)
+      .getAllByRole("button")
+      .map((row) => row.querySelector(".technique-name")?.textContent);
+    expect(names).toEqual([
+      "Reformuler",
+      "Demander une précision",
+      "Retourner la question",
+      "Concéder puis contrer",
+      "Silence assumé",
+    ]);
+    // The drill is hidden, not gone.
+    expect(screen.getByRole("heading", { name: "Drill éclair", hidden: true })).not.toBeVisible();
+  });
 });
