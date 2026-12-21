@@ -4,12 +4,14 @@ kind: word
 module: vocabulaire
 level: 1
 version: 1
-status: draft
+status: validated
+validatedBy: agent
+validatedAt: 2026-12-21
 sources: [redaction-interne]
 form: émettre
 partOfSpeech: verbe transitif
 definition: "Exprimer, avancer un avis, une réserve ou une hypothèse."
-register: soutenu
+register: courant
 theme: verbes précis
 nuances:
   - other: donner

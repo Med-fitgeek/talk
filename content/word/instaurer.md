@@ -9,7 +9,7 @@ sources: [redaction-interne]
 form: instaurer
 partOfSpeech: verbe transitif
 definition: "Mettre en place une règle, une pratique ou un usage destiné à durer."
-register: soutenu
+register: courant
 theme: verbes précis
 nuances:
   - other: mettre en place

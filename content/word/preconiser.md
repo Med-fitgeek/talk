@@ -4,12 +4,14 @@ kind: word
 module: vocabulaire
 level: 1
 version: 1
-status: draft
+status: validated
+validatedBy: agent
+validatedAt: 2026-12-21
 sources: [redaction-interne]
 form: préconiser
 partOfSpeech: verbe transitif
 definition: "Recommander une mesure ou une méthode en la présentant comme la meilleure option."
-register: professionnel
+register: courant
 theme: verbes précis
 nuances:
   - other: conseiller

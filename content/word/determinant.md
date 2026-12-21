@@ -4,7 +4,9 @@ kind: word
 module: vocabulaire
 level: 1
 version: 1
-status: draft
+status: validated
+validatedBy: agent
+validatedAt: 2026-12-21
 sources: [redaction-interne]
 form: déterminant
 partOfSpeech: adjectif

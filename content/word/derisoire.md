@@ -4,7 +4,9 @@ kind: word
 module: vocabulaire
 level: 1
 version: 1
-status: draft
+status: validated
+validatedBy: agent
+validatedAt: 2026-12-21
 sources: [redaction-interne]
 form: dérisoire
 partOfSpeech: adjectif
@@ -19,6 +21,4 @@ nuances:
 examples:
   - "Le budget proposé est dérisoire par rapport au périmètre demandé, il faut revoir l'un ou l'autre."
   - "Il a acheté ce vélo pour une somme dérisoire sur un site d'occasion."
-commonMistakes:
-  - "Le sens « fait par dérision » (un ton dérisoire) existe mais est rare : à l'oral, « dérisoire » qualifie presque toujours une chose insignifiante."
 ---

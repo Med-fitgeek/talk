@@ -4,12 +4,14 @@ kind: word
 module: vocabulaire
 level: 1
 version: 1
-status: draft
+status: validated
+validatedBy: agent
+validatedAt: 2026-12-21
 sources: [redaction-interne]
 form: entreprendre
 partOfSpeech: verbe transitif
 definition: "Se lancer dans une action d'une certaine ampleur, qui demande des efforts."
-register: soutenu
+register: courant
 theme: verbes précis
 nuances:
   - other: commencer

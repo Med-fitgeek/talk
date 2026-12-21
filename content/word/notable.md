@@ -4,12 +4,14 @@ kind: word
 module: vocabulaire
 level: 1
 version: 1
-status: draft
+status: validated
+validatedBy: agent
+validatedAt: 2026-12-21
 sources: [redaction-interne]
 form: notable
 partOfSpeech: adjectif
 definition: "Se dit de ce qui est assez important pour être remarqué et mentionné."
-register: soutenu
+register: courant
 theme: nuances d'intensité
 nuances:
   - other: notoire

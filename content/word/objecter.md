@@ -9,7 +9,7 @@ sources: [redaction-interne]
 form: objecter
 partOfSpeech: verbe transitif
 definition: "Opposer un argument ou une difficulté à ce que quelqu'un vient de proposer."
-register: soutenu
+register: courant
 theme: verbes précis
 nuances:
   - other: répondre

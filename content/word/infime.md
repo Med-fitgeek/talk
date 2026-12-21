@@ -9,7 +9,7 @@ sources: [redaction-interne]
 form: infime
 partOfSpeech: adjectif
 definition: "Se dit de ce qui est extrêmement petit en quantité ou en importance."
-register: soutenu
+register: courant
 theme: nuances d'intensité
 nuances:
   - other: négligeable

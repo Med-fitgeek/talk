@@ -4,12 +4,14 @@ kind: word
 module: vocabulaire
 level: 1
 version: 1
-status: draft
+status: validated
+validatedBy: agent
+validatedAt: 2026-12-21
 sources: [redaction-interne]
 form: consigner
 partOfSpeech: verbe transitif
 definition: "Noter par écrit un fait, une décision ou une déclaration pour en garder une trace."
-register: professionnel
+register: courant
 theme: verbes précis
 nuances:
   - other: noter

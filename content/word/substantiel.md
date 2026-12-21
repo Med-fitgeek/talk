@@ -4,12 +4,14 @@ kind: word
 module: vocabulaire
 level: 1
 version: 1
-status: draft
+status: validated
+validatedBy: agent
+validatedAt: 2026-12-21
 sources: [redaction-interne]
 form: substantiel
 partOfSpeech: adjectif
 definition: "Se dit d'une quantité ou d'un gain assez important pour compter réellement."
-register: soutenu
+register: courant
 theme: nuances d'intensité
 nuances:
   - other: considérable
