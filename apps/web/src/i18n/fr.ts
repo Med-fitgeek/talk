@@ -146,6 +146,8 @@ export const fr = {
     oralUse: "À l'oral",
     confusions: "À ne pas confondre",
     figureQuestion: "Quelle figure est employée dans cet exemple ?",
+    wordHint: (partOfSpeech: string, letter: string) =>
+      `${partOfSpeech}, commence par « ${letter} »`,
     yourWord: "Ton mot",
     submit: "Valider",
     explainWord: "Explique ce mot avec tes propres mots.",

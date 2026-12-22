@@ -10,6 +10,9 @@ type Figure = Extract<CorpusEntry, { kind: "figure" }>;
 export const EXAMPLE_TO_FIGURE = "example-to-figure";
 export const FIGURE_TO_DEFINITION = "figure-to-definition";
 
+/** Names offered on an example-to-figure card, at most. */
+const MAX_CHOICES = 6;
+
 export interface FigureCard {
   figureId: string;
   example: string;
@@ -29,6 +32,7 @@ export function figureCard({
   const examples = [...figure.classicExamples, ...figure.conversationExamples];
   const example = examples[Math.floor(random() * examples.length)];
   if (!example) throw new Error(`${figure.id} has no example`);
-  const ids = [...new Set([figure.id, ...catalogue.map((f) => f.id)])];
+  const others = catalogue.map((f) => f.id).filter((id) => id !== figure.id);
+  const ids = [figure.id, ...shuffle(others, random).slice(0, MAX_CHOICES - 1)];
   return { figureId: figure.id, example, choices: shuffle(ids, random) };
 }

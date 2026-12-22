@@ -157,6 +157,8 @@ function TypedWordCard({ word, onGrade, onNext }: CardProps & { word: Word }) {
   return (
     <>
       <p className="their-line">{word.definition}</p>
+      {/* Narrows the synonyms down (specs/docs/modules/03-vocabulaire.md). */}
+      <p className="hint">{t.wordHint(word.partOfSpeech, word.form.normalize("NFC").charAt(0))}</p>
       <form
         onSubmit={(event) => {
           event.preventDefault();

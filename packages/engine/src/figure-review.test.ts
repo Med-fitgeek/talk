@@ -30,4 +30,16 @@ describe("figureCard (name the figure of an example)", () => {
     expect(card.figureId).toBe("figure.litote");
     expect([...card.choices].sort()).toEqual(catalogue.map((f) => f.id).sort());
   });
+
+  test("offers six figures at most, drawn at random, the right one among them", () => {
+    const many = [litote, ...Array.from({ length: 9 }, (_, i) => figure(`figure-${String(i)}`))];
+    const draw = (random: number) =>
+      figureCard({ figure: litote, catalogue: many, random: () => random }).choices;
+    for (const random of [0, 0.5, 0.99]) {
+      expect(draw(random)).toHaveLength(6);
+      expect(new Set(draw(random)).size).toBe(6);
+      expect(draw(random)).toContain("figure.litote");
+    }
+    expect([...draw(0)].sort()).not.toEqual([...draw(0.99)].sort());
+  });
 });

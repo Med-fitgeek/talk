@@ -227,6 +227,7 @@ describe("word cards (T2.4a, F-40)", () => {
 
     expect(screen.getByText("Construire avec soin un plan.")).toBeInTheDocument();
     expect(screen.queryByText("élaborer")).not.toBeInTheDocument();
+    expect(screen.getByText("verbe transitif, commence par « é »")).toBeInTheDocument();
     typeAnswer("Ton mot", " Elaborer ");
     click("Valider");
     expect(screen.getByRole("status")).toHaveTextContent("Juste.");
