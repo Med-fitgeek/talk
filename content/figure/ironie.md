@@ -4,7 +4,9 @@ kind: figure
 module: figures
 level: 4
 version: 1
-status: draft
+status: validated
+validatedBy: agent
+validatedAt: 2026-12-23
 sources: [redaction-interne]
 name: "Ironie"
 family: ironie-jeu

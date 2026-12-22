@@ -4,7 +4,9 @@ kind: word
 module: vocabulaire
 level: 2
 version: 1
-status: draft
+status: validated
+validatedBy: agent
+validatedAt: 2026-12-23
 sources: [redaction-interne]
 form: "étayer"
 partOfSpeech: verbe transitif
