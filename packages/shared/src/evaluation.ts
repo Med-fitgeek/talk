@@ -127,6 +127,29 @@ export const ProductionItemCard = z.discriminatedUnion("kind", [
 ]);
 export type ProductionItemCard = z.infer<typeof ProductionItemCard>;
 
+/** The card of a corpus word or figure: only the fields the request carries. */
+export function productionItemCard(
+  item: z.infer<typeof Word> | z.infer<typeof Figure>,
+): ProductionItemCard {
+  if (item.kind === "word") {
+    const { kind, id, form, partOfSpeech, definition, register } = item;
+    const { nuances, examples, commonMistakes } = item;
+    return {
+      kind,
+      id,
+      form,
+      partOfSpeech,
+      definition,
+      register,
+      nuances,
+      examples,
+      commonMistakes,
+    };
+  }
+  const { kind, id, name, definition, effect, conversationExamples, confusions } = item;
+  return { kind, id, name, definition, effect, conversationExamples, confusions };
+}
+
 export const MAX_PRODUCTION_LENGTH = 1000;
 
 /** POST /evaluate for a free production. */

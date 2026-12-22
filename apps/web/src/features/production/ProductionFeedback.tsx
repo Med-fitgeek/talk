@@ -1,11 +1,12 @@
 import { type ProductionItem, isValidProduction } from "@talk/engine";
-import type {
-  AttemptUpdate,
-  NewAttempt,
-  ProductionEvaluateRequest,
-  ProductionEvaluation,
-  ProductionRegister,
-  ProductionSelfEvaluation,
+import {
+  type AttemptUpdate,
+  type NewAttempt,
+  type ProductionEvaluateRequest,
+  type ProductionEvaluation,
+  type ProductionRegister,
+  type ProductionSelfEvaluation,
+  productionItemCard,
 } from "@talk/shared";
 import { useEffect, useRef, useState } from "react";
 
@@ -262,32 +263,10 @@ function evaluateRequest(
   register: ProductionRegister,
   answer: ProductionAnswer,
 ): ProductionEvaluateRequest {
-  const card: ProductionEvaluateRequest["item"] =
-    item.kind === "word"
-      ? {
-          kind: item.kind,
-          id: item.id,
-          form: item.form,
-          partOfSpeech: item.partOfSpeech,
-          definition: item.definition,
-          register: item.register,
-          nuances: item.nuances,
-          examples: item.examples,
-          commonMistakes: item.commonMistakes,
-        }
-      : {
-          kind: item.kind,
-          id: item.id,
-          name: item.name,
-          definition: item.definition,
-          effect: item.effect,
-          conversationExamples: item.conversationExamples,
-          confusions: item.confusions,
-        };
   return {
     exerciseType: "production",
     rubricVersion: RUBRIC_VERSION,
-    item: card,
+    item: productionItemCard(item),
     register,
     answer: answer.answerText,
   };

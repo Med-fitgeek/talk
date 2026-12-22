@@ -126,6 +126,8 @@ export const Figure = Base.extend({
   confusions: z.array(z.strictObject({ with: text, difference: text })).default([]),
 });
 
+export type Figure = z.infer<typeof Figure>;
+
 export const Persona = Base.extend({
   kind: z.literal("persona"),
   name: text,

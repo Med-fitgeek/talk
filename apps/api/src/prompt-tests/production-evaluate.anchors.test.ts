@@ -8,7 +8,11 @@ import {
   type ProductionAnchor,
   buildProductionEvaluatePrompt,
 } from "@talk/prompts";
-import { ProductionItemCard, type ProductionEvaluateRequest } from "@talk/shared";
+import {
+  type ProductionEvaluateRequest,
+  type ProductionItemCard,
+  productionItemCard,
+} from "@talk/shared";
 import { describe, expect, test } from "vitest";
 
 import { API_KEY, EVAL_API_URL, RUN, checkGrades, grade, selected } from "./harness.ts";
@@ -18,8 +22,7 @@ async function itemCards(): Promise<Map<string, ProductionItemCard>> {
   return new Map(
     validatedEntries(corpus).flatMap((entry) =>
       entry.kind === "word" || entry.kind === "figure"
-        ? // Keys the request does not carry are stripped.
-          [[entry.id, ProductionItemCard.parse(entry)] as const]
+        ? [[entry.id, productionItemCard(entry)] as const]
         : [],
     ),
   );

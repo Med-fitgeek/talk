@@ -3,8 +3,9 @@
 // - through a deployed Worker, which holds the key: EVAL_API_URL=... EVAL_APP_TOKEN=... pnpm test:prompts
 // - directly with a local key: ANTHROPIC_API_KEY=... pnpm test:prompts
 // Both use the same prompt, model, validation and normalisation as production.
-// Add a file filter to run one prompt (pnpm test:prompts production-evaluate), and
-// EVAL_ANCHORS=id1,id2 to iterate on a few anchors (no report is written then).
+// For one prompt only: RUN_PROMPT_TESTS=1 pnpm exec vitest run prompt-tests/<prompt> (a filter given
+// to pnpm test:prompts is added to its own, not combined with it). EVAL_ANCHORS=id1,id2 iterates on
+// a few anchors (no report is written then).
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
