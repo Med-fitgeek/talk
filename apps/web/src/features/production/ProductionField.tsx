@@ -92,6 +92,9 @@ export function ProductionField({
         />
       </label>
       <FieldReminder id="production-privacy" />
+      {recorder.state.status !== "unsupported" && !online && (
+        <p className="hint">{t.dictationNeedsNetwork}</p>
+      )}
       {recorder.state.status === "denied" && <p role="alert">{messages.flashDrill.micDenied}</p>}
       {failure && <p role="alert">{failure}</p>}
       {(recording || transcribing) && (
@@ -107,7 +110,7 @@ export function ProductionField({
         >
           {t.submit}
         </button>
-        {recorder.state.status !== "unsupported" && online && (
+        {recorder.state.status !== "unsupported" && (online || recording) && (
           <button
             type="button"
             className="button button-secondary"

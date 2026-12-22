@@ -115,3 +115,20 @@ test("starts from the profile's time and offers to disable an active reminder", 
   expect(unsubscribe).toHaveBeenCalled();
   expect(onReminderTimeChange).toHaveBeenCalledWith(null);
 });
+
+test("offline, says the reminder needs the network instead of failing (F-02)", () => {
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  render(
+    <ReminderSettings
+      {...profileProps}
+      client={client()}
+      support="supported"
+      existing={() => Promise.resolve(null)}
+      vapidPublicKey="vapid"
+    />,
+  );
+  expect(screen.getByText("Régler le rappel demande une connexion réseau.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Activer le rappel" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Tester dans 1 minute" })).toBeDisabled();
+  vi.restoreAllMocks();
+});
