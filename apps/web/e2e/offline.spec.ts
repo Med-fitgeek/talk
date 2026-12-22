@@ -1,5 +1,7 @@
 import { type Page, expect, test } from "@playwright/test";
 
+import { PREP_SHIPPED, answerSteps, introducePrep } from "./framework.ts";
+
 // T2.5 (F-02): in airplane mode, the installed app runs whole review sessions, and says what
 // needs the network. No request can leave: the context is offline and /evaluate is not stubbed.
 test.use({ viewport: { width: 375, height: 812 } });
@@ -42,15 +44,20 @@ async function finishReviews(page: Page) {
   const technique = reviews.getByRole("group", { name: /Quelle technique/ });
   const figure = reviews.getByRole("group", { name: /Quelle figure/ });
   const next = reviews.getByRole("button", { name: "Suivant" });
+  const steps = reviews.getByRole("textbox", { name: "Étape 1" });
   const seen: string[] = [];
 
   for (;;) {
     await expect(
-      start.or(done).or(word).or(explanation).or(technique).or(figure).first(),
+      start.or(done).or(word).or(explanation).or(technique).or(figure).or(steps).first(),
     ).toBeVisible();
     if (await done.isVisible()) return seen;
     if (await start.isVisible()) {
       await start.click();
+    } else if (await steps.isVisible()) {
+      seen.push("framework-steps");
+      await answerSteps(page);
+      await next.click();
     } else if (await word.isVisible()) {
       const isPrecise = (await reviews.getByText(/entre crochets/).count()) > 0;
       seen.push(isPrecise ? "word-precise" : "word-typed");
@@ -80,6 +87,9 @@ test("whole review sessions run offline: techniques, words and figures", async (
   await page.clock.setFixedTime(new Date("2026-12-21T08:00:00Z"));
   await openInstalled(page);
   await context.setOffline(true);
+  // The frameworks come first: PREP, once validated, takes a day of its own before these.
+  await introducePrep(page, "2026-12-20T09:00:00Z");
+  const prepCards = PREP_SHIPPED ? 1 : 0;
 
   // One new notion a day: a technique, then a word, then a figure.
   const days = [
@@ -92,7 +102,7 @@ test("whole review sessions run offline: techniques, words and figures", async (
     await page.clock.setFixedTime(new Date(day.at));
     await page.reload();
     await finishReviews(page);
-    await expect.poll(() => storedCards(page)).toBe(day.cards);
+    await expect.poll(() => storedCards(page)).toBe(prepCards + day.cards);
   }
 
   // Weeks later everything is due.
@@ -102,6 +112,7 @@ test("whole review sessions run offline: techniques, words and figures", async (
   expect([...new Set(seen)].sort()).toEqual([
     "figure-choice",
     "figure-explained",
+    ...(PREP_SHIPPED ? ["framework-steps"] : []),
     "technique-choice",
     "word-explained",
     "word-precise",

@@ -9,6 +9,7 @@ import type { CorpusEntry } from "@talk/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeAll, describe, expect, test, vi } from "vitest";
 
+import { framework } from "../catalogue/framework-fixture.ts";
 import { ReviewsScreen } from "./ReviewsScreen.tsx";
 
 type Technique = Extract<CorpusEntry, { kind: "technique" }>;
@@ -363,5 +364,47 @@ describe("a production recorded while the review session is open", () => {
     rerender(screenFor([recordProduction(shown, { valid: true, at: tuesday })]));
     chooseTechnique("Reformuler");
     expect(onSave.mock.calls[0]?.[0].validProductions).toEqual([tuesday]);
+  });
+});
+
+describe("framework (F-30, ADR 0011)", () => {
+  function typeSteps(answers: string[]) {
+    answers.forEach((answer, i) => {
+      const field = screen.getByRole("textbox", { name: `Étape ${String(i + 1)}` });
+      fireEvent.change(field, { target: { value: answer } });
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Valider" }));
+  }
+
+  test("is introduced with its sheet, then asks for its steps before showing them", () => {
+    const { onSave } = renderReviews([], monday, [framework, reformuler]);
+    fireEvent.click(screen.getByRole("button", { name: "Commencer" }));
+    expect(screen.getByText("Nouveau cadre")).toBeInTheDocument();
+    expect(screen.getByText("Dire d'où l'on part.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Passer à la carte" }));
+
+    expect(screen.queryByText(/Départ/)).not.toBeInTheDocument();
+    typeSteps([" depart", "DETOUR", "arrivee"]);
+    expect(screen.getByRole("status")).toHaveTextContent("Juste.");
+    expect(onSave.mock.calls[0]?.[0]).toMatchObject({
+      itemId: "framework.trois-temps",
+      cardType: "framework-steps",
+      status: "learning",
+    });
+  });
+
+  test("a wrong order is a failed review that shows the steps", () => {
+    const shown = reviews.recordReview(
+      reviews.newReviewState({ itemId: framework.id, cardType: "framework-steps", now: monday }),
+      "good",
+      monday,
+    );
+    const { onSave } = renderReviews([shown], shown.fsrs.dueAt, [framework]);
+    fireEvent.click(screen.getByRole("button", { name: "Commencer" }));
+    typeSteps(["Détour", "Départ", "Arrivée"]);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Non : les étapes sont Départ, Détour, Arrivée.",
+    );
+    expect(onSave.mock.calls[0]?.[0].lastFailedAt).not.toBeNull();
   });
 });

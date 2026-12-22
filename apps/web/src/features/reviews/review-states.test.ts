@@ -1,6 +1,7 @@
 import type { CorpusEntry } from "@talk/shared";
 import { expect, test } from "vitest";
 
+import { framework } from "../catalogue/framework-fixture.ts";
 import { reviewCatalogue, techniqueCatalogue } from "./review-states.ts";
 
 function technique(slug: string, level: number, order: number): CorpusEntry {
@@ -69,4 +70,14 @@ test("the reviews also draw words and figures, up to the level of their module",
     "word.etayer",
     "word.affirmer",
   ]);
+});
+
+test("frameworks follow the structuration level, and a draft one stays out (F-30)", () => {
+  const corpus = [
+    framework,
+    { ...framework, id: "framework.plus-tard", level: 2 },
+    { ...framework, id: "framework.brouillon", status: "draft" } as CorpusEntry,
+  ];
+  const levels = { repartie: 2, structuration: 1, vocabulaire: 2, figures: 2, aisance: 2 };
+  expect(reviewCatalogue(corpus, levels).map((i) => i.id)).toEqual(["framework.trois-temps"]);
 });

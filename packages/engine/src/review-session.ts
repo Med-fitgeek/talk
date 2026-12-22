@@ -1,16 +1,21 @@
-// Today's review cards for techniques, words and figures (specs/docs/pedagogy.md, "Composition
+// Today's review cards for frameworks, techniques, words and figures (specs/docs/pedagogy.md, "Composition
 // d'une session quotidienne").
 import type { CorpusEntry } from "@talk/shared";
 
 import { EXAMPLE_TO_FIGURE, FIGURE_TO_DEFINITION } from "./figure-review.ts";
+import { FRAMEWORK_STEPS } from "./framework-review.ts";
 import { type ReviewState, dueReviews, parisDayOf } from "./review.ts";
 import { TECHNIQUE_CARD_TYPE } from "./technique-review.ts";
 import { DEFINITION_TO_WORD, PRECISE_WORD, WORD_TO_DEFINITION } from "./word-review.ts";
 
-export type ReviewItem = Extract<CorpusEntry, { kind: "technique" | "word" | "figure" }>;
+export type ReviewItem = Extract<
+  CorpusEntry,
+  { kind: "framework" | "technique" | "word" | "figure" }
+>;
 
 /** The cards a new item presents on its first day, by kind, in order. */
 export const REVIEW_CARD_TYPES: Record<ReviewItem["kind"], readonly string[]> = {
+  framework: [FRAMEWORK_STEPS],
   technique: [TECHNIQUE_CARD_TYPE],
   word: [DEFINITION_TO_WORD, WORD_TO_DEFINITION],
   figure: [EXAMPLE_TO_FIGURE, FIGURE_TO_DEFINITION],
@@ -26,8 +31,8 @@ function cardTypesOf(item: ReviewItem): readonly string[] {
     : REVIEW_CARD_TYPES[item.kind];
 }
 
-/** Breaks ties between kinds when a new notion is chosen. */
-const KINDS = ["technique", "word", "figure"] as const;
+/** Breaks ties between kinds when a new notion is chosen (pedagogy.md). */
+const KINDS = ["framework", "technique", "word", "figure"] as const;
 
 export interface PlannedCard {
   itemId: string;

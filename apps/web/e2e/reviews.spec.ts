@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { introducePrep } from "./framework.ts";
+
 // T2.4a (F-40): the word cards, on the validated corpus. A technique is introduced the first day,
 // the first word the next.
 test.use({ viewport: { width: 375, height: 812 } });
@@ -8,6 +10,11 @@ test("a word is introduced on the second day and reviewed both ways", async ({ p
   await page.clock.setFixedTime(new Date("2026-12-21T08:00:00Z"));
   await page.goto("/");
   await page.getByRole("button", { name: "J'ai compris" }).click();
+  // The notice closes once the profile is stored: reloading before that would bring it back.
+  await expect(page.getByRole("button", { name: "Techniques" })).toBeVisible();
+  await introducePrep(page, "2026-12-20T08:00:00Z");
+  await page.clock.setFixedTime(new Date("2026-12-21T08:00:00Z"));
+  await page.reload();
   await page.getByRole("button", { name: "Commencer" }).click();
   await page.getByRole("button", { name: "Passer à la carte" }).click();
   await page

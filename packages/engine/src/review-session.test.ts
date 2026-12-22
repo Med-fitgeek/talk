@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { planReviews } from "./review-session.ts";
 import { type ReviewGrade, type Reviews, createReviews } from "./review.ts";
 
-type Item = Extract<CorpusEntry, { kind: "technique" | "word" | "figure" }>;
+type Item = Extract<CorpusEntry, { kind: "framework" | "technique" | "word" | "figure" }>;
 
 /** Only id and kind matter to the plan. */
 const item = (id: string) => ({ id, kind: id.split(".")[0] }) as Item;
@@ -91,6 +91,37 @@ describe("planReviews", () => {
   test("caps the cards of the day", () => {
     const states = [...wordSeen("word.elaborer", monday), ...wordSeen("word.etayer", monday)];
     expect(planReviews({ items, states, now: tuesday, limit: 3 }).cards).toHaveLength(3);
+  });
+
+  describe("frameworks (F-30, ADR 0011)", () => {
+    const cadre = item("framework.cadre");
+    const all = [...items, cadre];
+
+    test("a framework is a new notion like the others, first on a tie", () => {
+      expect(planReviews({ items: all, states: [], now: monday }).newItemId).toBe(
+        "framework.cadre",
+      );
+    });
+
+    test("is the only new notion of its day, then the next kind takes its turn", () => {
+      const states = [seen("framework.cadre", "framework-steps", monday)];
+      expect(planReviews({ items: all, states, now: monday }).newItemId).toBeNull();
+      expect(planReviews({ items: all, states, now: tuesday }).newItemId).toBe(
+        "technique.reformuler",
+      );
+    });
+
+    test("waits its turn behind a kind that has waited longer", () => {
+      const states = [seen("technique.reformuler", "example-to-technique", monday)];
+      expect(planReviews({ items: all, states, now: tuesday }).newItemId).toBe("framework.cadre");
+    });
+
+    test("its card of steps comes back when due", () => {
+      const states = [seen("framework.cadre", "framework-steps", monday)];
+      expect(keys(planReviews({ items: all, states, now: tuesday }))).toEqual([
+        "framework.cadre framework-steps",
+      ]);
+    });
   });
 
   describe("precise-word card (F-40)", () => {

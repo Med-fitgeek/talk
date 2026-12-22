@@ -52,7 +52,7 @@ export function pickProduction({
 }): ProductionPick | null {
   const today = parisDayOf(now);
   const candidates = items.flatMap((item) => {
-    if (item.kind === "technique") return [];
+    if (item.kind !== "word" && item.kind !== "figure") return [];
     const cards = states.filter((s) => s.itemId === item.id);
     const state = cards.find((s) => s.cardType === nameCardType(item.kind));
     if (!state?.firstReviewedAt || state.status === "acquired") return [];

@@ -1,6 +1,7 @@
 import type { ReviewItem } from "@talk/engine";
 
 import { messages } from "../../i18n/index.ts";
+import { FrameworkSheet } from "../catalogue/FrameworkSheet.tsx";
 
 const t = messages.reviews;
 
@@ -29,6 +30,13 @@ function Field({ label, value }: { label: string; value: string }) {
 
 function Sheet({ item }: { item: ReviewItem }) {
   switch (item.kind) {
+    case "framework":
+      return (
+        <>
+          <h3>{item.name}</h3>
+          <FrameworkSheet framework={item} />
+        </>
+      );
     case "technique": {
       const example = item.examples[0];
       return (
@@ -90,7 +98,7 @@ export function NewNotion({ item, onContinue }: { item: ReviewItem; onContinue: 
       <p className="tag">{t.newTitle[item.kind]}</p>
       <Sheet item={item} />
       <button type="button" className="button" onClick={onContinue}>
-        {item.kind === "technique" ? t.toCard : t.toCards}
+        {item.kind === "technique" || item.kind === "framework" ? t.toCard : t.toCards}
       </button>
     </>
   );
