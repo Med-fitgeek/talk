@@ -1,0 +1,95 @@
+import type { CorpusEntry } from "@talk/shared";
+import { beforeAll, describe, expect, test } from "vitest";
+
+import { planReviews } from "./review-session.ts";
+import { type ReviewGrade, type Reviews, createReviews } from "./review.ts";
+
+type Item = Extract<CorpusEntry, { kind: "technique" | "word" | "figure" }>;
+
+/** Only id and kind matter to the plan. */
+const item = (id: string) => ({ id, kind: id.split(".")[0] }) as Item;
+
+const reformuler = item("technique.reformuler");
+const recadrer = item("technique.recadrer");
+const elaborer = item("word.elaborer");
+const etayer = item("word.etayer");
+const litote = item("figure.litote");
+const items = [reformuler, recadrer, elaborer, etayer, litote];
+
+let reviews: Reviews;
+beforeAll(async () => {
+  reviews = await createReviews();
+});
+
+const sunday = new Date("2026-12-20T08:00:00Z");
+const monday = new Date("2026-12-21T08:00:00Z");
+const tuesday = new Date("2026-12-22T08:00:00Z");
+const seen = (itemId: string, cardType: string, at: Date, grade: ReviewGrade = "again") =>
+  reviews.recordReview(reviews.newReviewState({ itemId, cardType, now: at }), grade, at);
+const wordSeen = (itemId: string, at: Date) => [
+  seen(itemId, "definition-to-word", at),
+  seen(itemId, "word-to-definition", at),
+];
+const keys = (plan: ReturnType<typeof planReviews>) =>
+  plan.cards.map((c) => `${c.itemId} ${c.cardType}`);
+
+describe("planReviews", () => {
+  test("on the first day, introduces the first technique", () => {
+    expect(planReviews({ items, states: [], now: monday })).toEqual({
+      cards: [],
+      newItemId: "technique.reformuler",
+    });
+  });
+
+  test("one new notion a day, all kinds together (pedagogy.md)", () => {
+    const states = [seen("technique.reformuler", "example-to-technique", monday)];
+    expect(planReviews({ items, states, now: monday }).newItemId).toBeNull();
+  });
+
+  test("the new notion goes to the kind that has waited longest", () => {
+    const states = [seen("technique.reformuler", "example-to-technique", monday)];
+    expect(planReviews({ items, states, now: tuesday }).newItemId).toBe("word.elaborer");
+    states.push(...wordSeen("word.elaborer", tuesday));
+    const wednesday = new Date("2026-12-23T08:00:00Z");
+    expect(planReviews({ items, states, now: wednesday }).newItemId).toBe("figure.litote");
+    states.push(seen("figure.litote", "example-to-figure", wednesday));
+    const thursday = new Date("2026-12-24T08:00:00Z");
+    expect(planReviews({ items, states, now: thursday }).newItemId).toBe("technique.recadrer");
+  });
+
+  test("skips a kind with nothing left to introduce", () => {
+    const states = wordSeen("word.elaborer", monday);
+    const plan = planReviews({ items: [elaborer, etayer], states, now: tuesday });
+    expect(plan.newItemId).toBe("word.etayer");
+  });
+
+  test("presents the due cards of every kind, one card per item before the second ones", () => {
+    const states = [
+      ...wordSeen("word.elaborer", sunday).reverse(),
+      seen("technique.reformuler", "example-to-technique", monday),
+    ];
+    expect(keys(planReviews({ items, states, now: tuesday }))).toEqual([
+      "word.elaborer definition-to-word",
+      "technique.reformuler example-to-technique",
+      "word.elaborer word-to-definition",
+    ]);
+  });
+
+  test("offers the card never answered of an item already introduced", () => {
+    const states = [seen("word.elaborer", "definition-to-word", monday, "good")];
+    const plan = planReviews({ items: [elaborer], states, now: monday });
+    expect(plan.cards).toEqual([
+      { itemId: "word.elaborer", cardType: "word-to-definition", state: null },
+    ]);
+  });
+
+  test("ignores the cards of items the catalogue no longer offers", () => {
+    const states = wordSeen("word.retire", monday);
+    expect(planReviews({ items: [elaborer], states, now: tuesday }).cards).toEqual([]);
+  });
+
+  test("caps the cards of the day", () => {
+    const states = [...wordSeen("word.elaborer", monday), ...wordSeen("word.etayer", monday)];
+    expect(planReviews({ items, states, now: tuesday, limit: 3 }).cards).toHaveLength(3);
+  });
+});

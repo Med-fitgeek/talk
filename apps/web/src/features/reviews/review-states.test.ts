@@ -1,7 +1,7 @@
 import type { CorpusEntry } from "@talk/shared";
 import { expect, test } from "vitest";
 
-import { techniqueCatalogue } from "./review-states.ts";
+import { reviewCatalogue, techniqueCatalogue } from "./review-states.ts";
 
 function technique(slug: string, level: number, order: number): CorpusEntry {
   return {
@@ -42,5 +42,31 @@ test("the catalogue follows level, then order, up to the learner's level", () =>
     "technique.conceder-puis-contrer",
     "technique.silence-assume",
     "technique.recadrer",
+  ]);
+});
+
+test("the reviews also draw words and figures, up to the level of their module", () => {
+  const item = (id: string, level: number, status = "validated") =>
+    ({
+      id,
+      kind: id.split(".")[0],
+      module: id.startsWith("word") ? "vocabulaire" : "figures",
+      level,
+      status,
+    }) as CorpusEntry;
+  const corpus = [
+    item("word.etayer", 1),
+    item("word.affirmer", 2),
+    item("word.brouillon", 1, "draft"),
+    item("figure.litote", 1),
+    item("figure.chiasme", 2),
+    technique("reformuler", 1, 1),
+  ];
+  const levels = { repartie: 1, structuration: 1, vocabulaire: 2, figures: 1, aisance: 1 };
+  expect(reviewCatalogue(corpus, levels).map((i) => i.id)).toEqual([
+    "technique.reformuler",
+    "figure.litote",
+    "word.etayer",
+    "word.affirmer",
   ]);
 });

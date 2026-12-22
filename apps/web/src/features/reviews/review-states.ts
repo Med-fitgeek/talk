@@ -1,5 +1,5 @@
-import { type ReviewState, TECHNIQUE_CARD_TYPE } from "@talk/engine";
-import type { CorpusEntry, ReviewStateData, ReviewStateRecord } from "@talk/shared";
+import { type ReviewItem, type ReviewState, TECHNIQUE_CARD_TYPE } from "@talk/engine";
+import type { CorpusEntry, Profile, ReviewStateData, ReviewStateRecord } from "@talk/shared";
 
 type Technique = Extract<CorpusEntry, { kind: "technique" }>;
 
@@ -36,6 +36,32 @@ export function techniqueCatalogue(corpus: readonly CorpusEntry[], level: number
         entry.level <= level,
     )
     .sort((a, b) => a.level - b.level || a.order - b.order);
+}
+
+type Vocabulary = Extract<ReviewItem, { kind: "word" | "figure" }>;
+
+/**
+ * What the reviews draw from: validated techniques, words and figures up to the learner's level in
+ * each module. Words and figures go by level, then order when they have one, then id.
+ */
+export function reviewCatalogue(
+  corpus: readonly CorpusEntry[],
+  levels: Profile["levels"],
+): ReviewItem[] {
+  const vocabulary = corpus
+    .filter(
+      (entry): entry is Vocabulary =>
+        (entry.kind === "word" || entry.kind === "figure") &&
+        entry.status === "validated" &&
+        entry.level <= levels[entry.module],
+    )
+    .sort(
+      (a, b) =>
+        a.level - b.level ||
+        (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER) ||
+        a.id.localeCompare(b.id),
+    );
+  return [...techniqueCatalogue(corpus, levels.repartie), ...vocabulary];
 }
 
 /** F-22: a technique becomes imposable in drills once recognized (ADR 0010). */

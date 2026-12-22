@@ -17,6 +17,7 @@ import { MicTest } from "./features/mic-test/MicTest.tsx";
 import { ReviewsScreen } from "./features/reviews/ReviewsScreen.tsx";
 import {
   imposableTechniques,
+  reviewCatalogue,
   techniqueCatalogue,
   toEngineState,
   toStoredState,
@@ -97,7 +98,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
               {reviews && reviewStates && (
                 <>
                   <ReviewsScreen
-                    catalogue={techniqueCatalogue(corpus, profile.levels.repartie)}
+                    items={reviewCatalogue(corpus, profile.levels)}
                     states={reviewStates}
                     reviews={reviews}
                     onSave={saveReviewState}
