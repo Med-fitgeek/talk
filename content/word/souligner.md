@@ -13,6 +13,7 @@ partOfSpeech: verbe transitif
 definition: "Attirer l'attention sur un point pour en montrer l'importance."
 register: courant
 theme: verbes précis
+vagueSentence: "Avant de conclure, je tiens à [dire] l'importance de ce dernier point."
 nuances:
   - other: dire
     difference: Dire donne une information ; souligner la met en avant parmi d'autres.

@@ -276,6 +276,35 @@ describe("word cards (T2.4a, F-40)", () => {
   });
 });
 
+describe("precise-word card (T2.4c, F-40)", () => {
+  const precise: ReviewItem = { ...elaborer, vagueSentence: "Il faut [faire] un plan." };
+
+  test("asks for the word that replaces the vague one, graded on the device", () => {
+    const cards = ["definition-to-word", "word-to-definition"].map((type) =>
+      startedOn(elaborer.id, type),
+    );
+    const { onSave } = renderReviews(cards, tuesday, [precise]);
+    click("Commencer");
+    typeAnswer("Ton mot", "élaborer");
+    click("Valider");
+    click("Suivant");
+
+    expect(screen.getByText("Il faut [faire] un plan.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Remplace le mot entre crochets par un mot plus précis."),
+    ).toBeVisible();
+    expect(screen.getByText("verbe transitif, commence par « é »")).toBeInTheDocument();
+    expect(screen.queryByText("Construire avec soin un plan.")).not.toBeInTheDocument();
+    typeAnswer("Ton mot", "ELABORER");
+    click("Valider");
+    expect(screen.getByRole("status")).toHaveTextContent("Juste.");
+    expect(onSave.mock.calls[1]?.[0]).toMatchObject({
+      cardType: "precise-word",
+      status: "learning",
+    });
+  });
+});
+
 describe("figure cards (T2.4a, F-40)", () => {
   const litote = figure("litote", "Litote");
   const hyperbole = figure("hyperbole", "Hyperbole");

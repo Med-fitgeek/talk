@@ -13,6 +13,7 @@ partOfSpeech: verbe transitif
 definition: "Rendre plus mesuré ce qui a quelque chose d'excessif."
 register: soutenu
 theme: nuances d'intensité
+vagueSentence: "Avant de fêter la signature, il faudrait un peu [calmer] ton enthousiasme."
 nuances:
   - other: modérer
     difference: "Les deux sont proches ; tempérer est d'un emploi plus soutenu et évoque un adoucissement."

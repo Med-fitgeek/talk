@@ -13,6 +13,7 @@ partOfSpeech: verbe transitif
 definition: "Citer le nom de quelqu'un ou l'existence d'une chose, à l'oral ou à l'écrit."
 register: courant
 theme: verbes précis
+vagueSentence: "Le compte rendu de la réunion ne [dit] même pas ton nom."
 nuances:
   - other: dire
     difference: "Mentionner consiste à citer ou à indiquer un élément, pas à exposer tout un propos."

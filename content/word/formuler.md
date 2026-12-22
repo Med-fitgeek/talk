@@ -13,6 +13,7 @@ partOfSpeech: verbe transitif
 definition: "Exprimer une idée, une demande ou une question en choisissant précisément ses mots."
 register: courant
 theme: verbes précis
+vagueSentence: "Prends une minute pour bien [dire] ta question avant de la poser au jury."
 nuances:
   - other: dire
     difference: Dire porte sur le fait de parler ; formuler insiste sur la manière de mettre l'idée en mots.

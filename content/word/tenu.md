@@ -13,6 +13,7 @@ partOfSpeech: adjectif
 definition: "Très fin ou très faible, au point qu'on le perçoit ou le distingue à peine."
 register: courant
 theme: nuances d'intensité
+vagueSentence: "Le lien entre ces deux pannes est si [faible] qu'on le distingue à peine."
 nuances:
   - other: "infime"
     difference: "Infime insiste sur la petite quantité ; ténu évoque quelque chose de mince et de fragile, comme un fil."

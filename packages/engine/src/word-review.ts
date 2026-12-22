@@ -5,6 +5,8 @@ import type { ReviewGrade } from "./review.ts";
 /** Card types of a word in ReviewState. */
 export const DEFINITION_TO_WORD = "definition-to-word";
 export const WORD_TO_DEFINITION = "word-to-definition";
+/** "Mot plus précis": the word that replaces the vague one of its sentence, graded like a typed word. */
+export const PRECISE_WORD = "precise-word";
 
 // NFD leaves ligatures whole, so they are spelled out after lowercasing.
 const comparable = (text: string) =>

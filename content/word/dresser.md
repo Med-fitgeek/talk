@@ -13,6 +13,7 @@ partOfSpeech: verbe transitif
 definition: "Établir avec méthode un document comme une liste, un bilan ou un inventaire."
 register: courant
 theme: verbes précis
+vagueSentence: "Le policier a [fait] un procès-verbal pour stationnement gênant."
 nuances:
   - other: faire
     difference: "Dresser précise qu'on établit un document en respectant une certaine forme."

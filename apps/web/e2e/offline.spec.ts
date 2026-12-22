@@ -52,9 +52,11 @@ async function finishReviews(page: Page) {
     if (await start.isVisible()) {
       await start.click();
     } else if (await word.isVisible()) {
-      seen.push("word-typed");
+      const isPrecise = (await reviews.getByText(/entre crochets/).count()) > 0;
+      seen.push(isPrecise ? "word-precise" : "word-typed");
       await word.fill("zzz");
       await word.press("Enter");
+      await expect(reviews.getByRole("status")).toContainText("Non : c'était");
       await next.click();
     } else if (await explanation.isVisible()) {
       const isFigure = (await reviews.getByText(/Définis cette figure/).count()) > 0;
@@ -83,7 +85,8 @@ test("whole review sessions run offline: techniques, words and figures", async (
   const days = [
     { at: "2026-12-21T09:00:00Z", cards: 1 },
     { at: "2026-12-22T09:00:00Z", cards: 3 },
-    { at: "2026-12-23T09:00:00Z", cards: 5 },
+    // Yesterday's word now has its "mot plus précis" card (F-40).
+    { at: "2026-12-23T09:00:00Z", cards: 6 },
   ];
   for (const day of days) {
     await page.clock.setFixedTime(new Date(day.at));
@@ -101,6 +104,7 @@ test("whole review sessions run offline: techniques, words and figures", async (
     "figure-explained",
     "technique-choice",
     "word-explained",
+    "word-precise",
     "word-typed",
   ]);
 

@@ -13,6 +13,7 @@ partOfSpeech: verbe transitif
 definition: "Mener à bien un trajet, un stage ou des démarches."
 register: courant
 theme: verbes précis
+vagueSentence: "Pour valider son diplôme, Lina doit [faire] un stage de six mois."
 nuances:
   - other: faire
     difference: "Faire convient à presque tout ; effectuer désigne l'exécution d'une opération précise."

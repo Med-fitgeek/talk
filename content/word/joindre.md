@@ -13,6 +13,7 @@ partOfSpeech: verbe transitif
 definition: "Ajouter un fichier ou un document à un envoi pour qu'il l'accompagne."
 register: courant
 theme: verbes précis
+vagueSentence: "Pensez à [ajouter] votre CV à votre courriel de candidature."
 nuances:
   - other: mettre
     difference: "Joindre précise qu'on ajoute une pièce à un message, un courrier ou un dossier."

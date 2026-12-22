@@ -13,6 +13,7 @@ partOfSpeech: adjectif
 definition: "Se dit de ce qui est si faible ou si insuffisant qu'il en paraît sans valeur."
 register: courant
 theme: nuances d'intensité
+vagueSentence: "Pour trois mois de travail, on lui offre une somme [très faible], presque une insulte."
 nuances:
   - other: négligeable
     difference: Négligeable est neutre ; dérisoire ajoute un jugement, la chose paraît presque ridicule au regard de ce qu'on attendait.

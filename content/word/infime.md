@@ -13,6 +13,7 @@ partOfSpeech: adjectif
 definition: "Se dit de ce qui est extrêmement petit en quantité ou en importance."
 register: courant
 theme: nuances d'intensité
+vagueSentence: "Les chances que les deux sauvegardes tombent en panne à la même seconde sont [toutes petites]."
 nuances:
   - other: négligeable
     difference: Négligeable dit qu'on peut ne pas en tenir compte ; infime décrit seulement la petitesse, qui peut rester significative.

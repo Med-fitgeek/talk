@@ -13,6 +13,7 @@ partOfSpeech: adjectif
 definition: "Se dit de ce qui est si faible qu'on peut ne pas en tenir compte."
 register: courant
 theme: nuances d'intensité
+vagueSentence: "Le temps passé à tester n'est pas une quantité [sans importance] dans notre planning."
 nuances:
   - other: infime
     difference: Infime insiste sur la petitesse extrême ; négligeable insiste sur le fait qu'on peut l'ignorer sans conséquence.

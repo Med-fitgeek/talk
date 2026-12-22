@@ -51,4 +51,9 @@ export {
   gradeTechniqueChoice,
   techniqueCard,
 } from "./technique-review.ts";
-export { DEFINITION_TO_WORD, WORD_TO_DEFINITION, gradeTypedWord } from "./word-review.ts";
+export {
+  DEFINITION_TO_WORD,
+  PRECISE_WORD,
+  WORD_TO_DEFINITION,
+  gradeTypedWord,
+} from "./word-review.ts";
