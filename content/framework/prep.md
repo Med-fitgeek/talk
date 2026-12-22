@@ -4,7 +4,9 @@ kind: framework
 module: structuration
 level: 1
 version: 1
-status: draft
+status: validated
+validatedBy: user
+validatedAt: 2026-12-23
 order: 1
 sources: [redaction-interne]
 name: PREP
