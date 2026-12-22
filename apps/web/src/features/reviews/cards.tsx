@@ -7,6 +7,7 @@ import {
   type ReviewItem,
   figureCard,
   gradeTechniqueChoice,
+  gradeTypedSteps,
   gradeTypedWord,
   techniqueCard,
 } from "@talk/engine";
@@ -15,6 +16,7 @@ import { type ReactNode, useState } from "react";
 import { messages } from "../../i18n/index.ts";
 
 const t = messages.reviews;
+type Framework = Extract<ReviewItem, { kind: "framework" }>;
 type Technique = Extract<ReviewItem, { kind: "technique" }>;
 type Word = Extract<ReviewItem, { kind: "word" }>;
 type Figure = Extract<ReviewItem, { kind: "figure" }>;
@@ -209,6 +211,60 @@ function TypedWordCard({
   );
 }
 
+/** The steps of a framework, typed in order before they are shown. */
+function TypedStepsCard({ framework, onGrade, onNext }: CardProps & { framework: Framework }) {
+  const [answers, setAnswers] = useState(() => framework.steps.map(() => ""));
+  const [grade, setGrade] = useState<ReviewGrade | null>(null);
+  return (
+    <>
+      <p className="their-line">{t.stepsQuestion(framework.name)}</p>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (grade !== null) return;
+          const result = gradeTypedSteps(framework, answers);
+          setGrade(result);
+          onGrade(result);
+        }}
+      >
+        {answers.map((answer, i) => (
+          <label key={i} className="field">
+            {t.step(i + 1)}
+            <input
+              type="text"
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={answer}
+              readOnly={grade !== null}
+              onChange={(event) => {
+                const { value } = event.target;
+                setAnswers((current) => current.map((a, j) => (j === i ? value : a)));
+              }}
+            />
+          </label>
+        ))}
+        {grade === null && (
+          <div className="actions">
+            <button type="submit" className="button">
+              {t.submit}
+            </button>
+          </div>
+        )}
+      </form>
+      {grade !== null && (
+        <>
+          <p role="status">
+            {grade === "again" ? t.wrongSteps(framework.steps.map((s) => s.label)) : t.right}
+          </p>
+          <Next onNext={onNext} />
+        </>
+      )}
+    </>
+  );
+}
+
 /** A free answer, then the definition, then the learner's own verdict. */
 function SelfRatedCard({
   name,
@@ -299,6 +355,8 @@ export function ReviewCard({
   random: () => number;
 }) {
   switch (item.kind) {
+    case "framework":
+      return <TypedStepsCard {...props} framework={item} />;
     case "technique":
       return (
         <TechniqueChoiceCard

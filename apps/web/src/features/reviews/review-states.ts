@@ -2,6 +2,7 @@ import { type ReviewItem, type ReviewState, TECHNIQUE_CARD_TYPE } from "@talk/en
 import type { CorpusEntry, Profile, ReviewStateData, ReviewStateRecord } from "@talk/shared";
 
 type Technique = Extract<CorpusEntry, { kind: "technique" }>;
+type Framework = Extract<CorpusEntry, { kind: "framework" }>;
 
 /** A stored record as the engine works on it. The FSRS card is kept as the scheduler wrote it. */
 export function toEngineState(record: ReviewStateRecord): ReviewState {
@@ -40,11 +41,21 @@ export function techniqueCatalogue(corpus: readonly CorpusEntry[], level: number
     .sort((a, b) => a.level - b.level || a.order - b.order);
 }
 
+/** Validated frameworks up to the learner's structuration level, by level then order (F-30). */
+export function frameworkCatalogue(corpus: readonly CorpusEntry[], level: number): Framework[] {
+  return corpus
+    .filter(
+      (entry): entry is Framework =>
+        entry.kind === "framework" && entry.status === "validated" && entry.level <= level,
+    )
+    .sort((a, b) => a.level - b.level || a.order - b.order);
+}
+
 type Vocabulary = Extract<ReviewItem, { kind: "word" | "figure" }>;
 
 /**
- * What the reviews draw from: validated techniques, words and figures up to the learner's level in
- * each module. Words and figures go by level, then order when they have one, then id.
+ * What the reviews draw from: validated frameworks, techniques, words and figures up to the
+ * learner's level in each module. Words and figures go by level, then order when they have one, then id.
  */
 export function reviewCatalogue(
   corpus: readonly CorpusEntry[],
@@ -63,7 +74,11 @@ export function reviewCatalogue(
         (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER) ||
         a.id.localeCompare(b.id),
     );
-  return [...techniqueCatalogue(corpus, levels.repartie), ...vocabulary];
+  return [
+    ...frameworkCatalogue(corpus, levels.structuration),
+    ...techniqueCatalogue(corpus, levels.repartie),
+    ...vocabulary,
+  ];
 }
 
 /** F-22: a technique becomes imposable in drills once recognized (ADR 0010). */

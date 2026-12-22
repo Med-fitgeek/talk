@@ -32,6 +32,7 @@ export {
   pickProduction,
   productionRegisters,
 } from "./production.ts";
+export { FRAMEWORK_STEPS, gradeTypedSteps } from "./framework-review.ts";
 export {
   EXAMPLE_TO_FIGURE,
   FIGURE_TO_DEFINITION,

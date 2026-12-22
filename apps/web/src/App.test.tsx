@@ -1,7 +1,9 @@
+import type { CorpusEntry } from "@talk/shared";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { App } from "./App.tsx";
+import { framework } from "./features/catalogue/framework-fixture.ts";
 import { DexieStore, TalkDatabase } from "./storage/dexie-store.ts";
 
 vi.mock("virtual:pwa-register/react", () => ({
@@ -11,6 +13,15 @@ vi.mock("virtual:pwa-register/react", () => ({
     updateServiceWorker: vi.fn(),
   }),
 }));
+
+// The corpus as shipped, without its frameworks: they come first among the new notions once
+// validated, and these tests must not depend on that. A test adds an invented one when it needs it.
+const corpus = vi.hoisted(() => [] as CorpusEntry[]);
+vi.mock("virtual:corpus", async (importOriginal) => {
+  const real = await importOriginal<{ default: CorpusEntry[] }>();
+  corpus.push(...real.default.filter((entry) => entry.kind !== "framework"));
+  return { default: corpus };
+});
 
 test("shows the app name and the offline-ready status", () => {
   render(<App />);
@@ -90,5 +101,30 @@ describe("privacy notice (F-05)", () => {
     ]);
     // The drill is hidden, not gone.
     expect(screen.getByRole("heading", { name: "Drill éclair", hidden: true })).not.toBeVisible();
+  });
+
+  test("a framework is introduced first, and listed with its status (F-30)", async () => {
+    corpus.push(framework);
+    try {
+      const store = new DexieStore(db);
+      await store.updateProfile({ privacyAcknowledgedAt: new Date() });
+      render(<App store={store} />);
+
+      fireEvent.click(await screen.findByRole("button", { name: "Commencer" }));
+      expect(screen.getByText("Nouveau cadre")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Passer à la carte" }));
+      fireEvent.click(screen.getByRole("button", { name: "Valider" }));
+      await waitFor(async () => {
+        expect(await store.listReviewStates()).toHaveLength(1);
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Techniques" }));
+      const frameworks = screen.getByRole("region", { name: "Cadres" });
+      expect(within(frameworks).getByRole("button")).toHaveTextContent(
+        "Trois tempsEn apprentissage",
+      );
+    } finally {
+      corpus.pop();
+    }
   });
 });

@@ -17,6 +17,7 @@ import { ProductionScreen } from "./features/production/ProductionScreen.tsx";
 import { MicTest } from "./features/mic-test/MicTest.tsx";
 import { ReviewsScreen } from "./features/reviews/ReviewsScreen.tsx";
 import {
+  frameworkCatalogue,
   imposableTechniques,
   reviewCatalogue,
   techniqueCatalogue,
@@ -140,6 +141,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
             {view === "techniques" && reviewStates && (
               <TechniquesPage
                 catalogue={techniqueCatalogue(corpus, profile.levels.repartie)}
+                frameworks={frameworkCatalogue(corpus, profile.levels.structuration)}
                 states={reviewStates}
               />
             )}
