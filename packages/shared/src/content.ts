@@ -124,6 +124,7 @@ export const Figure = Base.extend({
   classicExamples: z.array(text).min(2),
   conversationExamples: z.array(text).min(2),
   confusions: z.array(z.strictObject({ with: text, difference: text })).default([]),
+  overlaps: z.array(text).default([]), // ids of figures whose examples would answer to this one too
 });
 
 export type Figure = z.infer<typeof Figure>;

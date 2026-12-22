@@ -20,4 +20,5 @@ conversationExamples:
 confusions:
   - with: "antiphrase"
     difference: "L'antiphrase dit mot pour mot le contraire de la pensée ; l'ironie est une attitude plus large, qui peut passer par une fausse logique ou un sérieux feint."
+overlaps: [figure.antiphrase]
 ---

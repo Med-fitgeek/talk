@@ -235,6 +235,14 @@ describe("rejects", () => {
     ).toEqual(['Unknown source "larousse": add it to content/SOURCES.md']);
   });
 
+  test("a figure overlapping an unknown figure", async () => {
+    const litote = await readFile(join(SPECS_CONTENT, "examples", "figure.litote.md"), "utf8");
+    const files = {
+      "figure/litote.md": litote.replace("\nname:", "\noverlaps: [figure.inconnue]\nname:"),
+    };
+    expect(await errorsOf(files)).toEqual(['overlaps: no figure "figure.inconnue"']);
+  });
+
   test("a scenario pointing to a missing or unvalidated technique", async () => {
     expect(
       await errorsOf({ "scenario/retard.md": scenario("draft", "technique.inconnue") }),

@@ -20,4 +20,5 @@ conversationExamples:
 confusions:
   - with: "métonymie"
     difference: "La synecdoque joue sur le rapport entre la partie et le tout ; la métonymie, au sens strict, sur un autre lien, comme le contenant ou le lieu."
+overlaps: [figure.metonymie]
 ---

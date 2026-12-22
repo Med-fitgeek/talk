@@ -22,4 +22,5 @@ confusions:
     difference: "L'ironie est une façon de se moquer par le décalage ; l'antiphrase en est un procédé précis, où le mot dit l'inverse de ce qu'on pense."
   - with: "litote"
     difference: "L'antiphrase inverse le sens ; la litote l'atténue dans la forme."
+overlaps: [figure.ironie]
 ---

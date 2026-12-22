@@ -143,6 +143,15 @@ function checkLinks(entries: CorpusEntry[], sourceKeys: Set<string>, errors: Cor
     }
   }
   for (const entry of entries) {
+    if (entry.kind !== "figure") continue;
+    for (const id of entry.overlaps) {
+      // A draft target is fine: a card only offers the figures the app embeds.
+      if (byId.get(id)?.kind !== "figure") {
+        errors.push({ file: fileOf(entry), message: `overlaps: no figure "${id}"` });
+      }
+    }
+  }
+  for (const entry of entries) {
     if (entry.kind !== "scenario") continue;
     for (const id of entry.suggestedTechniques) {
       const target = byId.get(id);

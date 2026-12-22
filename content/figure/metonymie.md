@@ -24,4 +24,5 @@ confusions:
     difference: "La synecdoque désigne le tout par une partie ou l'inverse ; la métonymie utilise un autre lien, comme le lieu ou le contenant."
   - with: "métaphore"
     difference: "La métonymie suit un lien réel entre deux choses ; la métaphore suit une ressemblance."
+overlaps: [figure.synecdoque]
 ---
