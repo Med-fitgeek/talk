@@ -208,6 +208,7 @@ function figure(slug: string, name: string): ReviewItem {
     classicExamples: [`Exemple factice de ${name}`, "Autre"],
     conversationExamples: ["Encore", "Toujours"],
     confusions: [],
+    overlaps: [],
     body: "",
   };
 }

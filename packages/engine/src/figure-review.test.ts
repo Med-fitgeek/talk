@@ -6,10 +6,11 @@ import { figureCard } from "./figure-review.ts";
 type Figure = Extract<CorpusEntry, { kind: "figure" }>;
 
 /** Placeholder figures: no figure is validated yet. */
-const figure = (slug: string) =>
+const figure = (slug: string, overlaps: string[] = []) =>
   ({
     id: `figure.${slug}`,
     kind: "figure",
+    overlaps,
     classicExamples: [`${slug} classique 1`, `${slug} classique 2`],
     conversationExamples: [`${slug} conversation 1`, `${slug} conversation 2`],
   }) as Figure;
@@ -41,5 +42,16 @@ describe("figureCard (name the figure of an example)", () => {
       expect(draw(random)).toContain("figure.litote");
     }
     expect([...draw(0)].sort()).not.toEqual([...draw(0.99)].sort());
+  });
+
+  test("never offers an overlapping figure, whichever of the two declares it", () => {
+    const irony = figure("ironie");
+    const antiphrasis = figure("antiphrase", ["figure.ironie"]);
+    const both = [irony, antiphrasis, litote];
+    const choices = (of: Figure) =>
+      [...figureCard({ figure: of, catalogue: both, random: () => 0.3 }).choices].sort();
+    expect(choices(irony)).toEqual(["figure.ironie", "figure.litote"]);
+    expect(choices(antiphrasis)).toEqual(["figure.antiphrase", "figure.litote"]);
+    expect(choices(litote)).toEqual(both.map((f) => f.id).sort());
   });
 });

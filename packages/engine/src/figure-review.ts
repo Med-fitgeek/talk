@@ -32,7 +32,13 @@ export function figureCard({
   const examples = [...figure.classicExamples, ...figure.conversationExamples];
   const example = examples[Math.floor(random() * examples.length)];
   if (!example) throw new Error(`${figure.id} has no example`);
-  const others = catalogue.map((f) => f.id).filter((id) => id !== figure.id);
+  // Never two right answers: an overlap counts whichever of the two figures declares it.
+  const others = catalogue
+    .filter(
+      (f) =>
+        f.id !== figure.id && !figure.overlaps.includes(f.id) && !f.overlaps.includes(figure.id),
+    )
+    .map((f) => f.id);
   const ids = [figure.id, ...shuffle(others, random).slice(0, MAX_CHOICES - 1)];
   return { figureId: figure.id, example, choices: shuffle(ids, random) };
 }
