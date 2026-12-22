@@ -70,7 +70,10 @@ export function ReviewsScreen({
   }
 
   function grade(card: PlannedCard, result: ReviewGrade) {
+    // The card as stored now: a production may have been recorded since the plan was made.
+    const current = states.find((s) => s.itemId === card.itemId && s.cardType === card.cardType);
     const state =
+      current ??
       card.state ??
       reviews.newReviewState({ itemId: card.itemId, cardType: card.cardType, now: now() });
     void onSave(reviews.recordReview(state, result, now()));

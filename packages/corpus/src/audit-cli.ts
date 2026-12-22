@@ -5,7 +5,7 @@ import { access, mkdir, writeFile } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
-import { ANCHORS } from "@talk/prompts";
+import { ANCHORS, PRODUCTION_ANCHORS } from "@talk/prompts";
 
 import { buildAudit } from "./audit.ts";
 import { REVIEWS_DIR } from "./load.ts";
@@ -33,7 +33,10 @@ const audit = await buildAudit({
   contentDir,
   date,
   seed,
-  anchors: ANCHORS.map((a) => ({ ...a, prompt: "repartie-evaluate" })),
+  anchors: [
+    ...ANCHORS.map((a) => ({ ...a, prompt: "repartie-evaluate" })),
+    ...PRODUCTION_ANCHORS.map((a) => ({ ...a, prompt: "production-evaluate" })),
+  ],
 });
 if (audit.sheet === "") {
   console.log(`Nothing validated by agents on ${date}: no audit to do.`);

@@ -104,6 +104,8 @@ export const Word = Base.extend({
   frequency: z.number().nonnegative().optional(), // per million, open lexical database
 });
 
+export type Word = z.infer<typeof Word>;
+
 export const Figure = Base.extend({
   kind: z.literal("figure"),
   name: text,

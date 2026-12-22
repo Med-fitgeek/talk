@@ -1,5 +1,6 @@
 import { type FlashDrillEvaluateRequest, RepartieEvaluation } from "@talk/shared";
 
+import { escapeTags } from "../escape-tags.ts";
 import type { BuiltPrompt } from "../types.ts";
 import { ANCHORS, type Anchor } from "./anchors.ts";
 import { RUBRIC, RUBRIC_VERSION } from "./rubric.ts";
@@ -56,11 +57,6 @@ function anchorsBlock(anchors: Anchor[]): string {
 /** Calibration anchors the user has graded; draft grades never reach the prompt. */
 export function calibrationAnchors(anchors: Anchor[] = ANCHORS): Anchor[] {
   return anchors.filter((anchor) => anchor.use === "calibration" && anchor.gradedBy === "user");
-}
-
-// Learner text and corpus are wrapped in tags they must not be able to close (rule 7).
-function escapeTags(text: string): string {
-  return text.replaceAll("<", "‹").replaceAll(">", "›");
 }
 
 export function buildRepartieEvaluatePrompt(

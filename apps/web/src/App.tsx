@@ -13,6 +13,7 @@ import { useRegisterSW } from "virtual:pwa-register/react";
 import { TechniquesPage } from "./features/catalogue/TechniquesPage.tsx";
 import { DrillScreen } from "./features/flash-drill/DrillScreen.tsx";
 import { PrivacyNotice } from "./features/privacy/PrivacyNotice.tsx";
+import { ProductionScreen } from "./features/production/ProductionScreen.tsx";
 import { MicTest } from "./features/mic-test/MicTest.tsx";
 import { ReviewsScreen } from "./features/reviews/ReviewsScreen.tsx";
 import {
@@ -57,10 +58,15 @@ export function App({ store = defaultStore }: { store?: Store }) {
 
   /** ADR 0010 rule 3: a drill with an imposed technique counts towards acquiring it. */
   function recordTechniqueProduction(techniqueId: string, valid: boolean, at: Date) {
-    const state = reviewStates?.find(
-      (s) => s.itemId === techniqueId && s.cardType === TECHNIQUE_CARD_TYPE,
+    void recordItemProduction(techniqueId, TECHNIQUE_CARD_TYPE, valid, at);
+  }
+
+  /** Reads the card as stored now: it may have been reviewed while the evaluation was running. */
+  async function recordItemProduction(itemId: string, cardType: string, valid: boolean, at: Date) {
+    const record = (await store.listReviewStates()).find(
+      (r) => r.itemId === itemId && r.cardType === cardType,
     );
-    if (state) void saveReviewState(recordProduction(state, { valid, at }));
+    if (record) await saveReviewState(recordProduction(toEngineState(record), { valid, at }));
   }
 
   return (
@@ -102,6 +108,14 @@ export function App({ store = defaultStore }: { store?: Store }) {
                     states={reviewStates}
                     reviews={reviews}
                     onSave={saveReviewState}
+                  />
+                  <ProductionScreen
+                    items={reviewCatalogue(corpus, profile.levels)}
+                    states={reviewStates}
+                    store={store}
+                    onProduction={(itemId, cardType, valid, at) =>
+                      void recordItemProduction(itemId, cardType, valid, at)
+                    }
                   />
                   <DrillScreen
                     corpus={corpus}

@@ -142,7 +142,8 @@ export function createApp(deps: Dependencies) {
     const reservation = await usage.reserveClaudeCall();
     if (!reservation.ok) return refuse(c, reservation);
 
-    const prompt = buildEvaluatePrompt(parsed.data);
+    // Flash drills and productions have different outputs; the stream only needs the shared shape.
+    const prompt = buildEvaluatePrompt(parsed.data) as BuiltPrompt<EvaluateDone["evaluation"]>;
     const llm = deps.llm(c.env);
 
     return streamSSE(c, async (stream) => {

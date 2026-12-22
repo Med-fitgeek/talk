@@ -8,12 +8,14 @@ import type {
 } from "@talk/shared";
 import { useEffect, useRef, useState } from "react";
 
-import { type ApiClient, ApiError } from "../../api/client.ts";
+import type { ApiClient } from "../../api/client.ts";
 import { messages } from "../../i18n/index.ts";
 import { useOnline } from "../../network/useOnline.ts";
 import type { Store } from "../../storage/index.ts";
 import type { DrillAnswer } from "../flash-drill/FlashDrill.tsx";
 import { objective } from "../flash-drill/objective.ts";
+import { CriteriaList, SelfRating } from "./criteria.tsx";
+import { evaluationFailureMessage } from "./failure.ts";
 import { parsePartialJson } from "./partial-json.ts";
 
 const t = messages.feedback;
@@ -24,7 +26,6 @@ const MAX_ANSWER_LENGTH = 2000;
 type CriterionKey = keyof RepartieEvaluation["criteria"];
 /** Criteria the learner rates; "rapidite" is measured, "technique" only exists when imposed. */
 const SELF_CRITERIA = ["pertinence", "ton", "concision", "effet"] as const;
-const SCORES = [0, 1, 2, 3] as const;
 
 type Status =
   | { kind: "evaluating"; preview: string }
@@ -100,12 +101,16 @@ export function Feedback({ drill, answer, client, store, onNext, onEvaluated }: 
       })
       .then(
         ({ evaluation, promptVersion, rubricVersion, model }) => {
+          if (evaluation.rubricVersion !== RUBRIC_VERSION) {
+            setStatus({ kind: "failed", message: t.failed });
+            return;
+          }
           setStatus({ kind: "done", evaluation });
           saveToAttempt({ evaluation, promptVersion, rubricVersion, model });
           onEvaluated?.(evaluation, new Date());
         },
         (error: unknown) => {
-          setStatus({ kind: "failed", message: failureMessage(error) });
+          setStatus({ kind: "failed", message: evaluationFailureMessage(error) });
         },
       );
     // Runs once per mounted answer; the drill screen remounts this component for the next one.
@@ -143,7 +148,6 @@ export function Feedback({ drill, answer, client, store, onNext, onEvaluated }: 
       {selfStep === "rating" ? (
         <SelfRating
           criteria={selfCriteria}
-          imposed={imposed}
           scores={selfScores}
           onChange={(key, score) => {
             setSelfScores((current) => ({ ...current, [key]: score }));
@@ -197,56 +201,6 @@ export function Feedback({ drill, answer, client, store, onNext, onEvaluated }: 
   );
 }
 
-function SelfRating({
-  criteria,
-  imposed,
-  scores,
-  onChange,
-  onSubmit,
-  onSkip,
-}: {
-  criteria: readonly CriterionKey[];
-  imposed: boolean;
-  scores: Partial<Record<CriterionKey, number>>;
-  onChange: (key: CriterionKey, score: number) => void;
-  onSubmit: () => void;
-  onSkip: () => void;
-}) {
-  const complete = completeSelfScores(scores, imposed) !== null;
-  return (
-    <div className="self-rating">
-      <h3>{t.selfTitle}</h3>
-      <p className="hint">{t.selfIntro}</p>
-      {criteria.map((key) => (
-        <fieldset key={key} className="choice">
-          <legend>{t.criteria[key]}</legend>
-          {SCORES.map((score) => (
-            <label key={score}>
-              <input
-                type="radio"
-                name={`self-${key}`}
-                checked={scores[key] === score}
-                onChange={() => {
-                  onChange(key, score);
-                }}
-              />{" "}
-              {t.scoreOption(score)}
-            </label>
-          ))}
-        </fieldset>
-      ))}
-      <div className="actions">
-        <button type="button" className="button" disabled={!complete} onClick={onSubmit}>
-          {t.selfSubmit}
-        </button>
-        <button type="button" className="button button-secondary" onClick={onSkip}>
-          {t.selfSkip}
-        </button>
-      </div>
-    </div>
-  );
-}
-
 function EvaluationView({
   status,
   drill,
@@ -263,29 +217,13 @@ function EvaluationView({
   const evaluation: Partial<RepartieEvaluation> =
     status.kind === "done" ? status.evaluation : preview(status.preview);
   const techniqueName = (id: string) => drill.techniques.find((x) => x.id === id)?.name ?? id;
-  const criteria = Object.entries(evaluation.criteria ?? {}) as [
-    CriterionKey,
-    Partial<RepartieEvaluation["criteria"]["pertinence"]> | undefined,
-  ][];
 
   return (
     <div aria-busy={status.kind === "evaluating"}>
-      <ol className="criteria">
-        {criteria.map(([key, criterion]) =>
-          typeof criterion?.score === "number" ? (
-            <li key={key}>
-              <span className="criterion-name">{t.criteria[key]}</span>
-              <span className="criterion-score">{t.score(criterion.score)}</span>
-              {selfEvaluation?.scores[key] !== undefined && (
-                <span className="criterion-self">{t.yourScore(selfEvaluation.scores[key])}</span>
-              )}
-              {criterion.justification && (
-                <p className="criterion-why">{criterion.justification}</p>
-              )}
-            </li>
-          ) : null,
-        )}
-      </ol>
+      <CriteriaList<CriterionKey>
+        criteria={evaluation.criteria ?? {}}
+        self={selfEvaluation?.scores}
+      />
       {status.kind === "evaluating" && (
         <p role="status" className="status">
           {t.evaluating}
@@ -395,12 +333,4 @@ function evaluateRequest(drill: FlashDrill, answer: DrillAnswer): EvaluateReques
     answer: answer.answerText.slice(0, MAX_ANSWER_LENGTH),
     metrics: answer.metrics,
   };
-}
-
-function failureMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    if (error.code === "daily_quota_exceeded" && error.resetsOn) return t.quota(error.resetsOn);
-    if (error.code === "monthly_budget_exceeded") return t.budget;
-  }
-  return t.failed;
 }

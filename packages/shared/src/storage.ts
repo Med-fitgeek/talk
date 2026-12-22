@@ -7,7 +7,7 @@ import { Transcript } from "./transcription.ts";
 // (ADR 0002). Every record carries id, profileId, createdAt and updatedAt.
 
 /** Exercise formats (specs/CONTEXT.md). The list grows with each format the app ships. */
-export const EXERCISE_TYPES = ["flash-drill"] as const;
+export const EXERCISE_TYPES = ["flash-drill", "production"] as const;
 export const ExerciseType = z.enum(EXERCISE_TYPES);
 export type ExerciseType = z.infer<typeof ExerciseType>;
 
@@ -135,6 +135,8 @@ export const ReviewStateRecord = Record.extend({
   status: ItemStatus,
   firstReviewedAt: z.date().nullable(),
   validProductions: z.array(z.date()),
+  /** Absent from records written before free production (T2.4b). */
+  lastFailedAt: z.date().nullable().default(null),
 });
 export type ReviewStateRecord = z.infer<typeof ReviewStateRecord>;
 

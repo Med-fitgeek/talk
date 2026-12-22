@@ -16,7 +16,7 @@
     "test:watch": "vitest",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm validate:content && pnpm test",
     "validate:content": "node packages/corpus/src/cli.ts",
-    "test:prompts": "RUN_PROMPT_TESTS=1 vitest run apps/api/src/prompt-tests",
+    "test:prompts": "RUN_PROMPT_TESTS=1 vitest run --dir apps/api/src/prompt-tests",
     "review:score": "node packages/corpus/src/review-score-cli.ts",
     "content:audit": "node packages/corpus/src/audit-cli.ts",
     "grading:agreement": "node packages/prompts/src/grading/agreement-cli.ts"

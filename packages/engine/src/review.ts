@@ -17,6 +17,11 @@ export interface ReviewState {
   firstReviewedAt: Date | null;
   /** When valid productions happened; only the days count (Europe/Paris). */
   validProductions: Date[];
+  /**
+   * Last failed review or invalid production of this card, cleared by the next success. Recently
+   * failed items come first in free production.
+   */
+  lastFailedAt: Date | null;
 }
 
 /** How the learner did on a review card (FSRS grades). */
@@ -50,6 +55,7 @@ export async function createReviews(): Promise<Reviews> {
         status: "new",
         firstReviewedAt: null,
         validProductions: [],
+        lastFailedAt: null,
       };
     },
     recordReview(state, grade, now) {
@@ -60,6 +66,7 @@ export async function createReviews(): Promise<Reviews> {
         ...state,
         fsrs: card,
         firstReviewedAt,
+        lastFailedAt: grade === "again" ? now : null,
         status: statusAfterReview(state.status, card.state, laterDay),
       };
     },
@@ -118,16 +125,16 @@ export function parisDayOf(date: Date): string {
   return parisDay.format(date);
 }
 
-/** Applies one production; only a valid one counts towards "acquis". */
+/** Applies one production; only a valid one counts towards "acquis", an invalid one is a failure. */
 export function recordProduction(
   state: ReviewState,
   { valid, at }: { valid: boolean; at: Date },
 ): ReviewState {
-  if (!valid) return state;
+  if (!valid) return { ...state, lastFailedAt: at };
   const validProductions = [...state.validProductions, at];
   const days = new Set(validProductions.map((date) => parisDay.format(date)));
   const status = days.size >= PRODUCTION_DAYS_TO_ACQUIRE ? "acquired" : state.status;
-  return { ...state, validProductions, status };
+  return { ...state, validProductions, status, lastFailedAt: null };
 }
 
 /**

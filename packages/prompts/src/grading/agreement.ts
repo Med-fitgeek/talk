@@ -5,14 +5,18 @@ export const CRITERIA = ["pertinence", "ton", "concision", "effet", "technique"]
 export type Criterion = (typeof CRITERIA)[number];
 export type Grades = Partial<Record<Criterion, number>>;
 
-export type Merge =
-  { kind: "merged"; grades: Grades } | { kind: "escalated"; criteria: Criterion[] };
+export type Merge<Key extends string = Criterion> =
+  { kind: "merged"; grades: Partial<Record<Key, number>> } | { kind: "escalated"; criteria: Key[] };
 
 /** Within 1 point on every criterion: mean rounded down. Otherwise the anchor goes to the user. */
-export function mergeGrades(a: Grades, b: Grades): Merge {
-  const grades: Grades = {};
-  const apart: Criterion[] = [];
-  for (const criterion of CRITERIA) {
+export function mergeGrades<Key extends string = Criterion>(
+  a: Partial<Record<Key, number>>,
+  b: Partial<Record<Key, number>>,
+  criteria: readonly Key[] = CRITERIA as readonly string[] as readonly Key[],
+): Merge<Key> {
+  const grades: Partial<Record<Key, number>> = {};
+  const apart: Key[] = [];
+  for (const criterion of criteria) {
     const x = a[criterion];
     const y = b[criterion];
     if (x === undefined && y === undefined) continue;

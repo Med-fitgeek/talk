@@ -26,6 +26,13 @@ export {
   recordProduction,
 } from "./review.ts";
 export {
+  type ProductionItem,
+  type ProductionPick,
+  nameCardType,
+  pickProduction,
+  productionRegisters,
+} from "./production.ts";
+export {
   EXAMPLE_TO_FIGURE,
   FIGURE_TO_DEFINITION,
   type FigureCard,

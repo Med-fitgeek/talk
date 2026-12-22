@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { Register, Scenario, Technique } from "./content.ts";
+import { Figure, Register, Scenario, Technique, Word } from "./content.ts";
 
 // Evaluator outputs (specs/content/schemas.md, "Sorties des évaluateurs").
 
@@ -77,3 +77,64 @@ export const FlashDrillEvaluateRequest = z.object({
   }),
 });
 export type FlashDrillEvaluateRequest = z.infer<typeof FlashDrillEvaluateRequest>;
+
+// Free production of a word or a figure (T2.4b, F-41; rubric production-v1).
+
+export const ProductionEvaluation = z.object({
+  rubricVersion: z.literal("production-v1"),
+  criteria: z.object({ exactitude: Criterion, naturel: Criterion, registre: Criterion }),
+  /** Proposed when Exactitude is under 2. */
+  correction: z.string().nullable(),
+  /** A more natural use of the word or figure. */
+  betterExample: z.string().min(1),
+  privacyFlag: z.boolean(),
+});
+export type ProductionEvaluation = z.infer<typeof ProductionEvaluation>;
+
+/** F-61: the learner's own scores on the same rubric, before seeing the evaluation. */
+export const ProductionSelfEvaluation = z.object({
+  rubricVersion: z.literal("production-v1"),
+  scores: z.object({ exactitude: Score, naturel: Score, registre: Score }),
+});
+export type ProductionSelfEvaluation = z.infer<typeof ProductionSelfEvaluation>;
+
+/** The register a production is asked in (specs/docs/modules/03-vocabulaire.md). */
+export const ProductionRegister = z.enum(["courant", "soutenu", "professionnel"]);
+export type ProductionRegister = z.infer<typeof ProductionRegister>;
+
+/** The parts of the item the evaluator needs (prompts.md rule 4: corpus injected). */
+export const ProductionItemCard = z.discriminatedUnion("kind", [
+  Word.pick({
+    kind: true,
+    id: true,
+    form: true,
+    partOfSpeech: true,
+    definition: true,
+    register: true,
+    nuances: true,
+    examples: true,
+    commonMistakes: true,
+  }),
+  Figure.pick({
+    kind: true,
+    id: true,
+    name: true,
+    definition: true,
+    effect: true,
+    conversationExamples: true,
+    confusions: true,
+  }),
+]);
+export type ProductionItemCard = z.infer<typeof ProductionItemCard>;
+
+export const MAX_PRODUCTION_LENGTH = 1000;
+
+/** POST /evaluate for a free production. */
+export const ProductionEvaluateRequest = z.object({
+  exerciseType: z.literal("production"),
+  rubricVersion: z.literal("production-v1"),
+  item: ProductionItemCard,
+  register: ProductionRegister,
+  answer: z.string().min(1).max(MAX_PRODUCTION_LENGTH),
+});
+export type ProductionEvaluateRequest = z.infer<typeof ProductionEvaluateRequest>;

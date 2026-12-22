@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-import { FlashDrillEvaluateRequest, RepartieEvaluation } from "./evaluation.ts";
+import {
+  FlashDrillEvaluateRequest,
+  ProductionEvaluateRequest,
+  ProductionEvaluation,
+  RepartieEvaluation,
+} from "./evaluation.ts";
 
 // Error codes the API returns in `{ error: code }` bodies. The web app maps them to French messages.
 export const API_ERROR_CODES = [
@@ -27,11 +32,14 @@ export const QuotaRefusal = z.object({
 });
 export type QuotaRefusal = z.infer<typeof QuotaRefusal>;
 
-// POST /evaluate. One request shape per exercise type; flash drills are the first.
-export const EvaluateRequest = FlashDrillEvaluateRequest.refine(
-  (r) => r.imposedTechniqueId === null || r.techniques.some((t) => t.id === r.imposedTechniqueId),
-  { path: ["imposedTechniqueId"], error: "The imposed technique must be in techniques" },
-);
+// POST /evaluate. One request shape per exercise type.
+export const EvaluateRequest = z.discriminatedUnion("exerciseType", [
+  FlashDrillEvaluateRequest.refine(
+    (r) => r.imposedTechniqueId === null || r.techniques.some((t) => t.id === r.imposedTechniqueId),
+    { path: ["imposedTechniqueId"], error: "The imposed technique must be in techniques" },
+  ),
+  ProductionEvaluateRequest,
+]);
 export type EvaluateRequest = z.infer<typeof EvaluateRequest>;
 
 // Server-sent events of POST /evaluate.
@@ -40,7 +48,7 @@ export const EvaluateDelta = z.object({ text: z.string() });
 export const EvaluateRetry = z.object({ reason: z.literal("invalid_output") });
 export const EvaluateDone = z.object({
   /** The validated evaluation; the deltas before it are only a preview. */
-  evaluation: RepartieEvaluation,
+  evaluation: z.discriminatedUnion("rubricVersion", [RepartieEvaluation, ProductionEvaluation]),
   promptVersion: z.string(),
   rubricVersion: z.string(),
   model: z.string(),
