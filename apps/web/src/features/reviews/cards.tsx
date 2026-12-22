@@ -1,0 +1,338 @@
+// The review cards, all graded on the device. Each answers before it is corrected (pedagogy.md).
+import {
+  DEFINITION_TO_WORD,
+  EXAMPLE_TO_FIGURE,
+  type ReviewGrade,
+  type ReviewItem,
+  figureCard,
+  gradeTechniqueChoice,
+  gradeTypedWord,
+  techniqueCard,
+} from "@talk/engine";
+import { type ReactNode, useState } from "react";
+
+import { messages } from "../../i18n/index.ts";
+
+const t = messages.reviews;
+type Technique = Extract<ReviewItem, { kind: "technique" }>;
+type Word = Extract<ReviewItem, { kind: "word" }>;
+type Figure = Extract<ReviewItem, { kind: "figure" }>;
+
+interface CardProps {
+  /** Records the review; called once per card. */
+  onGrade: (grade: ReviewGrade) => void;
+  onNext: () => void;
+}
+
+function Next({ onNext }: { onNext: () => void }) {
+  return (
+    <button type="button" className="button" onClick={onNext}>
+      {t.next}
+    </button>
+  );
+}
+
+function ChoiceCard({
+  question,
+  choices,
+  rightId,
+  nameOf,
+  explanation,
+  onChoose,
+  onNext,
+}: {
+  question: string;
+  choices: readonly string[];
+  rightId: string;
+  nameOf: (id: string) => string;
+  explanation: string;
+  onChoose: (id: string) => void;
+  onNext: () => void;
+}) {
+  const [chosen, setChosen] = useState<string | null>(null);
+  return (
+    <>
+      <fieldset className="review-choices">
+        <legend>{question}</legend>
+        {choices.map((id) => (
+          <button
+            key={id}
+            type="button"
+            className={
+              chosen !== null && id === rightId
+                ? "button button-right"
+                : id === chosen
+                  ? "button button-wrong"
+                  : "button button-secondary"
+            }
+            aria-pressed={chosen === id}
+            disabled={chosen !== null}
+            onClick={() => {
+              setChosen(id);
+              onChoose(id);
+            }}
+          >
+            {nameOf(id)}
+          </button>
+        ))}
+      </fieldset>
+      {chosen !== null && (
+        <>
+          <p role="status">
+            {chosen === rightId ? t.right : t.wrong(nameOf(rightId))} {explanation}
+          </p>
+          <Next onNext={onNext} />
+        </>
+      )}
+    </>
+  );
+}
+
+function TechniqueChoiceCard({
+  technique,
+  catalogue,
+  random,
+  onGrade,
+  onNext,
+}: CardProps & {
+  technique: Technique;
+  catalogue: readonly Technique[];
+  random: () => number;
+}) {
+  const [card] = useState(() => techniqueCard({ technique, catalogue, random }));
+  return (
+    <>
+      <p>
+        <span className="label">{t.theySay} : </span>
+      </p>
+      <blockquote className="their-line">{card.example.theirLine}</blockquote>
+      <p>
+        <span className="label">{t.answered} : </span>
+        {card.example.answer}
+      </p>
+      <ChoiceCard
+        question={t.question}
+        choices={card.choices}
+        rightId={card.techniqueId}
+        nameOf={(id) => catalogue.find((c) => c.id === id)?.name ?? id}
+        explanation={technique.principle}
+        onChoose={(id) => {
+          onGrade(gradeTechniqueChoice(card, id));
+        }}
+        onNext={onNext}
+      />
+    </>
+  );
+}
+
+function FigureChoiceCard({
+  figure,
+  catalogue,
+  random,
+  onGrade,
+  onNext,
+}: CardProps & { figure: Figure; catalogue: readonly Figure[]; random: () => number }) {
+  const [card] = useState(() => figureCard({ figure, catalogue, random }));
+  return (
+    <>
+      <blockquote className="their-line">{card.example}</blockquote>
+      <ChoiceCard
+        question={t.figureQuestion}
+        choices={card.choices}
+        rightId={card.figureId}
+        nameOf={(id) => catalogue.find((c) => c.id === id)?.name ?? id}
+        explanation={figure.definition}
+        onChoose={(id) => {
+          onGrade(id === card.figureId ? "good" : "again");
+        }}
+        onNext={onNext}
+      />
+    </>
+  );
+}
+
+function TypedWordCard({ word, onGrade, onNext }: CardProps & { word: Word }) {
+  const [answer, setAnswer] = useState("");
+  const [grade, setGrade] = useState<ReviewGrade | null>(null);
+  return (
+    <>
+      <p className="their-line">{word.definition}</p>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (grade !== null) return;
+          const result = gradeTypedWord(word.form, answer);
+          setGrade(result);
+          onGrade(result);
+        }}
+      >
+        <label className="field">
+          {t.yourWord}
+          {/* No help from the phone keyboard: the word is what is being recalled. */}
+          <input
+            type="text"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={answer}
+            readOnly={grade !== null}
+            onChange={(event) => {
+              setAnswer(event.target.value);
+            }}
+          />
+        </label>
+        {grade === null && (
+          <div className="actions">
+            <button type="submit" className="button">
+              {t.submit}
+            </button>
+          </div>
+        )}
+      </form>
+      {grade !== null && (
+        <>
+          <p role="status">{grade === "again" ? t.wrong(word.form) : t.right}</p>
+          <Next onNext={onNext} />
+        </>
+      )}
+    </>
+  );
+}
+
+/** A free answer, then the definition, then the learner's own verdict. */
+function SelfRatedCard({
+  name,
+  instruction,
+  correction,
+  onGrade,
+  onNext,
+}: CardProps & { name: string; instruction: string; correction: ReactNode }) {
+  const [answer, setAnswer] = useState("");
+  const [shown, setShown] = useState(false);
+  function rate(grade: ReviewGrade) {
+    onGrade(grade);
+    onNext();
+  }
+  return (
+    <>
+      <h3>{name}</h3>
+      <p>{instruction}</p>
+      <label className="field">
+        {t.yourExplanation}
+        <textarea
+          rows={3}
+          aria-describedby="answer-hint"
+          value={answer}
+          readOnly={shown}
+          onChange={(event) => {
+            setAnswer(event.target.value);
+          }}
+        />
+      </label>
+      <p id="answer-hint" className="field-hint">
+        {t.staysHere}
+      </p>
+      {shown ? (
+        <>
+          {correction}
+          <p>{t.selfQuestion}</p>
+          <div className="actions">
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                rate("good");
+              }}
+            >
+              {t.succeeded}
+            </button>
+            <button
+              type="button"
+              className="button button-secondary"
+              onClick={() => {
+                rate("again");
+              }}
+            >
+              {t.failedCard}
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className="actions">
+          <button
+            type="button"
+            className="button"
+            disabled={answer.trim() === ""}
+            onClick={() => {
+              setShown(true);
+            }}
+          >
+            {t.reveal}
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function ReviewCard({
+  item,
+  cardType,
+  items,
+  random,
+  ...props
+}: CardProps & {
+  item: ReviewItem;
+  cardType: string;
+  /** Everything unlocked, where the choices of a card come from. */
+  items: readonly ReviewItem[];
+  random: () => number;
+}) {
+  switch (item.kind) {
+    case "technique":
+      return (
+        <TechniqueChoiceCard
+          {...props}
+          technique={item}
+          catalogue={items.filter((i): i is Technique => i.kind === "technique")}
+          random={random}
+        />
+      );
+    case "word":
+      return cardType === DEFINITION_TO_WORD ? (
+        <TypedWordCard {...props} word={item} />
+      ) : (
+        <SelfRatedCard
+          {...props}
+          name={item.form}
+          instruction={t.explainWord}
+          correction={<p className="notice">{item.definition}</p>}
+        />
+      );
+    case "figure":
+      return cardType === EXAMPLE_TO_FIGURE ? (
+        <FigureChoiceCard
+          {...props}
+          figure={item}
+          catalogue={items.filter((i): i is Figure => i.kind === "figure")}
+          random={random}
+        />
+      ) : (
+        <SelfRatedCard
+          {...props}
+          name={item.name}
+          instruction={t.explainFigure}
+          correction={
+            <div className="notice">
+              <p>{item.definition}</p>
+              <p>
+                <span className="label">{t.effect} : </span>
+                {item.effect}
+              </p>
+            </div>
+          }
+        />
+      );
+  }
+}

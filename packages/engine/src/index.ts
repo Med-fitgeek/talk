@@ -26,10 +26,22 @@ export {
   recordProduction,
 } from "./review.ts";
 export {
+  EXAMPLE_TO_FIGURE,
+  FIGURE_TO_DEFINITION,
+  type FigureCard,
+  figureCard,
+} from "./figure-review.ts";
+export {
+  type PlannedCard,
+  REVIEW_CARD_TYPES,
+  type ReviewItem,
+  type ReviewPlan,
+  planReviews,
+} from "./review-session.ts";
+export {
   TECHNIQUE_CARD_TYPE,
   type TechniqueCard,
-  type TechniqueReviewPlan,
   gradeTechniqueChoice,
-  planTechniqueReviews,
   techniqueCard,
 } from "./technique-review.ts";
+export { DEFINITION_TO_WORD, WORD_TO_DEFINITION, gradeTypedWord } from "./word-review.ts";

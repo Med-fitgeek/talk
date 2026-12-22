@@ -133,7 +133,8 @@ textarea {
   color: var(--color-accent);
 }
 
-input[type="time"] {
+input[type="time"],
+input[type="text"] {
   min-height: 3rem;
   padding: 0.5rem;
   border: 1px solid #8a8a8a;
@@ -141,7 +142,8 @@ input[type="time"] {
   font: inherit;
 }
 
-input[type="time"]:focus-visible {
+input[type="time"]:focus-visible,
+input[type="text"]:focus-visible {
   outline: 3px solid #f0b429;
   outline-offset: 2px;
 }
@@ -278,7 +280,7 @@ input[type="time"]:focus-visible {
   font-size: 0.875rem;
 }
 
-.technique-choices {
+.review-choices {
   display: grid;
   gap: 0.5rem;
   margin: 1rem 0;
@@ -286,7 +288,7 @@ input[type="time"]:focus-visible {
   border: 0;
 }
 
-.technique-choices legend {
+.review-choices legend {
   margin-bottom: 0.5rem;
   font-weight: 600;
 }

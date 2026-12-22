@@ -1,0 +1,17 @@
+import { describe, expect, test } from "vitest";
+
+import { gradeTypedWord } from "./word-review.ts";
+
+describe("gradeTypedWord (definition to word)", () => {
+  test("ignores case, accents and surrounding spaces", () => {
+    for (const answer of ["élaborer", "  Elaborer ", "ÉLABORER", "e\u0301laborer"]) {
+      expect(gradeTypedWord("élaborer", answer)).toBe("good");
+    }
+  });
+
+  test("anything else is a failed review", () => {
+    for (const answer of ["élabore", "concevoir", "", "é laborer"]) {
+      expect(gradeTypedWord("élaborer", answer)).toBe("again");
+    }
+  });
+});

@@ -1,4 +1,4 @@
-import { type ReviewState, type Reviews, createReviews } from "@talk/engine";
+import { type ReviewItem, type ReviewState, type Reviews, createReviews } from "@talk/engine";
 import type { CorpusEntry } from "@talk/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeAll, describe, expect, test, vi } from "vitest";
@@ -52,11 +52,11 @@ beforeAll(async () => {
   reviews = await createReviews();
 });
 
-function renderReviews(states: ReviewState[], now: Date) {
+function renderReviews(states: ReviewState[], now: Date, items: ReviewItem[] = catalogue) {
   const onSave = vi.fn((_state: ReviewState) => Promise.resolve());
   render(
     <ReviewsScreen
-      catalogue={catalogue}
+      items={items}
       states={states}
       reviews={reviews}
       onSave={onSave}
@@ -158,5 +158,143 @@ describe("a later day", () => {
     );
     renderReviews(shown, tuesday);
     expect(screen.getByText("Rien à réviser aujourd'hui. Reviens demain.")).toBeInTheDocument();
+  });
+});
+
+/** Placeholder items: no figure is validated yet. */
+const elaborer: ReviewItem = {
+  id: "word.elaborer",
+  kind: "word",
+  module: "vocabulaire",
+  level: 1,
+  version: 1,
+  status: "validated",
+  validatedBy: "agent",
+  validatedAt: "2026-12-21",
+  sources: [],
+  form: "élaborer",
+  partOfSpeech: "verbe transitif",
+  definition: "Construire avec soin un plan.",
+  register: "courant",
+  theme: "verbes précis",
+  nuances: [{ other: "faire", difference: "Faire ne dit rien de la méthode." }],
+  examples: ["On élabore le plan.", "Il élabore une offre."],
+  commonMistakes: [],
+  body: "",
+};
+
+function figure(slug: string, name: string): ReviewItem {
+  return {
+    id: `figure.${slug}`,
+    kind: "figure",
+    module: "figures",
+    level: 1,
+    version: 1,
+    status: "validated",
+    validatedBy: "agent",
+    validatedAt: "2026-12-21",
+    sources: [],
+    name,
+    family: "insistance",
+    definition: `Définition de ${name}.`,
+    effect: `Effet de ${name}.`,
+    oralUse: `Usage de ${name}.`,
+    classicExamples: [`Exemple factice de ${name}`, "Autre"],
+    conversationExamples: ["Encore", "Toujours"],
+    confusions: [],
+    body: "",
+  };
+}
+
+const startedOn = (itemId: string, cardType: string) =>
+  reviews.recordReview(reviews.newReviewState({ itemId, cardType, now: monday }), "again", monday);
+
+const click = (name: string) => {
+  fireEvent.click(screen.getByRole("button", { name }));
+};
+
+function typeAnswer(label: string, value: string) {
+  fireEvent.change(screen.getByRole("textbox", { name: label }), { target: { value } });
+}
+
+describe("word cards (T2.4a, F-40)", () => {
+  test("a new word is shown, then asked both ways", () => {
+    const { onSave } = renderReviews([], monday, [elaborer]);
+    click("Commencer");
+    expect(screen.getByText("Nouveau mot")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "élaborer" })).toBeInTheDocument();
+    click("Passer aux cartes");
+
+    expect(screen.getByText("Construire avec soin un plan.")).toBeInTheDocument();
+    expect(screen.queryByText("élaborer")).not.toBeInTheDocument();
+    typeAnswer("Ton mot", " Elaborer ");
+    click("Valider");
+    expect(screen.getByRole("status")).toHaveTextContent("Juste.");
+    click("Suivant");
+
+    expect(screen.getByRole("heading", { name: "élaborer" })).toBeInTheDocument();
+    expect(screen.queryByText("Construire avec soin un plan.")).not.toBeInTheDocument();
+    // Production before correction: nothing to reveal without an answer.
+    expect(screen.getByRole("button", { name: "Voir la définition" })).toBeDisabled();
+    typeAnswer("Ton explication", "Préparer en détail");
+    click("Voir la définition");
+    expect(screen.getByText("Construire avec soin un plan.")).toBeInTheDocument();
+    click("Réussi");
+
+    expect(screen.getByText("Révisions terminées pour aujourd'hui.")).toBeInTheDocument();
+    expect(onSave.mock.calls.map(([s]) => [s.cardType, s.status, s.fsrs.reps])).toEqual([
+      ["definition-to-word", "learning", 1],
+      ["word-to-definition", "learning", 1],
+    ]);
+  });
+
+  test("a wrong word shows the expected form; a self-rated failure is recorded", () => {
+    const { onSave } = renderReviews(
+      [startedOn(elaborer.id, "definition-to-word"), startedOn(elaborer.id, "word-to-definition")],
+      tuesday,
+      [elaborer],
+    );
+    expect(screen.getByText("2 révisions dues.")).toBeInTheDocument();
+    click("Commencer");
+    typeAnswer("Ton mot", "concevoir");
+    click("Valider");
+    expect(screen.getByRole("status")).toHaveTextContent("Non : c'était « élaborer ».");
+    click("Suivant");
+    typeAnswer("Ton explication", "?");
+    click("Voir la définition");
+    click("Raté");
+    expect(onSave.mock.calls.map(([s]) => s.status)).toEqual(["learning", "learning"]);
+    expect(onSave.mock.calls[1]?.[0].fsrs.reps).toBe(2);
+  });
+});
+
+describe("figure cards (T2.4a, F-40)", () => {
+  const litote = figure("litote", "Litote");
+  const hyperbole = figure("hyperbole", "Hyperbole");
+
+  test("names the figure of an example, then explains a figure", () => {
+    const { onSave } = renderReviews(
+      [startedOn(litote.id, "example-to-figure"), startedOn(litote.id, "figure-to-definition")],
+      tuesday,
+      [litote, hyperbole],
+    );
+    click("Commencer");
+    expect(screen.getByText("Exemple factice de Litote")).toBeInTheDocument();
+    const group = screen.getByRole("group", { name: /Quelle figure/ });
+    fireEvent.click(within(group).getByRole("button", { name: "Hyperbole" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Non : c'était « Litote ».");
+    click("Suivant");
+
+    expect(screen.getByRole("heading", { name: "Litote" })).toBeInTheDocument();
+    typeAnswer("Ton explication", "Dire moins pour suggérer plus");
+    click("Voir la définition");
+    expect(screen.getByText("Définition de Litote.")).toBeInTheDocument();
+    expect(screen.getByText(/Effet de Litote/)).toBeInTheDocument();
+    click("Réussi");
+
+    // The next new figure follows the due cards.
+    expect(screen.getByText("Nouvelle figure")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Hyperbole" })).toBeInTheDocument();
+    expect(onSave).toHaveBeenCalledTimes(2);
   });
 });
