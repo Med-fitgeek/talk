@@ -4,7 +4,9 @@ kind: word
 module: vocabulaire
 level: 1
 version: 1
-status: draft
+status: validated
+validatedBy: user
+validatedAt: 2026-12-22
 sources: [redaction-interne]
 form: infime
 partOfSpeech: adjectif
@@ -20,5 +22,5 @@ examples:
   - "Le risque de collision est infime, mais on ajoute quand même un contrôle."
   - "Il reste une chance infime qu'il arrive à l'heure."
 commonMistakes:
-  - "Dire « très infime » : le mot exprime déjà le dernier degré de petitesse."
+  - "Dire « très infime » : emploi critiqué, le mot exprimant déjà en principe le dernier degré de petitesse."
 ---
