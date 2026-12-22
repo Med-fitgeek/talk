@@ -24,12 +24,21 @@ describe("anchors of production-evaluate", () => {
     }
   });
 
-  test("point to corpus words, with their form and definition as written", async () => {
+  test("cover figures: at least 8, every level, both uses (T2.4b)", () => {
+    const figures = PRODUCTION_ANCHORS.filter((a) => a.item.kind === "figure");
+    expect(figures.length).toBeGreaterThanOrEqual(8);
+    expect(new Set(figures.map((a) => a.use))).toEqual(new Set(["calibration", "test"]));
+    expect(new Set(figures.map((a) => a.grades.exactitude))).toEqual(new Set([0, 1, 2, 3]));
+  });
+
+  test("point to validated corpus items, with their name and definition and definition as written", async () => {
     for (const anchor of PRODUCTION_ANCHORS) {
       const [kind = "", slug = ""] = anchor.item.id.split(".");
       const file = await readFile(resolve(CONTENT, kind, `${slug}.md`), "utf8");
       expect(file, anchor.id).toContain("status: validated");
       expect(file, anchor.id).toContain(anchor.item.definition);
+      const name = anchor.item.kind === "word" ? anchor.item.form : anchor.item.name;
+      expect(file, anchor.id).toContain(name);
     }
   });
 });

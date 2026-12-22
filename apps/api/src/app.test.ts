@@ -559,11 +559,11 @@ describe("POST /evaluate for a free production (T2.4b)", () => {
     });
     const body = await (await post(app, request)).text();
     expect(body).toContain("event: done");
-    expect(body).toContain('"promptVersion":"production-evaluate@1"');
+    expect(body).toContain('"promptVersion":"production-evaluate@2"');
     expect(body).toContain('"rubricVersion":"production-v1"');
     // The superfluous correction is dropped.
     expect(body.slice(body.indexOf("event: done"))).toContain('"correction":null');
-    expect(stream.mock.calls[0]?.[0].id).toBe("production-evaluate@1");
+    expect(stream.mock.calls[0]?.[0].id).toBe("production-evaluate@2");
   });
 
   test("refuses a request without an item, before any call", async () => {

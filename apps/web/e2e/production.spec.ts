@@ -19,7 +19,7 @@ const evaluation = {
 async function stubEvaluate(page: Page) {
   const done = {
     evaluation,
-    promptVersion: "production-evaluate@1",
+    promptVersion: "production-evaluate@2",
     rubricVersion: "production-v1",
     model: "claude-sonnet-5-5",
   };

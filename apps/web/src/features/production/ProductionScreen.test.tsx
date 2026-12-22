@@ -43,7 +43,7 @@ const done = (naturel: number): EvaluateDone => ({
     betterExample: "Un détail capital manque.",
     privacyFlag: false,
   },
-  promptVersion: "production-evaluate@1",
+  promptVersion: "production-evaluate@2",
   rubricVersion: "production-v1",
   model: "claude-sonnet-5-5",
 });

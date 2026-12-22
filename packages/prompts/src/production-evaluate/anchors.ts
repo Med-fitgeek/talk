@@ -1,7 +1,6 @@
 import type { ProductionRegister } from "@talk/shared";
 
-// Graded reference answers for production-evaluate (prompts.md, "Tests"), words only until the
-// first figures are validated.
+// Graded reference answers for production-evaluate (prompts.md, "Tests"), on words and figures.
 // - calibration: shown in the prompt as examples.
 // - test: kept out of the prompt; the anchor test grades them and compares with these scores.
 // gradedBy (specs/docs/content-validation.md, section 4): "agent-consensus" is blind double grading
@@ -346,5 +345,232 @@ export const PRODUCTION_ANCHORS: ProductionAnchor[] = [
     register: "courant",
     answer: "J'ai recensé mon repas de midi, c'était des pâtes.",
     grades: { exactitude: 0, naturel: 0, registre: 2 },
+  },
+  {
+    id: "prod-cal-11",
+    use: "calibration",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-23",
+    item: {
+      kind: "figure",
+      id: "figure.comparaison",
+      name: "Comparaison",
+      definition:
+        "Rapprocher deux réalités pour souligner ce qu'elles ont en commun, à l'aide d'un mot de liaison comme « comme », « tel » ou « semblable à ».",
+    },
+    register: "courant",
+    answer:
+      "Chercher un fichier dans notre partage, c'est comme chercher une chaussette dans le tambour : on sait qu'elle y est, mais où ?",
+    grades: { exactitude: 3, naturel: 3, registre: 3 },
+  },
+  {
+    id: "prod-cal-12",
+    use: "calibration",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-23",
+    item: {
+      kind: "figure",
+      id: "figure.metaphore",
+      name: "Métaphore",
+      definition:
+        "Désigner une chose par le nom ou les traits d'une autre qui lui ressemble, sans aucun mot de comparaison.",
+    },
+    register: "courant",
+    answer: "Ce planning, il est comme un château de cartes : un seul retard et tout tombe.",
+    grades: { exactitude: 1, naturel: 3, registre: 3 },
+  },
+  {
+    id: "prod-cal-13",
+    use: "calibration",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-23",
+    item: {
+      kind: "figure",
+      id: "figure.hyperbole",
+      name: "Hyperbole",
+      definition: "Exagérer nettement une réalité, en plus ou en moins, pour la mettre en relief.",
+    },
+    register: "courant",
+    answer: "La réunion a duré une heure et quart, un peu plus que prévu.",
+    grades: { exactitude: 0, naturel: 3, registre: 3 },
+  },
+  {
+    id: "prod-cal-14",
+    use: "calibration",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-23",
+    item: {
+      kind: "figure",
+      id: "figure.litote",
+      name: "Litote",
+      definition:
+        "Dire moins pour faire entendre davantage, souvent en niant le contraire de ce qu'on pense.",
+    },
+    register: "professionnel",
+    answer:
+      "Votre proposition n'est pas sans intérêt, nous aimerions en reparler la semaine prochaine.",
+    grades: { exactitude: 3, naturel: 3, registre: 3 },
+  },
+  {
+    id: "prod-cal-15",
+    use: "calibration",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-23",
+    item: {
+      kind: "figure",
+      id: "figure.anaphore",
+      name: "Anaphore",
+      definition:
+        "Reprendre le même mot ou le même groupe de mots au début de plusieurs phrases, vers ou membres de phrase successifs.",
+    },
+    register: "soutenu",
+    answer:
+      "Trop la flemme de la réunion, trop la flemme du compte rendu, trop la flemme de tout, quoi.",
+    grades: { exactitude: 3, naturel: 3, registre: 0 },
+  },
+  {
+    id: "prod-cal-16",
+    use: "calibration",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-23",
+    item: {
+      kind: "figure",
+      id: "figure.antithese",
+      name: "Antithèse",
+      definition:
+        "Mettre face à face, dans un même énoncé, deux idées contraires pour faire ressortir leur opposition.",
+    },
+    register: "courant",
+    answer: "Une antithèse, ça oppose le jour et la nuit, le chaud et le froid, voilà.",
+    grades: { exactitude: 1, naturel: 0, registre: 2 },
+  },
+  {
+    id: "prod-test-13",
+    use: "test",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-23",
+    item: {
+      kind: "figure",
+      id: "figure.periphrase",
+      name: "Périphrase",
+      definition: "Remplacer un mot par une expression de plusieurs mots qui le décrit.",
+    },
+    register: "professionnel",
+    answer:
+      "La personne qui tient les cordons de la bourse veut voir un chiffrage avant de signer.",
+    grades: { exactitude: 3, naturel: 3, registre: 2 },
+  },
+  {
+    id: "prod-test-14",
+    use: "test",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-23",
+    item: {
+      kind: "figure",
+      id: "figure.personnification",
+      name: "Personnification",
+      definition:
+        "Prêter à une chose, à un animal ou à une idée des comportements, des sentiments ou la parole d'un être humain.",
+    },
+    register: "courant",
+    answer: "Mon imprimante a décidé de faire grève juste au moment où je devais partir.",
+    grades: { exactitude: 3, naturel: 3, registre: 3 },
+  },
+  {
+    id: "prod-test-15",
+    use: "test",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-23",
+    item: {
+      kind: "figure",
+      id: "figure.oxymore",
+      name: "Oxymore",
+      definition:
+        "Accoler deux mots de sens contraire dans un même groupe, le plus souvent un nom et son adjectif.",
+    },
+    register: "courant",
+    answer: "Le matin l'open space est très calme, et l'après-midi c'est un vacarme complet.",
+    grades: { exactitude: 1, naturel: 3, registre: 3 },
+  },
+  {
+    id: "prod-test-16",
+    use: "test",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-23",
+    item: {
+      kind: "figure",
+      id: "figure.gradation",
+      name: "Gradation",
+      definition: "Enchaîner des termes dans un ordre d'intensité croissante ou décroissante.",
+    },
+    register: "professionnel",
+    answer:
+      "Cette semaine nous avons eu des tickets, un appel client, une démonstration et un déjeuner d'équipe.",
+    grades: { exactitude: 1, naturel: 3, registre: 3 },
+  },
+  {
+    id: "prod-test-17",
+    use: "test",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-23",
+    item: {
+      kind: "figure",
+      id: "figure.chiasme",
+      name: "Chiasme",
+      definition:
+        "Disposer deux groupes d'éléments en ordre inversé, selon le schéma A B puis B A.",
+    },
+    register: "professionnel",
+    answer: "Notre équipe doit faire des efforts sur la communication avec les clients.",
+    grades: { exactitude: 0, naturel: 3, registre: 3 },
+  },
+  {
+    id: "prod-test-18",
+    use: "test",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-23",
+    item: {
+      kind: "figure",
+      id: "figure.question-rhetorique",
+      name: "Question rhétorique",
+      definition:
+        "Poser une question qui n'attend pas de réponse, parce que celle-ci est évidente ou contenue dans la formulation.",
+    },
+    register: "soutenu",
+    answer: "Sérieux, tu crois que ce truc va se déployer tout seul ?",
+    grades: { exactitude: 3, naturel: 3, registre: 0 },
+  },
+  {
+    id: "prod-test-19",
+    use: "test",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-23",
+    item: {
+      kind: "figure",
+      id: "figure.metonymie",
+      name: "Métonymie",
+      definition:
+        "Désigner une chose par le nom d'une autre qui lui est liée dans la réalité, comme le contenant pour le contenu ou le lieu pour ses occupants.",
+    },
+    register: "courant",
+    answer:
+      "J'ai bu la théière entière pendant que mon clavier écrivait tout seul ses courriels à ma tasse.",
+    grades: { exactitude: 2, naturel: 0, registre: 2 },
+  },
+  {
+    id: "prod-test-20",
+    use: "test",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-23",
+    item: {
+      kind: "figure",
+      id: "figure.euphemisme",
+      name: "Euphémisme",
+      definition: "Remplacer une expression brutale ou gênante par une formule plus douce.",
+    },
+    register: "professionnel",
+    answer:
+      "La livraison présente un léger décalage par rapport au calendrier : nous vous proposons le 15 au lieu du 3.",
+    grades: { exactitude: 3, naturel: 3, registre: 3 },
   },
 ];
