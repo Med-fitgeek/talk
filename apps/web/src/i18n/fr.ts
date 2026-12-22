@@ -257,6 +257,38 @@ export const fr = {
     acquired: (name: string) => `« ${name} » est acquis.`,
     towardsAcquired: "Deux emplois validés à des jours différents le font passer à « acquis ».",
   },
+  speaking: {
+    title: "Prise de parole",
+    locked: (name: string) =>
+      `Disponible dès que le cadre ${name} t'aura été présenté dans les révisions.`,
+    noTopic: "Aucun sujet disponible pour ton niveau.",
+    objective: (name: string, mode: "voice" | "text") =>
+      mode === "voice"
+        ? `Objectif : structurer ta réponse avec ${name}, en 60 secondes à l'oral.`
+        : `Objectif : structurer ta réponse avec ${name}, en 3 minutes à l'écrit.`,
+    constraintFramework: (name: string) => `Cadre imposé : ${name}`,
+    constraintVoice: "60 secondes visées, arrêt à 90 secondes",
+    constraintText: "3 minutes",
+    start: "Lancer la prise de parole",
+    topicLabel: "Sujet",
+    timeLeft: (seconds: number) => `${String(seconds)} s`,
+    overTime: (seconds: number) => `+${String(seconds)} s`,
+    clock: (seconds: number) =>
+      `${String(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, "0")}`,
+    targetReached: "Temps visé atteint : conclus.",
+    answerLabel: "Ta prise de parole",
+    save: "Enregistrer",
+    retry: "Réessayer la transcription",
+    abandon: "Abandonner",
+    nothing: "Aucune réponse : rien n'est enregistré.",
+    saved: "Prise de parole enregistrée. Son évaluation arrivera avec une prochaine version.",
+    saveFailed: "La prise de parole n'a pas pu être enregistrée.",
+    duration: "Durée",
+    durationValue: (seconds: number, target: number) =>
+      `${String(seconds)} s pour ${String(target)} s visées`,
+    cut: "coupée à la limite",
+    again: "Nouvelle prise de parole",
+  },
   reminder: {
     title: "Rappel quotidien",
     intro: "Une notification chaque jour à l'heure choisie pour lancer ta session.",

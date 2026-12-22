@@ -20,6 +20,7 @@ export const CONTENT_KINDS = [
   "figure",
   "persona",
   "scenario",
+  "topic",
 ] as const;
 export type ContentKind = (typeof CONTENT_KINDS)[number];
 
@@ -152,8 +153,15 @@ export const Scenario = Base.extend({
   suggestedTechniques: z.array(z.string()), // technique ids
 });
 
+/** A question to speak on (ADR 0011), in the structuration module. */
+export const Topic = Base.extend({
+  kind: z.literal("topic"),
+  question: text,
+  theme: text,
+});
+
 export const ContentItem = z
-  .discriminatedUnion("kind", [Technique, Framework, Word, Figure, Persona, Scenario])
+  .discriminatedUnion("kind", [Technique, Framework, Word, Figure, Persona, Scenario, Topic])
   .check((ctx) => {
     // A validation trace exists exactly when the item is validated: an item sent back to draft
     // after an audit must not keep a misleading one.

@@ -1,11 +1,12 @@
-// pnpm content:audit <YYYY-MM-DD> [--seed <n>] [--force] [--content <dir>]
+// pnpm content:audit <YYYY-MM-DD> [--kind <kind>] [--seed <n>] [--force] [--content <dir>]
 // Draws the audit sample of the batch validated by agents on that day and writes the sheet the
-// user fills in to content/reviews/<date>-audit.md (TC.5, specs/docs/content-validation.md).
+// user fills in to content/reviews/<date>[-<kind>]-audit.md (TC.5, specs/docs/content-validation.md).
 import { access, mkdir, writeFile } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
 import { ANCHORS, PRODUCTION_ANCHORS } from "@talk/prompts";
+import { CONTENT_KINDS } from "@talk/shared";
 
 import { buildAudit } from "./audit.ts";
 import { REVIEWS_DIR } from "./load.ts";
@@ -14,14 +15,18 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     seed: { type: "string" },
+    kind: { type: "string" },
     force: { type: "boolean", default: false },
     // Another corpus folder, e.g. a test batch; the sheet goes to its reviews/ folder.
     content: { type: "string" },
   },
 });
 const date = positionals[0] ?? "";
-if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-  console.error("Usage: pnpm content:audit <YYYY-MM-DD> [--seed <n>] [--force] [--content <dir>]");
+const kind = CONTENT_KINDS.find((k) => k === values.kind);
+if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || (values.kind !== undefined && kind === undefined)) {
+  console.error(
+    "Usage: pnpm content:audit <YYYY-MM-DD> [--kind <kind>] [--seed <n>] [--force] [--content <dir>]",
+  );
   process.exit(2);
 }
 // Without --seed, the date itself: the same batch always gives the same sample.
@@ -33,6 +38,7 @@ const audit = await buildAudit({
   contentDir,
   date,
   seed,
+  ...(kind === undefined ? {} : { kind }),
   anchors: [
     ...ANCHORS.map((a) => ({ ...a, prompt: "repartie-evaluate" })),
     ...PRODUCTION_ANCHORS.map((a) => ({ ...a, prompt: "production-evaluate" })),
@@ -42,7 +48,11 @@ if (audit.sheet === "") {
   console.log(`Nothing validated by agents on ${date}: no audit to do.`);
   process.exit(0);
 }
-const out = join(contentDir, REVIEWS_DIR, `${date}-audit.md`);
+const out = join(
+  contentDir,
+  REVIEWS_DIR,
+  `${date}${kind === undefined ? "" : `-${kind}`}-audit.md`,
+);
 const exists = await access(out).then(
   () => true,
   () => false,

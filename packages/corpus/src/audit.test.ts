@@ -146,4 +146,35 @@ theme: test
     expect(audit.items.total + audit.anchors.total).toBe(0);
     expect(audit.sheet).toBe("");
   });
+
+  test("can be limited to one kind, when several batches were validated the same day", async () => {
+    const contentDir = await testBatch();
+    await mkdir(join(contentDir, "topic"));
+    await writeFile(
+      join(contentDir, "topic", "essai.md"),
+      `---
+id: topic.essai
+kind: topic
+module: structuration
+level: 1
+version: 1
+status: validated
+validatedBy: agent
+validatedAt: 2026-12-21
+question: "Un essai ?"
+theme: test
+---
+`,
+    );
+    const audit = await buildAudit({
+      contentDir,
+      date: "2026-12-21",
+      seed: 1,
+      anchors,
+      kind: "topic",
+    });
+    expect(audit.items).toEqual({ total: 1, sample: ["topic.essai"] });
+    expect(audit.anchors.total).toBe(0);
+    expect(audit.sheet).toContain("# Fiche d'audit : lot du 2026-12-21 (topic)");
+  });
 });

@@ -15,6 +15,7 @@ import { DrillScreen } from "./features/flash-drill/DrillScreen.tsx";
 import { PrivacyNotice } from "./features/privacy/PrivacyNotice.tsx";
 import { ProductionScreen } from "./features/production/ProductionScreen.tsx";
 import { MicTest } from "./features/mic-test/MicTest.tsx";
+import { SpeakingScreen } from "./features/speaking/SpeakingScreen.tsx";
 import { ReviewsScreen } from "./features/reviews/ReviewsScreen.tsx";
 import {
   frameworkCatalogue,
@@ -109,6 +110,17 @@ export function App({ store = defaultStore }: { store?: Store }) {
                     states={reviewStates}
                     reviews={reviews}
                     onSave={saveReviewState}
+                  />
+                  <SpeakingScreen
+                    corpus={corpus}
+                    frameworks={frameworkCatalogue(corpus, profile.levels.structuration)}
+                    states={reviewStates}
+                    level={profile.levels.structuration}
+                    answerMode={profile.defaultAnswerMode}
+                    store={store}
+                    onAnswerModeChange={(defaultAnswerMode) =>
+                      void updateProfile({ defaultAnswerMode })
+                    }
                   />
                   <ProductionScreen
                     items={reviewCatalogue(corpus, profile.levels)}
