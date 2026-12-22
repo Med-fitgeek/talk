@@ -148,6 +148,7 @@ export const fr = {
     figureQuestion: "Quelle figure est employée dans cet exemple ?",
     wordHint: (partOfSpeech: string, letter: string) =>
       `${partOfSpeech}, commence par « ${letter} »`,
+    preciseWord: "Remplace le mot entre crochets par un mot plus précis.",
     yourWord: "Ton mot",
     submit: "Valider",
     explainWord: "Explique ce mot avec tes propres mots.",

@@ -5,16 +5,26 @@ import type { CorpusEntry } from "@talk/shared";
 import { EXAMPLE_TO_FIGURE, FIGURE_TO_DEFINITION } from "./figure-review.ts";
 import { type ReviewState, dueReviews, parisDayOf } from "./review.ts";
 import { TECHNIQUE_CARD_TYPE } from "./technique-review.ts";
-import { DEFINITION_TO_WORD, WORD_TO_DEFINITION } from "./word-review.ts";
+import { DEFINITION_TO_WORD, PRECISE_WORD, WORD_TO_DEFINITION } from "./word-review.ts";
 
 export type ReviewItem = Extract<CorpusEntry, { kind: "technique" | "word" | "figure" }>;
 
-/** The cards of each kind of item, in the order a new item presents them. */
+/** The cards a new item presents on its first day, by kind, in order. */
 export const REVIEW_CARD_TYPES: Record<ReviewItem["kind"], readonly string[]> = {
   technique: [TECHNIQUE_CARD_TYPE],
   word: [DEFINITION_TO_WORD, WORD_TO_DEFINITION],
   figure: [EXAMPLE_TO_FIGURE, FIGURE_TO_DEFINITION],
 };
+
+/**
+ * Every card of an item, in the order of a session: a word with a vague sentence has a third card,
+ * which asks for the word and so comes before the one that shows it.
+ */
+function cardTypesOf(item: ReviewItem): readonly string[] {
+  return item.kind === "word" && item.vagueSentence !== undefined
+    ? [DEFINITION_TO_WORD, PRECISE_WORD, WORD_TO_DEFINITION]
+    : REVIEW_CARD_TYPES[item.kind];
+}
 
 /** Breaks ties between kinds when a new notion is chosen. */
 const KINDS = ["technique", "word", "figure"] as const;
@@ -52,7 +62,7 @@ export function planReviews({
   const byId = new Map(items.map((item) => [item.id, item]));
   const offered = states.filter((state) => {
     const item = byId.get(state.itemId);
-    return item && REVIEW_CARD_TYPES[item.kind].includes(state.cardType);
+    return item && cardTypesOf(item).includes(state.cardType);
   });
 
   /** When each item was first shown. */
@@ -68,15 +78,18 @@ export function planReviews({
     cardType: state.cardType,
     state,
   }));
-  const missing: PlannedCard[] = items
-    .filter((item) => introducedAt.has(item.id))
-    .flatMap((item) =>
-      REVIEW_CARD_TYPES[item.kind]
-        .filter((type) => !offered.some((s) => s.itemId === item.id && s.cardType === type))
-        .map((cardType) => ({ itemId: item.id, cardType, state: null })),
-    );
-
   const today = parisDayOf(now);
+  const missing: PlannedCard[] = items.flatMap((item) => {
+    const introduced = introducedAt.get(item.id);
+    if (!introduced) return [];
+    return (
+      cardTypesOf(item)
+        // The vague sentence waits for the day after the word was introduced.
+        .filter((type) => type !== PRECISE_WORD || parisDayOf(introduced) !== today)
+        .filter((type) => !offered.some((s) => s.itemId === item.id && s.cardType === type))
+        .map((cardType) => ({ itemId: item.id, cardType, state: null }))
+    );
+  });
   const startedToday = [...introducedAt.values()].some((at) => parisDayOf(at) === today);
   return {
     cards: siblingsApart([...due, ...missing].slice(0, limit), byId),
@@ -94,8 +107,10 @@ function siblingsApart(
 ): PlannedCard[] {
   const groups = new Map<string, PlannedCard[]>();
   for (const card of cards) groups.set(card.itemId, [...(groups.get(card.itemId) ?? []), card]);
-  const rank = (card: PlannedCard) =>
-    REVIEW_CARD_TYPES[byId.get(card.itemId)?.kind ?? "technique"].indexOf(card.cardType);
+  const rank = (card: PlannedCard) => {
+    const item = byId.get(card.itemId);
+    return item ? cardTypesOf(item).indexOf(card.cardType) : 0;
+  };
   const sorted = [...groups.values()].map((group) => group.sort((a, b) => rank(a) - rank(b)));
   return [...sorted.flatMap((g) => g.slice(0, 1)), ...sorted.flatMap((g) => g.slice(1))];
 }

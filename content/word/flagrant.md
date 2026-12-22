@@ -13,6 +13,7 @@ partOfSpeech: adjectif
 definition: "Si visible qu'il est impossible de le nier."
 register: courant
 theme: nuances d'intensité
+vagueSentence: "Son mensonge est tellement [évident] que personne ne fait semblant d'y croire."
 nuances:
   - other: visible
     difference: "Flagrant est plus fort : la chose saute aux yeux et ne se discute pas."

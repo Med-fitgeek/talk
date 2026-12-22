@@ -102,6 +102,10 @@ export const Word = Base.extend({
   commonMistakes: z.array(text).default([]),
   theme: text,
   frequency: z.number().nonnegative().optional(), // per million, open lexical database
+  // "Mot plus précis" card (F-40): a sentence whose vague word, between brackets, this word replaces.
+  vagueSentence: text
+    .regex(/^[^[\]]*\[[^[\]]+\][^[\]]*$/, "exactly one vague word between brackets")
+    .optional(),
 });
 
 export type Word = z.infer<typeof Word>;

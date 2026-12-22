@@ -13,6 +13,7 @@ partOfSpeech: verbe transitif
 definition: "Ajouter à un propos les détails qui le rendent plus exact."
 register: courant
 theme: verbes précis
+vagueSentence: "Pouvez-vous [dire] ce que vous entendez par « rapidement » ?"
 nuances:
   - other: dire
     difference: "Préciser suppose qu'on rend plus exact quelque chose de déjà évoqué."

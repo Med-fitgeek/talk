@@ -2,6 +2,7 @@
 import {
   DEFINITION_TO_WORD,
   EXAMPLE_TO_FIGURE,
+  PRECISE_WORD,
   type ReviewGrade,
   type ReviewItem,
   figureCard,
@@ -151,12 +152,18 @@ function FigureChoiceCard({
   );
 }
 
-function TypedWordCard({ word, onGrade, onNext }: CardProps & { word: Word }) {
+/** The word asked from a prompt (its definition, or a vague sentence), graded on the device. */
+function TypedWordCard({
+  word,
+  prompt,
+  onGrade,
+  onNext,
+}: CardProps & { word: Word; prompt: ReactNode }) {
   const [answer, setAnswer] = useState("");
   const [grade, setGrade] = useState<ReviewGrade | null>(null);
   return (
     <>
-      <p className="their-line">{word.definition}</p>
+      {prompt}
       {/* Narrows the synonyms down (specs/docs/modules/03-vocabulaire.md). */}
       <p className="hint">{t.wordHint(word.partOfSpeech, word.form.normalize("NFC").charAt(0))}</p>
       <form
@@ -302,9 +309,20 @@ export function ReviewCard({
         />
       );
     case "word":
-      return cardType === DEFINITION_TO_WORD ? (
-        <TypedWordCard {...props} word={item} />
-      ) : (
+      if (cardType === DEFINITION_TO_WORD) {
+        const prompt = <p className="their-line">{item.definition}</p>;
+        return <TypedWordCard {...props} word={item} prompt={prompt} />;
+      }
+      if (cardType === PRECISE_WORD) {
+        const prompt = (
+          <>
+            <p>{t.preciseWord}</p>
+            <blockquote className="their-line">{item.vagueSentence}</blockquote>
+          </>
+        );
+        return <TypedWordCard {...props} word={item} prompt={prompt} />;
+      }
+      return (
         <SelfRatedCard
           {...props}
           name={item.form}

@@ -13,6 +13,7 @@ partOfSpeech: verbe transitif
 definition: "Faire savoir à quelqu'un qu'il y a une erreur, un problème ou un danger."
 register: courant
 theme: verbes précis
+vagueSentence: "Si tu vois un câble dénudé, [dis]-le tout de suite au responsable."
 nuances:
   - other: dire
     difference: "Signaler ajoute l'intention d'alerter ou de faire remarquer."

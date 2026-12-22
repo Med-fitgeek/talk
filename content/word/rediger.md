@@ -13,6 +13,7 @@ partOfSpeech: verbe transitif
 definition: "Mettre par écrit un texte en l'organisant avec soin, par exemple un rapport ou un règlement."
 register: courant
 theme: verbes précis
+vagueSentence: "Nous partons d'une page blanche : qui va [écrire] les statuts de l'association ?"
 nuances:
   - other: écrire
     difference: "Écrire désigne le simple fait de tracer ou de taper des mots ; rédiger suppose un texte mis en forme."

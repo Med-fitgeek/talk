@@ -13,6 +13,7 @@ partOfSpeech: verbe transitif
 definition: "Exprimer, avancer un avis, une réserve ou une hypothèse."
 register: courant
 theme: verbes précis
+vagueSentence: "La commission a [donné] un avis favorable à notre demande de subvention."
 nuances:
   - other: donner
     difference: Donner un avis est neutre ; émettre un avis le présente comme une prise de position formelle.

@@ -13,6 +13,7 @@ partOfSpeech: verbe transitif
 definition: "Faire venir un sujet ou un souvenir à l'esprit en en parlant."
 register: courant
 theme: verbes précis
+vagueSentence: "Au dessert, mon oncle a brièvement [parlé de] son service militaire."
 nuances:
   - other: parler de
     difference: "Évoquer signifie rappeler ou aborder un sujet, sans forcément le développer."

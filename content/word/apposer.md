@@ -13,6 +13,7 @@ partOfSpeech: verbe transitif
 definition: "Mettre une signature, un visa ou un cachet au bas d'un document."
 register: courant
 theme: verbes précis
+vagueSentence: "La directrice doit encore [mettre] son visa au bas du contrat."
 nuances:
   - other: mettre
     difference: "Apposer est le terme précis quand on porte une marque sur un document ou un support."

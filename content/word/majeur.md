@@ -13,6 +13,7 @@ partOfSpeech: adjectif
 definition: "Se dit de ce qui l'emporte nettement en importance ou en gravité sur le reste."
 register: courant
 theme: nuances d'intensité
+vagueSentence: "La sécurité est un enjeu [très important] de ce projet : on ne livrera rien sans elle."
 nuances:
   - other: important
     difference: Important est vague ; majeur classe la chose dans le premier rang, par opposition à ce qui est mineur.

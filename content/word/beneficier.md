@@ -13,6 +13,7 @@ partOfSpeech: verbe transitif indirect (bénéficier de)
 definition: "Profiter d'un avantage, d'une aide ou d'une situation favorable."
 register: courant
 theme: verbes précis
+vagueSentence: "Nos clients les plus anciens [profitent] d'une remise de dix pour cent."
 nuances:
   - other: avoir
     difference: Avoir est neutre ; bénéficier de présente la chose comme un avantage reçu.

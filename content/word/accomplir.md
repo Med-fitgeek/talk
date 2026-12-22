@@ -13,6 +13,7 @@ partOfSpeech: verbe transitif
 definition: "Remplir jusqu'au bout ce qu'exige une mission, un devoir ou une promesse."
 register: courant
 theme: verbes précis
+vagueSentence: "En ramenant ce portefeuille au commissariat, Yanis estime n'avoir [fait] que son devoir."
 nuances:
   - other: faire
     difference: "Accomplir insiste sur le fait que la tâche est menée jusqu'à son terme."

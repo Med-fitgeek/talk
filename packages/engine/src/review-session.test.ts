@@ -92,4 +92,38 @@ describe("planReviews", () => {
     const states = [...wordSeen("word.elaborer", monday), ...wordSeen("word.etayer", monday)];
     expect(planReviews({ items, states, now: tuesday, limit: 3 }).cards).toHaveLength(3);
   });
+
+  describe("precise-word card (F-40)", () => {
+    const precise = { ...elaborer, vagueSentence: "Il faut [faire] un plan." } as Item;
+
+    test("is not offered on the day the word is introduced", () => {
+      const states = wordSeen("word.elaborer", monday);
+      expect(planReviews({ items: [precise], states, now: monday }).cards).toEqual([]);
+    });
+
+    test("appears from the next day, before the card that shows the word", () => {
+      const states = wordSeen("word.elaborer", monday);
+      expect(keys(planReviews({ items: [precise], states, now: tuesday }))).toEqual([
+        "word.elaborer definition-to-word",
+        "word.elaborer precise-word",
+        "word.elaborer word-to-definition",
+      ]);
+    });
+
+    test("once answered, comes back when due", () => {
+      const states = [
+        ...wordSeen("word.elaborer", sunday),
+        seen("word.elaborer", "precise-word", monday),
+      ];
+      expect(keys(planReviews({ items: [precise], states, now: tuesday }))).toContain(
+        "word.elaborer precise-word",
+      );
+    });
+
+    test("is not offered for a word without a vague sentence", () => {
+      const states = [seen("word.elaborer", "precise-word", monday)];
+      const plan = planReviews({ items: [elaborer], states, now: tuesday });
+      expect(keys(plan)).not.toContain("word.elaborer precise-word");
+    });
+  });
 });
