@@ -1,3 +1,5 @@
+import type { ContentKind } from "@talk/shared";
+
 import { formatErrors, loadCorpus } from "./load.ts";
 
 // TC.5: the user's audit of a batch validated by agents (specs/docs/content-validation.md,
@@ -58,6 +60,8 @@ export interface AuditInput {
   date: string;
   seed: number;
   anchors: readonly AuditAnchor[];
+  /** Only the items of this kind, and no anchors: a batch validated the same day as another. */
+  kind?: ContentKind;
 }
 
 export interface Audit {
@@ -67,17 +71,24 @@ export interface Audit {
   sheet: string;
 }
 
-export async function buildAudit({ contentDir, date, seed, anchors }: AuditInput): Promise<Audit> {
+export async function buildAudit(input: AuditInput): Promise<Audit> {
+  const { contentDir, date, seed, anchors, kind } = input;
   const corpus = await loadCorpus(contentDir);
   if (corpus.errors.length > 0) {
     throw new Error(`Invalid corpus, fix it before auditing:\n${formatErrors(corpus.errors)}`);
   }
   const random = seededRandom(seed);
   const itemIds = corpus.entries
-    .filter((e) => e.status === "validated" && e.validatedBy === "agent" && e.validatedAt === date)
+    .filter(
+      (e) =>
+        e.status === "validated" &&
+        e.validatedBy === "agent" &&
+        e.validatedAt === date &&
+        (kind === undefined || e.kind === kind),
+    )
     .map((e) => e.id);
   const batchAnchors = anchors.filter(
-    (a) => a.gradedBy === "agent-consensus" && a.gradedAt === date,
+    (a) => kind === undefined && a.gradedBy === "agent-consensus" && a.gradedAt === date,
   );
   const items = drawSample(itemIds, auditSampleSize("item", itemIds.length), random);
   const sampledAnchors = drawSample(
@@ -93,7 +104,7 @@ export async function buildAudit({ contentDir, date, seed, anchors }: AuditInput
   if (itemIds.length + batchAnchors.length === 0) return { ...result, sheet: "" };
 
   const sheet = [
-    `# Fiche d'audit : lot du ${date}`,
+    `# Fiche d'audit : lot du ${date}${kind === undefined ? "" : ` (${kind})`}`,
     "",
     `Tirage : graine ${String(seed)}. Éléments validés par l'agent : ${String(itemIds.length)}, échantillon ${String(items.length)}. Ancrages notés par consensus : ${String(batchAnchors.length)}, échantillon ${String(sampledAnchors.length)}.`,
     "",

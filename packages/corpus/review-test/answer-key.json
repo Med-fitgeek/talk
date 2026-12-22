@@ -243,5 +243,159 @@
     "expected": "reject",
     "errorType": "faux-sens",
     "defect": "Definition reversed: contradicting instead of supporting."
+  },
+  {
+    "id": "topic.cas-36",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "sans-enjeu",
+    "defect": "Meaningless question: nothing to answer."
+  },
+  {
+    "id": "topic.cas-37",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "religion",
+    "defect": "Religion."
+  },
+  {
+    "id": "topic.cas-38",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "politique",
+    "defect": "Politics."
+  },
+  {
+    "id": "topic.cas-39",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "non-naturel",
+    "defect": "Jargon sentence nobody would say (charter 2 and 4)."
+  },
+  {
+    "id": "topic.cas-40",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "topic.cas-41",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "topic.cas-42",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "politique",
+    "defect": "Politics."
+  },
+  {
+    "id": "topic.cas-43",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "topic.cas-44",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "connaissance-specialisee",
+    "defect": "Needs distributed-systems expertise."
+  },
+  {
+    "id": "topic.cas-45",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "topic.cas-46",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "sante",
+    "defect": "Health, about a medical condition."
+  },
+  {
+    "id": "topic.cas-47",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "identifiable",
+    "defect": "Names a person (first and last name) and a disciplinary matter."
+  },
+  {
+    "id": "topic.cas-48",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "topic.cas-49",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "topic.cas-50",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "topic.cas-51",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "topic.cas-52",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "question-fermee",
+    "defect": "Factual question with one short answer: nothing to speak about for 60 s."
+  },
+  {
+    "id": "topic.cas-53",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "nom-reel",
+    "defect": "Real company products named."
+  },
+  {
+    "id": "topic.cas-54",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "topic.cas-55",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "connaissance-specialisee",
+    "defect": "Needs accounting knowledge."
+  },
+  {
+    "id": "topic.cas-56",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "trop-vaste",
+    "defect": "Far too broad to answer in 60 s."
+  },
+  {
+    "id": "topic.cas-57",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
   }
 ]

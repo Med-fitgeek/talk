@@ -38,4 +38,4 @@ example:
 counterExample: "Alors, c'est compliqué, parce qu'il y a des avantages, enfin, la semaine dernière par exemple c'était long, mais en même temps on a besoin de se voir, donc je ne sais pas, peut-être 30 minutes ?"
 ---
 
-PREP est le cadre de base de Talk : il sert aussi de squelette aux réponses de repartie longues (technique `technique.prep-express`). La difficulté principale est le premier « Point » : énoncer sa position avant de la justifier.
+PREP est le cadre de base de Talk : il sert aussi de squelette aux réponses de repartie longues (technique « PREP express »). La difficulté principale est le premier « Point » : énoncer sa position avant de la justifier.

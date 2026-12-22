@@ -1,4 +1,4 @@
-// pnpm review:score <report.md> — scores a review-content report against the reviewer test set
+// pnpm review:score <report.md> [kind] — scores a review-content report against the reviewer test set
 // (TC.3). Exits 1 when the reviewer misses the section 5 thresholds.
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -7,11 +7,17 @@ import { type KeyEntry, parseVerdicts, scoreReview } from "./review-score.ts";
 
 const reportPath = process.argv[2];
 if (!reportPath) {
-  console.error("Usage: pnpm review:score <report.md>");
+  console.error("Usage: pnpm review:score <report.md> [kind]");
   process.exit(2);
 }
 const keyPath = resolve(import.meta.dirname, "../review-test/answer-key.json");
-const key = JSON.parse(await readFile(keyPath, "utf8")) as KeyEntry[];
+const kind = process.argv[3];
+const all = JSON.parse(await readFile(keyPath, "utf8")) as KeyEntry[];
+const key = kind ? all.filter((entry) => entry.id.startsWith(`${kind}.`)) : all;
+if (key.length === 0) {
+  console.error(`No test case for kind "${kind ?? ""}"`);
+  process.exit(2);
+}
 const score = scoreReview(key, parseVerdicts(await readFile(resolve(reportPath), "utf8")));
 
 const percent = (rate: number) => `${(rate * 100).toFixed(0)} %`;

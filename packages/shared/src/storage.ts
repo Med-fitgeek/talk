@@ -7,7 +7,7 @@ import { Transcript } from "./transcription.ts";
 // (ADR 0002). Every record carries id, profileId, createdAt and updatedAt.
 
 /** Exercise formats (specs/CONTEXT.md). The list grows with each format the app ships. */
-export const EXERCISE_TYPES = ["flash-drill", "production"] as const;
+export const EXERCISE_TYPES = ["flash-drill", "production", "speaking"] as const;
 export const ExerciseType = z.enum(EXERCISE_TYPES);
 export type ExerciseType = z.infer<typeof ExerciseType>;
 
@@ -75,6 +75,10 @@ export const Attempt = Record.extend({
   metrics: z.object({
     latencyMs: z.number().int().nonnegative().nullable(),
     wordsPerMinute: z.number().nonnegative().nullable(),
+    /** Timed talks (F-31): how long the answer took, the time aimed at, and whether it was cut. */
+    durationMs: z.number().int().nonnegative().optional(),
+    targetMs: z.number().int().positive().optional(),
+    cutAtLimit: z.boolean().optional(),
   }),
   // null = the attempt has not been evaluated yet (evaluation, promptVersion, rubricVersion, model).
   /** Validated evaluator output, typed per rubric (RepartieEvaluation for flash drills). */

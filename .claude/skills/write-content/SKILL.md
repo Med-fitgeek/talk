@@ -1,6 +1,6 @@
 ---
 name: write-content
-description: Draft a Talk corpus item (technique, framework, word, figure, persona, scenario). Use when adding or revising anything under content/.
+description: Draft a Talk corpus item (technique, framework, word, figure, persona, scenario, topic). Use when adding or revising anything under content/.
 ---
 
 # Write a corpus item
@@ -17,6 +17,7 @@ Corpus items are the theory the app teaches. Claude drafts them; the user valida
    - examples using fictional people and companies only;
    - double quotes around any YAML value that contains " : " (French spacing before a colon), otherwise YAML reads it as a key;
    - every example consistent with the item's `register` and `level` from the module roadmap in `specs/docs/modules/`.
+     A `topic` has no definition or examples: it is one open question a learner can speak on for 60 seconds without specialist knowledge, said as a person would ask it, in a professional or personal context of the charter, never about politics, religion or health, naming nobody and nothing real (checklist row `topic`). Vary the `theme`. Its module is `structuration`.
 4. List each external source by key in `sources`, and add any new source to `content/SOURCES.md` with its licence.
 5. Run `pnpm validate:content`. Done when it passes.
 6. Hand the item to the `review-content` skill, run in a fresh subagent. Pass it the item path only, never your reasoning. Done when the review verdict is recorded; apply `fix` verdicts and resubmit, at most twice.
