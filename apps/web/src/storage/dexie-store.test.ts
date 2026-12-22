@@ -115,6 +115,7 @@ describe("review states (T2.2)", () => {
     status: "learning",
     firstReviewedAt: new Date(Date.UTC(2026, 11, 21, 8)),
     validProductions: [],
+    lastFailedAt: null,
   });
 
   test("are saved, kept across a reopen, and keep the scheduler's own fields", async () => {

@@ -507,3 +507,69 @@ describe("CORS", () => {
     ).toBeNull();
   });
 });
+
+describe("POST /evaluate for a free production (T2.4b)", () => {
+  const request = {
+    exerciseType: "production",
+    rubricVersion: "production-v1",
+    item: {
+      kind: "word",
+      id: "word.capital",
+      form: "capital",
+      partOfSpeech: "adjectif",
+      definition: "Se dit de ce qui a une importance de premier ordre.",
+      register: "courant",
+      nuances: [],
+      examples: ["Ce point est capital.", "Un détail capital."],
+      commonMistakes: [],
+    },
+    register: "soutenu",
+    answer: "Il est capital que nous obtenions leur accord.",
+  };
+  const output = {
+    rubricVersion: "production-v1",
+    criteria: {
+      exactitude: { score: 2, justification: "Sens juste." },
+      naturel: { score: 2, justification: "Naturel." },
+      registre: { score: 3, justification: "Soutenu." },
+    },
+    correction: "Superflue.",
+    betterExample: "Leur accord est capital.",
+    privacyFlag: false,
+  };
+
+  function post(app: App, body: unknown) {
+    return app.request(
+      "/evaluate",
+      {
+        method: "POST",
+        headers: authed({ "Content-Type": "application/json" }),
+        body: JSON.stringify(body),
+      },
+      env,
+    );
+  }
+
+  test("streams the validated evaluation with its prompt and rubric versions", async () => {
+    const { app, stream } = setup({
+      llm: async function* () {
+        await Promise.resolve();
+        yield* reply(JSON.stringify(output));
+      },
+    });
+    const body = await (await post(app, request)).text();
+    expect(body).toContain("event: done");
+    expect(body).toContain('"promptVersion":"production-evaluate@1"');
+    expect(body).toContain('"rubricVersion":"production-v1"');
+    // The superfluous correction is dropped.
+    expect(body.slice(body.indexOf("event: done"))).toContain('"correction":null');
+    expect(stream.mock.calls[0]?.[0].id).toBe("production-evaluate@1");
+  });
+
+  test("refuses a request without an item, before any call", async () => {
+    const { app, stream } = setup();
+    const res = await post(app, { ...request, item: undefined });
+    expect(res.status).toBe(400);
+    expect(stream).not.toHaveBeenCalled();
+  });
+});

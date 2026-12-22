@@ -12,6 +12,8 @@ export function toEngineState(record: ReviewStateRecord): ReviewState {
     status: record.status,
     firstReviewedAt: record.firstReviewedAt,
     validProductions: record.validProductions,
+    // Records written before free production have no such field.
+    lastFailedAt: record.lastFailedAt ?? null,
   };
 }
 

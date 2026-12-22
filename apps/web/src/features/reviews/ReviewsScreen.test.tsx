@@ -1,4 +1,10 @@
-import { type ReviewItem, type ReviewState, type Reviews, createReviews } from "@talk/engine";
+import {
+  type ReviewItem,
+  type ReviewState,
+  type Reviews,
+  createReviews,
+  recordProduction,
+} from "@talk/engine";
 import type { CorpusEntry } from "@talk/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeAll, describe, expect, test, vi } from "vitest";
@@ -297,5 +303,35 @@ describe("figure cards (T2.4a, F-40)", () => {
     expect(screen.getByText("Nouvelle figure")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Hyperbole" })).toBeInTheDocument();
     expect(onSave).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("a production recorded while the review session is open", () => {
+  test("is kept when the card is graded afterwards", () => {
+    const shown = reviews.recordReview(
+      reviews.newReviewState({
+        itemId: reformuler.id,
+        cardType: "example-to-technique",
+        now: monday,
+      }),
+      "again",
+      monday,
+    );
+    const onSave = vi.fn((_state: ReviewState) => Promise.resolve());
+    const screenFor = (states: ReviewState[]) => (
+      <ReviewsScreen
+        items={catalogue}
+        states={states}
+        reviews={reviews}
+        onSave={onSave}
+        now={() => tuesday}
+        random={() => 0}
+      />
+    );
+    const { rerender } = render(screenFor([shown]));
+    fireEvent.click(screen.getByRole("button", { name: "Commencer" }));
+    rerender(screenFor([recordProduction(shown, { valid: true, at: tuesday })]));
+    chooseTechnique("Reformuler");
+    expect(onSave.mock.calls[0]?.[0].validProductions).toEqual([tuesday]);
   });
 });

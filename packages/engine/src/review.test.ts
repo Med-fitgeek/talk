@@ -153,10 +153,12 @@ describe("recordProduction", () => {
     expect(recordProduction(once, { valid: true, at: afterMidnight }).status).toBe("acquired");
   });
 
-  test("an invalid production changes nothing", () => {
+  test("an invalid production only marks the card as recently failed", () => {
     const before = recordProduction(fresh(), { valid: true, at: day1 });
-    const after = recordProduction(before, { valid: false, at: new Date("2026-12-23T10:00:00Z") });
-    expect(after).toEqual(before);
+    const at = new Date("2026-12-23T10:00:00Z");
+    const after = recordProduction(before, { valid: false, at });
+    expect(after).toEqual({ ...before, lastFailedAt: at });
+    expect(recordReview(after, "good", at).lastFailedAt).toBeNull();
   });
 
   test("an acquired item stays acquired after a failed review, which still reschedules it", () => {
