@@ -4,11 +4,13 @@ kind: word
 module: vocabulaire
 level: 1
 version: 1
-status: draft
+status: validated
+validatedBy: agent
+validatedAt: 2026-12-22
 sources: [redaction-interne]
 form: objecter
 partOfSpeech: verbe transitif
-definition: "Opposer un argument ou une difficulté à ce que quelqu'un vient de proposer."
+definition: "Répondre à une proposition par un argument contraire ou une difficulté."
 register: courant
 theme: verbes précis
 nuances:

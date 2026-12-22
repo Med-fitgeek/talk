@@ -4,11 +4,13 @@ kind: word
 module: vocabulaire
 level: 1
 version: 1
-status: draft
+status: validated
+validatedBy: agent
+validatedAt: 2026-12-22
 sources: [redaction-interne]
 form: crucial
 partOfSpeech: adjectif
-definition: "Se dit de ce dont dépend directement la suite d'une situation, ce dont l'issue dépend."
+definition: "Se dit d'un moment ou d'une question à la croisée des chemins, dont toute la suite dépend."
 register: courant
 theme: nuances d'intensité
 nuances:
