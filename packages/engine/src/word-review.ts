@@ -6,10 +6,18 @@ import type { ReviewGrade } from "./review.ts";
 export const DEFINITION_TO_WORD = "definition-to-word";
 export const WORD_TO_DEFINITION = "word-to-definition";
 
+// NFD leaves ligatures whole, so they are spelled out after lowercasing.
 const comparable = (text: string) =>
-  text.normalize("NFD").replace(/\p{M}/gu, "").replace(/[‘’ʼ]/g, "'").toLowerCase().trim();
+  text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[‘’ʼ]/g, "'")
+    .toLowerCase()
+    .replace(/œ/g, "oe")
+    .replace(/æ/g, "ae")
+    .trim();
 
-/** The typed word is right when it matches the form, ignoring case, accents, apostrophe shape and outer spaces. */
+/** The typed word is right when it matches the form, ignoring case, accents, apostrophe shape, ligatures and outer spaces. */
 export function gradeTypedWord(form: string, answer: string): ReviewGrade {
   return comparable(answer) === comparable(form) ? "good" : "again";
 }

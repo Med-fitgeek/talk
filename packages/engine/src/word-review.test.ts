@@ -15,6 +15,18 @@ describe("gradeTypedWord (definition to word)", () => {
     expect(gradeTypedWord("couper l'herbe", "couper lherbe")).toBe("again");
   });
 
+  test("ignores ligatures, in the form as in the answer", () => {
+    for (const [form, answer] of [
+      ["œuvrer", "oeuvrer"],
+      ["oeuvrer", "Œuvrer"],
+      ["cæcum", "caecum"],
+      ["ex aequo", "ex æquo"],
+    ] as const) {
+      expect(gradeTypedWord(form, answer), answer).toBe("good");
+    }
+    expect(gradeTypedWord("œuvrer", "ouvrer")).toBe("again");
+  });
+
   test("anything else is a failed review", () => {
     for (const answer of ["élabore", "concevoir", "", "é laborer"]) {
       expect(gradeTypedWord("élaborer", answer)).toBe("again");
