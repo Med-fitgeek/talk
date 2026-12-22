@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { type ApiClient, api } from "../../api/client.ts";
 import { messages } from "../../i18n/index.ts";
+import { useOnline } from "../../network/useOnline.ts";
 import {
   PushPermissionDenied,
   type PushSupport,
@@ -43,6 +44,7 @@ export function ReminderSettings({
   const [subscribed, setSubscribed] = useState(false);
   const active = subscribed && reminderTime !== null;
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const online = useOnline();
 
   useEffect(() => {
     if (support !== "supported") return;
@@ -99,12 +101,13 @@ export function ReminderSettings({
       return t.disabled;
     });
 
-  const busy = status.kind === "busy";
+  const unavailable = status.kind === "busy" || !online;
 
   return (
     <section className="card" aria-labelledby="reminder-title">
       <h2 id="reminder-title">{t.title}</h2>
       <p>{t.intro}</p>
+      {!online && <p className="hint">{t.needsNetwork}</p>}
       <label className="field">
         <span>{t.timeLabel}</span>
         <input
@@ -120,7 +123,7 @@ export function ReminderSettings({
         <button
           type="button"
           className="button"
-          disabled={busy || !time}
+          disabled={unavailable || !time}
           onClick={() => void enable()}
         >
           {active ? t.update : t.enable}
@@ -128,7 +131,7 @@ export function ReminderSettings({
         <button
           type="button"
           className="button button-secondary"
-          disabled={busy}
+          disabled={unavailable}
           onClick={() => void test()}
         >
           {t.test}
@@ -137,7 +140,7 @@ export function ReminderSettings({
           <button
             type="button"
             className="button button-secondary"
-            disabled={busy}
+            disabled={unavailable}
             onClick={() => void disable()}
           >
             {t.disable}

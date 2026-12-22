@@ -4,6 +4,8 @@ import { expect, test } from "@playwright/test";
 test("the technique catalogue opens offline, in the roadmap order", async ({ page, context }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "J'ai compris" }).click();
+  // The notice closes once the profile is stored: reloading before that would bring it back.
+  await expect(page.getByRole("button", { name: "Techniques" })).toBeVisible();
   await expect(page.getByText(/prête à fonctionner hors-ligne/)).toBeVisible();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
 

@@ -218,6 +218,7 @@ export const fr = {
     register: { courant: "courant", soutenu: "soutenu", professionnel: "professionnel" },
     yourSentence: "Ta phrase",
     dictate: "Dicter",
+    dictationNeedsNetwork: "La dictée demande une connexion réseau : écris ta phrase.",
     stop: "Arrêter la dictée",
     submit: "Faire évaluer",
     another: "Autre production",
@@ -239,6 +240,7 @@ export const fr = {
     enabledAt: (time: string) => `Rappel actif chaque jour à ${time.replace(":", " h ")}.`,
     testScheduled: "Notification de test prévue dans une minute. Tu peux fermer l'app.",
     disabled: "Rappel désactivé.",
+    needsNetwork: "Régler le rappel demande une connexion réseau.",
     installFirst:
       "Pour recevoir des notifications sur iPhone, installe d'abord l'app sur l'écran d'accueil, puis ouvre-la depuis l'icône.",
     unsupported: "Ce navigateur ne permet pas les notifications.",
