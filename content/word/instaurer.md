@@ -4,11 +4,13 @@ kind: word
 module: vocabulaire
 level: 1
 version: 1
-status: draft
+status: validated
+validatedBy: agent
+validatedAt: 2026-12-22
 sources: [redaction-interne]
 form: instaurer
 partOfSpeech: verbe transitif
-definition: "Mettre en place une règle, une pratique ou un usage destiné à durer."
+definition: "Faire naître et durer une règle, une habitude ou un climat, par exemple de confiance."
 register: courant
 theme: verbes précis
 nuances:
