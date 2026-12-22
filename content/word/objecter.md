@@ -19,6 +19,4 @@ nuances:
 examples:
   - "Quand j'ai proposé de livrer vendredi, Marc a objecté que les tests de charge n'étaient pas faits."
   - "Tu peux toujours objecter que c'est trop loin, elle a déjà réservé."
-commonMistakes:
-  - "Dire « j'objecte à cette décision » sur le modèle de l'anglais : en français, on objecte quelque chose (un argument), ou on fait objection à une décision."
 ---

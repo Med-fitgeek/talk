@@ -15,7 +15,7 @@ nuances:
   - other: mettre en place
     difference: Mettre en place s'applique aussi à un outil ou à un dispositif ponctuel ; instaurer vise une règle ou une habitude qui s'installe.
   - other: instituer
-    difference: Instituer suppose une autorité officielle et une forme juridique ; instaurer convient aussi à une pratique d'équipe.
+    difference: Instituer évoque plutôt une création officielle et durable (un tribunal, un ordre, un concours) ; instaurer convient aussi à une pratique d'équipe.
 examples:
   - "Depuis qu'on a instauré une revue de code systématique, les régressions ont nettement baissé."
   - "Chez nous, on a instauré une règle simple : pas de téléphone à table."

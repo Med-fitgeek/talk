@@ -15,7 +15,7 @@ nuances:
   - other: déterminant
     difference: Déterminant dit que la chose pèse fortement sur le résultat ; décisif dit qu'elle tranche, qu'elle fait basculer l'issue.
   - other: crucial
-    difference: Crucial qualifie un moment ou un élément dont tout dépend ; décisif qualifie ce qui a effectivement tranché.
+    difference: Crucial qualifie un moment ou une question où une décision se joue ; décisif qualifie ce qui fait pencher l'issue, avant ou après coup.
 examples:
   - "Le retour d'expérience de leur filiale a été décisif : ils ont signé le lendemain."
   - "C'est son but à la dernière minute qui a été décisif."

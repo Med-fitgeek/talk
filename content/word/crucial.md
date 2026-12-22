@@ -13,9 +13,9 @@ register: courant
 theme: nuances d'intensité
 nuances:
   - other: important
-    difference: Important indique un poids réel mais vague ; crucial signifie que tout le reste en dépend.
+    difference: Crucial ajoute à important l'idée que l'issue se joue là.
   - other: décisif
-    difference: Décisif qualifie ce qui tranche une issue ; crucial qualifie ce qui conditionne la suite, avant que l'issue soit connue.
+    difference: Crucial qualifie surtout un moment ou une question où une décision se joue ; décisif insiste sur ce qui fait pencher l'issue. Les deux se recouvrent largement.
 examples:
   - "La démo de mardi est cruciale : si elle échoue, le client ne renouvellera pas."
   - "Le premier rendez-vous avec ses futurs beaux-parents, c'était un moment crucial pour lui."
