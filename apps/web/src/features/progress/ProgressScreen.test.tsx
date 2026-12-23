@@ -149,7 +149,7 @@ describe("History, an answer left without evaluation", () => {
       model: "m",
     });
     const onProduction = vi.fn();
-    await openHistory({ client: { evaluate }, onProduction });
+    await openHistory({ client: { evaluate, joute: vi.fn() }, onProduction });
     fireEvent.click(screen.getByRole("button", { name: "Évaluer" }));
 
     expect(await screen.findByText("Ajoute une échéance.")).toBeTruthy();
@@ -176,7 +176,7 @@ describe("History, an answer left without evaluation", () => {
   test("says when the evaluation fails, and lets the learner ask again", async () => {
     await store.addAttempt(pending);
     const evaluate = vi.fn().mockRejectedValue(new Error("boom"));
-    await openHistory({ client: { evaluate } });
+    await openHistory({ client: { evaluate, joute: vi.fn() } });
     fireEvent.click(screen.getByRole("button", { name: "Évaluer" }));
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Évaluer" })).toBeEnabled();

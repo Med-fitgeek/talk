@@ -1,5 +1,5 @@
 // F-21, ADR 0013: the joute, a few timed turns against a character, then one debrief.
-import type { CorpusEntry, Register } from "@talk/shared";
+import type { CorpusEntry, JouteDebrief, JouteTurnEvaluation, Register } from "@talk/shared";
 
 import { drillTimeLimitSeconds } from "./flash-drill.ts";
 
@@ -111,4 +111,30 @@ export function completedJouteIds(
     played.set(joute.id, entry);
   }
   return [...played].filter(([, { turns, seen }]) => seen.size === turns).map(([id]) => id);
+}
+
+/** The attempts of a whole joute, in the order of its turns; null while one is missing. */
+export function storedJoute<A extends { joute?: { id: string; turn: number } | undefined }>(
+  attempts: readonly (A & { joute?: { id: string; turn: number; turns: number } | undefined })[],
+  jouteId: string,
+): A[] | null {
+  if (!completedJouteIds(attempts).includes(jouteId)) return null;
+  return attempts
+    .filter((a) => a.joute?.id === jouteId)
+    .sort((a, b) => (a.joute?.turn ?? 0) - (b.joute?.turn ?? 0));
+}
+
+/** What each turn's attempt keeps of the debrief, in the order of the turns. */
+export function turnEvaluations(debrief: JouteDebrief): JouteTurnEvaluation[] {
+  const { rubricVersion, tip, privacyFlag, bestVersion } = debrief;
+  return debrief.turns.map(({ turn, criteria, detectedTechniques }) => ({
+    rubricVersion,
+    criteria,
+    detectedTechniques,
+    tip,
+    privacyFlag,
+    ...(turn === bestVersion.turn
+      ? { betterVersion: { technique: bestVersion.technique, text: bestVersion.text } }
+      : {}),
+  }));
 }

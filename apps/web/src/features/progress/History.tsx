@@ -1,4 +1,5 @@
 // F-56: every attempt, newest first, those of the tests marked as such.
+import { completedJouteIds } from "@talk/engine";
 import { ASSESSMENT_CONSTRAINT, type Attempt } from "@talk/shared";
 import { useState } from "react";
 
@@ -29,6 +30,8 @@ export function History({
 }) {
   const [shown, setShown] = useState(PAGE);
   if (attempts.length === 0) return <p className="hint">{t.empty}</p>;
+  // Only a whole joute has a debrief to ask for.
+  const whole = new Set(completedJouteIds(attempts));
   return (
     <section className="card" aria-labelledby="history-title">
       <h2 id="history-title">{t.title}</h2>
@@ -41,17 +44,26 @@ export function History({
               {test && <span className="badge">{t.test}</span>}
               <span className="attempt-date">{date.format(attempt.createdAt)}</span>
             </summary>
-            <p>{attempt.prompt.situation || attempt.prompt.instruction}</p>
+            <p>
+              {attempt.joute
+                ? attempt.prompt.instruction
+                : attempt.prompt.situation || attempt.prompt.instruction}
+            </p>
             <AttemptDetail attempt={attempt} />
             {attempt.evaluation === null && <p className="hint">{t.notEvaluated}</p>}
-            {/* A test resumes its evaluations from its results, and a joute is debriefed as a
-                whole (ADR 0013). */}
+            {/* A test resumes its evaluations from its results (ADR 0013); a joute is debriefed
+                whole, silent turns included. */}
             {attempt.evaluation === null &&
-              attempt.answerText !== "" &&
               !test &&
-              attempt.exerciseType !== "joute" && (
+              (attempt.joute ? whole.has(attempt.joute.id) : attempt.answerText !== "") && (
                 <Evaluate attempt={attempt} onEvaluate={onEvaluate} />
               )}
+            {attempt.joute && (
+              <p>
+                <span className="label">{messages.attempt.theirLine} : </span>
+                {attempt.prompt.situation}
+              </p>
+            )}
             {attempt.metrics.latencyMs !== null && (
               <p className="hint">
                 {messages.flashDrill.latency} :{" "}
@@ -114,7 +126,7 @@ function Evaluate({
           disabled={!online}
           onClick={() => void evaluate()}
         >
-          {t.evaluate}
+          {attempt.joute ? t.askDebrief : t.evaluate}
         </button>
       )}
     </>

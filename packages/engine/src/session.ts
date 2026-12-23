@@ -4,6 +4,7 @@
 import {
   type Attempt,
   type CorpusEntry,
+  JouteTurnEvaluation,
   ProductionEvaluation,
   type ProductionType,
   type Profile,
@@ -16,6 +17,7 @@ import {
 } from "@talk/shared";
 
 import { pickFlashDrill } from "./flash-drill.ts";
+import { pickPersona } from "./joute.ts";
 import { producibleItems } from "./production.ts";
 import { cardsLeftToday } from "./session-progress.ts";
 import { REVIEW_CARD_TYPES, type ReviewItem, planReviews } from "./review-session.ts";
@@ -37,8 +39,13 @@ export interface ComposeSessionInput {
   log: readonly Pick<ReviewLogData, "itemId" | "cardType" | "reviewedAt">[];
   /** Of the last session that did its production step (lastProductionType). */
   lastProduction: ProductionType | null;
+  /** Of the last session that did its repartie step (lastRepartieFormat). */
+  lastRepartie: RepartieFormat | null;
   now: Date;
 }
+
+/** What the repartie step is made of. */
+export type RepartieFormat = "drills" | "joute";
 
 /** Today's plan, fixed when the session is created. A step without content is left out. */
 export function composeSession(input: ComposeSessionInput): SessionPlan {
@@ -77,14 +84,22 @@ function production(input: ComposeSessionInput): SessionStep | null {
   return type ? { kind: "production", type, count: count[type], done: 0 } : null;
 }
 
-function repartie({ minutes, corpus, states, levels }: ComposeSessionInput): SessionStep | null {
+/** Drills; from level 2 they alternate with a joute (ADR 0013). */
+function repartie(input: ComposeSessionInput): SessionStep | null {
+  const { minutes, corpus, states, levels, lastRepartie } = input;
+  const level = levels.repartie;
   const drill = pickFlashDrill({
     corpus,
-    level: levels.repartie,
+    level,
     recentScenarioIds: [],
     unlockedTechniqueIds: unlockedTechniqueIds(corpus, states),
     random: () => 0,
   });
+  const hasJoute =
+    level >= 2 && pickPersona({ corpus, level, recentPersonaIds: [], random: () => 0 }) !== null;
+  if (hasJoute && (lastRepartie !== "joute" || !drill)) {
+    return { kind: "repartie", format: "joute", count: 1, done: 0 };
+  }
   return drill ? { kind: "repartie", count: DRILLS[minutes], done: 0 } : null;
 }
 
@@ -117,13 +132,25 @@ export function lastProductionType(
   return null;
 }
 
+/** The format of the latest repartie step that was used; null before the first. */
+export function lastRepartieFormat(
+  sessions: readonly Pick<Session, "plan" | "startedAt">[],
+): RepartieFormat | null {
+  const latestFirst = [...sessions].sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime());
+  for (const { plan } of latestFirst) {
+    const step = plan.steps.find((s) => s.kind === "repartie");
+    if (step && step.done > 0) return step.format ?? "drills";
+  }
+  return null;
+}
+
 export interface SummaryCriterion {
   rubricVersion: "repartie-v1" | "structuration-v1" | "production-v1";
   criterion: string;
 }
 
 export interface SessionSummary {
-  done: { cards: number; talks: number; productions: number; drills: number };
+  done: { cards: number; talks: number; productions: number; drills: number; joutes: number };
   /** null without any evaluation. */
   strength: SummaryCriterion | null;
   weakness: (SummaryCriterion & { improvement: string }) | null;
@@ -148,6 +175,11 @@ function graded({ answerMode, metrics, evaluation }: SummaryAttempt): Graded | n
   if (drill.success) {
     const { rubricVersion, criteria, improvement } = drill.data;
     return { rubricVersion, scores: scoresOf(criteria), improvement };
+  }
+  const turn = JouteTurnEvaluation.safeParse(evaluation);
+  if (turn.success) {
+    const { rubricVersion, criteria, tip } = turn.data;
+    return { rubricVersion, scores: scoresOf(criteria), improvement: tip };
   }
   const talk = StructurationEvaluation.safeParse(evaluation);
   if (talk.success) {
@@ -174,11 +206,12 @@ export function summarizeSession(
   plan: SessionPlan,
   attempts: readonly SummaryAttempt[],
 ): SessionSummary {
-  const done = { cards: 0, talks: 0, productions: 0, drills: 0 };
+  const done = { cards: 0, talks: 0, productions: 0, drills: 0, joutes: 0 };
   for (const step of plan.steps) {
     if (step.kind === "warmup") done.cards += step.done.length;
-    else if (step.kind === "repartie") done.drills += step.done;
-    else done[step.type === "talk" ? "talks" : "productions"] += step.done;
+    else if (step.kind === "repartie") {
+      done[step.format === "joute" ? "joutes" : "drills"] += step.done;
+    } else done[step.type === "talk" ? "talks" : "productions"] += step.done;
   }
 
   const evaluated = attempts.flatMap((attempt) => graded(attempt) ?? []);

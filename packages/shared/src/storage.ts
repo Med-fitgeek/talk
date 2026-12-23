@@ -210,7 +210,13 @@ export const SessionStep = z.discriminatedUnion("kind", [
     count: Count,
     done: Count,
   }),
-  z.object({ kind: z.literal("repartie"), count: Count, done: Count }),
+  // Drills, counted one by one, unless it is a joute, counted once whole (ADR 0013).
+  z.object({
+    kind: z.literal("repartie"),
+    format: z.literal("joute").optional(),
+    count: Count,
+    done: Count,
+  }),
 ]);
 export type SessionStep = z.infer<typeof SessionStep>;
 

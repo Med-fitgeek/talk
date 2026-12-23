@@ -51,6 +51,19 @@ describe("progress of the daily session", () => {
     expect(p.steps.map((s) => (s.kind === "warmup" ? null : s.done))).toEqual([null, 1, 1]);
   });
 
+  test("a joute counts for its step once its last turn is answered, a drill does not", () => {
+    const joutePlan: SessionPlan = {
+      minutes: 10,
+      steps: [{ kind: "repartie", format: "joute", count: 1, done: 0 }],
+    };
+    const turn = (n: number) => ({ turn: n, turns: 4 });
+    const done = (p: SessionPlan) => p.steps.map((s) => (s.kind === "warmup" ? null : s.done));
+    expect(done(recordSessionAttempt(joutePlan, "flash-drill"))).toEqual([0]);
+    expect(done(recordSessionAttempt(joutePlan, "joute", turn(3)))).toEqual([0]);
+    expect(done(recordSessionAttempt(joutePlan, "joute", turn(4)))).toEqual([1]);
+    expect(done(recordSessionAttempt(plan(), "joute", turn(4)))).toEqual([null, 0, 0]);
+  });
+
   test("what is left of the warm-up: the new notion until one of its cards is answered", () => {
     const [step] = plan().steps;
     if (step?.kind !== "warmup") throw new Error("no warm-up");

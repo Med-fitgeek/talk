@@ -34,6 +34,7 @@ export function Closing({
     done.talks > 0 && t.doneTalks(done.talks),
     done.productions > 0 && t.doneProductions(done.productions),
     done.drills > 0 && t.doneDrills(done.drills),
+    done.joutes > 0 && t.doneJoutes(done.joutes),
   ].filter((line) => line !== false);
 
   return (

@@ -25,6 +25,11 @@ export interface DrillAnswer {
   metrics: AnswerMetrics;
 }
 
+/** What the card shows and times: a drill, or one turn of a joute. */
+export type DrillCard = Omit<Drill, "scenario"> & {
+  scenario: Pick<Drill["scenario"], "context" | "theirLine" | "register">;
+};
+
 type Phase =
   | { kind: "intro" }
   | { kind: "answering"; mode: AnswerMode }
@@ -33,7 +38,7 @@ type Phase =
   | { kind: "failed"; message: string };
 
 export interface FlashDrillProps {
-  drill: Drill;
+  drill: DrillCard;
   answerMode: AnswerMode;
   onAnswerModeChange: (mode: AnswerMode) => void;
   onAnswered: (answer: DrillAnswer) => void;
@@ -42,6 +47,12 @@ export interface FlashDrillProps {
   skipLabel?: string | undefined;
   /** A test fixes the mode for all its answers (ADR 0012): no choice is offered. */
   fixedMode?: AnswerMode | undefined;
+  /** Heading of the card; "Drill éclair" without it. */
+  title?: string | undefined;
+  /** A turn of a joute: no start button, the chrono starts by itself once not held. */
+  autoStart?: boolean;
+  /** The line is being read: the chrono waits. */
+  held?: boolean;
   client?: Pick<ApiClient, "transcribe">;
   /** Monotonic clock in ms; injected by tests. */
   now?: () => number;
@@ -56,6 +67,9 @@ export function FlashDrill({
   onSkip,
   skipLabel,
   fixedMode,
+  title = t.title,
+  autoStart = false,
+  held = false,
   client = api,
   now = () => performance.now(),
 }: FlashDrillProps) {
@@ -159,19 +173,28 @@ export function FlashDrill({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [answeringMode, limitMs]);
 
-  async function start() {
-    if (mode === "voice") {
+  const started = useRef(false);
+  useEffect(() => {
+    if (!autoStart || held || started.current) return;
+    started.current = true;
+    void start();
+    // Once, when the line has been read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart, held]);
+
+  async function start(chosen: AnswerMode = mode) {
+    if (chosen === "voice") {
       const startedAt = await recorder.start();
       if (startedAt === null) return;
       recordingStartedAt.current = startedAt;
     }
-    setPhase({ kind: "answering", mode });
+    setPhase({ kind: "answering", mode: chosen });
   }
 
-  if (phase.kind === "intro") {
+  if (phase.kind === "intro" && !autoStart) {
     return (
       <section className="card" aria-labelledby="flash-drill-title">
-        <h2 id="flash-drill-title">{t.title}</h2>
+        <h2 id="flash-drill-title">{title}</h2>
         <p>{objective(drill)}</p>
         <p className="tag">{t.register[scenario.register]}</p>
         {fixedMode === undefined && (
@@ -222,7 +245,7 @@ export function FlashDrill({
       aria-labelledby="flash-drill-title"
     >
       <div className="drill-head">
-        <h2 id="flash-drill-title">{t.title}</h2>
+        <h2 id="flash-drill-title">{title}</h2>
         {phase.kind === "answering" && (
           <p className="timer" role="timer" aria-label={t.timerLabel}>
             {t.secondsLeft(secondsLeft)}
@@ -238,6 +261,15 @@ export function FlashDrill({
       <blockquote className="their-line" aria-label={t.theirLineLabel}>
         {scenario.theirLine}
       </blockquote>
+
+      {phase.kind === "intro" && recorder.state.status === "denied" && (
+        <>
+          <p role="alert">{t.micDenied}</p>
+          <button type="button" className="button" onClick={() => void start("text")}>
+            {t.modeText}
+          </button>
+        </>
+      )}
 
       {phase.kind === "answering" && (
         <>

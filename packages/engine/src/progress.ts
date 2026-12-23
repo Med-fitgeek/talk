@@ -6,6 +6,7 @@ import {
   type ItemStatus,
   ProductionEvaluation,
   ProductionSelfEvaluation,
+  JouteTurnEvaluation,
   RepartieEvaluation,
   RepartieSelfEvaluation,
   type ReviewLogData,
@@ -108,6 +109,21 @@ function structureScore({ itemIds, evaluation, answerMode, metrics }: Attempt): 
   ];
 }
 
+/** The repartie grades of an evaluated drill or joute turn; null for any other attempt. */
+function repartieCriteria({ exerciseType, evaluation }: Attempt) {
+  if (exerciseType === "flash-drill") {
+    return RepartieEvaluation.safeParse(evaluation).data?.criteria ?? null;
+  }
+  if (exerciseType !== "joute") return null;
+  return JouteTurnEvaluation.safeParse(evaluation).data?.criteria ?? null;
+}
+
+/** The chrono the turn was answered under. */
+function timeLimitOf({ prompt }: Attempt): number {
+  const found = prompt.constraints.find((c) => c.startsWith("timeLimitSeconds:"));
+  return Number(found?.split(":")[1] ?? DRILL_SECONDS);
+}
+
 export function weeklyProgress({
   attempts,
   logs,
@@ -131,14 +147,8 @@ export function weeklyProgress({
   const weeks = weeksUntil(first, current);
   const byWeek = weeks.map((week) => training.filter((a) => weekOf(a.createdAt) === week));
 
-  const drills = byWeek.map((of) =>
-    of.flatMap((a) => {
-      const evaluation = RepartieEvaluation.safeParse(a.evaluation);
-      return a.exerciseType === "flash-drill" && evaluation.success
-        ? [evaluation.data.criteria]
-        : [];
-    }),
-  );
+  // The turns of a joute are graded on the rubric of the drills (repartie-v1).
+  const drills = byWeek.map((of) => of.flatMap((a) => repartieCriteria(a) ?? []));
   const criterion = (name: "pertinence" | "ton" | "concision" | "effet") =>
     drills.map((of) => mean(of.map((d) => d[name].score)));
 
@@ -146,7 +156,9 @@ export function weeklyProgress({
     byWeek.map((of) =>
       median(
         of.flatMap((a) =>
-          a.exerciseType === "flash-drill" && a.answerMode === mode && a.metrics.latencyMs !== null
+          (a.exerciseType === "flash-drill" || repartieCriteria(a) !== null) &&
+          a.answerMode === mode &&
+          a.metrics.latencyMs !== null
             ? [a.metrics.latencyMs]
             : [],
         ),
@@ -177,14 +189,14 @@ export function weeklyProgress({
         mean(
           of.flatMap((a) => {
             const answered = a.answerText !== "";
+            // A turn of a joute left before its end has no debrief, and is not plotted.
             const plotted =
-              a.exerciseType === "flash-drill" &&
-              (!answered || RepartieEvaluation.safeParse(a.evaluation).success);
+              repartieCriteria(a) !== null || (a.exerciseType === "flash-drill" && !answered);
             if (!plotted) return [];
             const score = rapiditeScore({
               answered,
               latencyMs: a.metrics.latencyMs,
-              timeLimitSeconds: DRILL_SECONDS,
+              timeLimitSeconds: a.exerciseType === "joute" ? timeLimitOf(a) : DRILL_SECONDS,
             });
             return score === null ? [] : [score];
           }),

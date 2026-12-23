@@ -84,6 +84,8 @@ export {
   composeSession,
   dailySession,
   lastProductionType,
+  lastRepartieFormat,
+  type RepartieFormat,
   summarizeSession,
 } from "./session.ts";
 export {
@@ -122,5 +124,7 @@ export {
   jouteTurns,
   pickPersona,
   startJoute,
+  storedJoute,
+  turnEvaluations,
   unlockedRegisters,
 } from "./joute.ts";

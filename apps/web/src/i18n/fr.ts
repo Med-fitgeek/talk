@@ -145,6 +145,28 @@ export const fr = {
     unmeasured: "non mesuré",
     next: "Drill suivant",
   },
+  joute: {
+    title: "Joute",
+    objective: (turns: number) =>
+      `${String(turns)} répliques chronométrées, puis un debrief. Une joute quittée avant la fin ne compte pas.`,
+    start: "Lancer la joute",
+    offline: "La joute demande une connexion réseau.",
+    noPersona: "Aucun personnage disponible pour ton niveau.",
+    turn: (number: number, total: number) => `Tour ${String(number)} sur ${String(total)}`,
+    against: (name: string) => `Joute contre ${name}`,
+    reading: "La réplique est lue.",
+    skipReading: "Passer la lecture",
+    replying: (name: string) => `${name} répond…`,
+    retry: "Réessayer",
+    writeInstead: "Répondre à l'écrit",
+    debrief: "Debrief",
+    debriefing: "Debrief en cours…",
+    debriefLater: "Tes réponses sont gardées : tu peux aussi le demander depuis l'historique.",
+    askAgain: "Redemander le debrief",
+    tip: "La piste",
+    betterVersion: "Une meilleure version",
+    again: "Nouvelle joute",
+  },
   nav: {
     label: "Navigation",
     today: "Aujourd'hui",
@@ -172,6 +194,7 @@ export const fr = {
       repartie: {
         drill: "Drill éclair",
         imposed: "Drill à technique imposée",
+        joute: "Joute",
         cards: "Cartes des techniques",
       },
       structuration: { talk: "Prise de parole", cards: "Carte du cadre" },
@@ -182,11 +205,15 @@ export const fr = {
   session: {
     title: "Session du jour",
     /** Only the steps the session will have. */
-    intro: (minutes: number, kinds: readonly ("warmup" | "production" | "repartie")[]) => {
+    intro: (
+      minutes: number,
+      kinds: readonly ("warmup" | "production" | "repartie" | "joute")[],
+    ) => {
       const names = {
         warmup: "tes révisions",
         production: "un temps de production",
         repartie: "des drills",
+        joute: "une joute",
       };
       const parts = kinds.map((kind) => names[kind]);
       const last = parts.pop();
@@ -202,6 +229,7 @@ export const fr = {
       talk: "Prise de parole",
       items: "Production",
       repartie: "Repartie",
+      joute: "Joute",
     },
     cards: (done: number, total: number) =>
       `${String(done)} sur ${String(total)} ${total === 1 ? "carte" : "cartes"}`,
@@ -217,6 +245,7 @@ export const fr = {
     doneTalks: (n: number) => (n === 1 ? "1 prise de parole" : `${String(n)} prises de parole`),
     doneProductions: (n: number) => (n === 1 ? "1 production" : `${String(n)} productions`),
     doneDrills: (n: number) => (n === 1 ? "1 drill éclair" : `${String(n)} drills éclairs`),
+    doneJoutes: (n: number) => (n === 1 ? "1 joute" : `${String(n)} joutes`),
     strength: "Point fort",
     weakness: "Point à travailler",
     rubrics: {
@@ -271,14 +300,19 @@ export const fr = {
     test: "Test",
     notEvaluated: "Pas d'évaluation pour cette réponse.",
     evaluate: "Évaluer",
+    askDebrief: "Demander le debrief de la joute",
     evaluateNeedsNetwork: "L'évaluation demande une connexion réseau.",
     more: "Voir plus",
   },
   attempt: {
+    turn: (number: number, total: number) => `Tour ${String(number)} sur ${String(total)}`,
+    theirLine: "On te dit",
     yourAnswer: "Ta réponse",
     noAnswer: "Sans réponse",
   },
   settings: {
+    voiceTitle: "Joute",
+    opponentVoice: "Lire les répliques de l'adversaire à voix haute",
     duration: "Durée de la session",
     durationHint: "Elle vaut à partir de la prochaine session créée.",
     minutes: (n: number) => `${String(n)} minutes`,

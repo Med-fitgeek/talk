@@ -2,6 +2,8 @@ import {
   EvaluateDelta,
   EvaluateDone,
   type EvaluateRequest,
+  JouteDone,
+  type JouteRequest,
   type PushSubscriptionJson,
   ReminderScheduled,
   Transcript,
@@ -74,18 +76,28 @@ export function createApiClient({ baseUrl, token, fetch: fetchImpl = fetch }: Ap
       handlers: EvaluateHandlers = {},
     ): Promise<EvaluateDone> {
       const res = await sendJson("POST", "/evaluate", request);
-      for await (const { event, data } of serverSentEvents(res)) {
-        if (event === "delta") handlers.onDelta?.(EvaluateDelta.parse(JSON.parse(data)).text);
-        else if (event === "retry") handlers.onRetry?.();
-        else if (event === "done") return EvaluateDone.parse(JSON.parse(data));
-        else if (event === "error") {
-          const body = JSON.parse(data) as { error?: unknown };
-          throw new ApiError(res.status, typeof body.error === "string" ? body.error : "unknown");
-        }
-      }
-      throw new ApiError(res.status, "evaluation_failed");
+      return EvaluateDone.parse(await doneOf(res, handlers));
+    },
+    /** POST /joute: the character's next line, or the debrief after the last answer (F-21). */
+    async joute(request: JouteRequest, handlers: EvaluateHandlers = {}): Promise<JouteDone> {
+      const res = await sendJson("POST", "/joute", request);
+      return JouteDone.parse(await doneOf(res, handlers));
     },
   };
+}
+
+/** Passes the pieces on as they arrive; resolves with the data of the "done" event. */
+async function doneOf(res: Response, handlers: EvaluateHandlers): Promise<unknown> {
+  for await (const { event, data } of serverSentEvents(res)) {
+    if (event === "delta") handlers.onDelta?.(EvaluateDelta.parse(JSON.parse(data)).text);
+    else if (event === "retry") handlers.onRetry?.();
+    else if (event === "done") return JSON.parse(data) as unknown;
+    else if (event === "error") {
+      const body = JSON.parse(data) as { error?: unknown };
+      throw new ApiError(res.status, typeof body.error === "string" ? body.error : "unknown");
+    }
+  }
+  throw new ApiError(res.status, "evaluation_failed");
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>;

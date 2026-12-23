@@ -14,6 +14,7 @@ import { type ApiClient, api } from "../../api/client.ts";
 import { messages } from "../../i18n/index.ts";
 import type { Store } from "../../storage/index.ts";
 import { evaluateStored, productionOf } from "../feedback/stored-evaluation.ts";
+import { debriefJoute } from "../joute/stored-joute.ts";
 import { techniqueCatalogue } from "../reviews/review-states.ts";
 import { Streak } from "../streak/Streak.tsx";
 import { format } from "./formats.ts";
@@ -47,7 +48,7 @@ export interface ProgressScreenProps {
   unlockedTechniqueIds?: ReadonlySet<string>;
   /** An answer evaluated from the history counts as it would have at once (ADR 0010). */
   onProduction?: (itemId: string, cardType: string, valid: boolean, at: Date) => void;
-  client?: Pick<ApiClient, "evaluate">;
+  client?: Pick<ApiClient, "evaluate" | "joute">;
   now?: Date;
 }
 
@@ -84,10 +85,7 @@ export function ProgressScreen({
   if (failed) return <p role="alert">{t.failed}</p>;
   if (!data) return null;
 
-  async function evaluate(attempt: Attempt) {
-    const techniques = techniqueCatalogue(corpus, level, unlockedTechniqueIds);
-    const changes = await evaluateStored(corpus, attempt, techniques, client);
-    const updated = await store.updateAttempt(attempt.id, changes);
+  function keep(updated: Attempt) {
     setData(
       (current) =>
         current && {
@@ -95,6 +93,26 @@ export function ProgressScreen({
           attempts: current.attempts.map((a) => (a.id === updated.id ? updated : a)),
         },
     );
+  }
+
+  async function evaluate(attempt: Attempt) {
+    if (attempt.joute && data) {
+      // A joute is debriefed whole, whichever of its turns asked.
+      const known = techniqueCatalogue(corpus, level, unlockedTechniqueIds);
+      const { changes } = await debriefJoute(
+        corpus,
+        data.attempts,
+        attempt.joute.id,
+        known,
+        client,
+      );
+      for (const turn of changes) keep(await store.updateAttempt(turn.id, turn.changes));
+      return;
+    }
+    const techniques = techniqueCatalogue(corpus, level, unlockedTechniqueIds);
+    const changes = await evaluateStored(corpus, attempt, techniques, client);
+    const updated = await store.updateAttempt(attempt.id, changes);
+    keep(updated);
     const production = productionOf(updated);
     if (production) {
       const { itemId, cardType, valid } = production;

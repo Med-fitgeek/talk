@@ -1,4 +1,4 @@
-import type { CorpusEntry } from "@talk/shared";
+import type { CorpusEntry, JouteDebrief } from "@talk/shared";
 import { describe, expect, test } from "vitest";
 
 import {
@@ -8,6 +8,8 @@ import {
   isLastTurnAnswered,
   jouteTurns,
   pickPersona,
+  storedJoute,
+  turnEvaluations,
   startJoute,
   unlockedRegisters,
 } from "./joute.ts";
@@ -97,5 +99,35 @@ describe("the joute (F-21, ADR 0013)", () => {
       { joute: undefined },
     ];
     expect(completedJouteIds(attempts)).toEqual(["finie"]);
+  });
+});
+
+describe("the debrief of a stored joute", () => {
+  const turn = (n: number, id = "j") => ({ joute: { id, turn: n, turns: 4 }, n });
+
+  test("is asked for the turns of a whole joute, in order", () => {
+    const attempts = [turn(3), turn(1), turn(4), turn(2), turn(1, "autre")];
+    expect(storedJoute(attempts, "j")?.map((a) => a.n)).toEqual([1, 2, 3, 4]);
+    expect(storedJoute(attempts, "autre")).toBeNull();
+  });
+
+  test("gives each turn its grades, the tip, and the better version to the weakest", () => {
+    const criteria = { pertinence: { score: 1, justification: "J" } };
+    const graded = (n: number) => ({ turn: n, criteria, detectedTechniques: [] });
+    const [first, second] = turnEvaluations({
+      rubricVersion: "repartie-v1",
+      turns: [graded(1), graded(2)],
+      bestVersion: { turn: 2, technique: "technique.a", text: "Mieux." },
+      tip: "Une piste.",
+      privacyFlag: false,
+    } as unknown as JouteDebrief);
+    expect(first).toEqual({
+      rubricVersion: "repartie-v1",
+      criteria,
+      detectedTechniques: [],
+      tip: "Une piste.",
+      privacyFlag: false,
+    });
+    expect(second?.betterVersion).toEqual({ technique: "technique.a", text: "Mieux." });
   });
 });

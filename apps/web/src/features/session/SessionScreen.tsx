@@ -9,9 +9,11 @@ import {
   dailySession,
   isStepDone,
   lastProductionType,
+  lastRepartieFormat,
   nextStep,
   parisDayOf,
   pickFlashDrill,
+  pickPersona,
   pickTopic,
   presentedFramework,
   producibleItems,
@@ -35,8 +37,13 @@ import { messages } from "../../i18n/index.ts";
 import { useOnline } from "../../network/useOnline.ts";
 import type { Store } from "../../storage/index.ts";
 import { DrillScreen } from "../flash-drill/DrillScreen.tsx";
+import { JouteScreen } from "../joute/JouteScreen.tsx";
 import { ProductionScreen } from "../production/ProductionScreen.tsx";
-import { frameworkCatalogue, imposableTechniques } from "../reviews/review-states.ts";
+import {
+  frameworkCatalogue,
+  imposableTechniques,
+  techniqueCatalogue,
+} from "../reviews/review-states.ts";
 import { ReviewsScreen } from "../reviews/ReviewsScreen.tsx";
 import { SpeakingScreen } from "../speaking/SpeakingScreen.tsx";
 import { Closing } from "./Closing.tsx";
@@ -66,7 +73,7 @@ export interface SessionScreenProps {
   onTechniqueProduction: (techniqueId: string, valid: boolean, at: Date) => void;
   onAnswerModeChange: (mode: AnswerMode) => void;
   onOpenFree: () => void;
-  client?: Pick<ApiClient, "transcribe" | "evaluate">;
+  client?: Pick<ApiClient, "transcribe" | "evaluate" | "joute">;
   random?: () => number;
   now?: () => Date;
 }
@@ -76,7 +83,7 @@ type Running =
   | { key: number; kind: "warmup"; planned: ReviewPlan }
   | {
       key: number;
-      kind: "talk" | "items" | "repartie";
+      kind: "talk" | "items" | "repartie" | "joute";
       number: number;
       total: number;
       /** What the session already used, most recent first. */
@@ -148,7 +155,7 @@ export function SessionScreen({
       });
       await record((session) => ({
         attemptIds: [...session.attemptIds, saved.id],
-        plan: recordSessionAttempt(session.plan, saved.exerciseType),
+        plan: recordSessionAttempt(session.plan, saved.exerciseType, saved.joute),
       }));
       return saved;
     },
@@ -169,6 +176,10 @@ export function SessionScreen({
         return left.cards.some((c) => known(c.itemId)) || known(left.newItemId ?? "");
       }
       case "repartie":
+        if (step.format === "joute") {
+          const level = profile.levels.repartie;
+          return pickPersona({ corpus, level, recentPersonaIds: [], random }) !== null;
+        }
         return (
           pickFlashDrill({
             corpus,
@@ -223,7 +234,7 @@ export function SessionScreen({
         .flatMap((attempt) => attempt.itemIds);
       setRunning({
         key,
-        kind: step.kind === "repartie" ? "repartie" : step.type,
+        kind: step.kind === "repartie" ? (step.format ?? "repartie") : step.type,
         number: step.done + 1,
         total: step.count,
         recent,
@@ -242,6 +253,7 @@ export function SessionScreen({
       levels: profile.levels,
       log,
       lastProduction: lastProductionType(list),
+      lastRepartie: lastRepartieFormat(list),
       now: now(),
     });
   }
@@ -323,6 +335,22 @@ export function SessionScreen({
             random={random}
           />
         )}
+        {running.kind === "joute" && (
+          <JouteScreen
+            key={running.key}
+            corpus={corpus}
+            level={profile.levels.repartie}
+            techniques={techniqueCatalogue(corpus, profile.levels.repartie, unlocked)}
+            answerMode={profile.defaultAnswerMode}
+            onAnswerModeChange={onAnswerModeChange}
+            opponentVoice={profile.opponentVoice}
+            store={sessionStore}
+            client={client}
+            onNext={next}
+            nextLabel={t.continue}
+            random={random}
+          />
+        )}
         {running.kind === "talk" && (
           <SpeakingScreen
             key={running.key}
@@ -376,7 +404,7 @@ export function SessionScreen({
         <ul className="session-steps">
           {plan.steps.map((step, i) => (
             <li key={i} data-done={isStepDone(step)}>
-              <span>{t.steps[step.kind === "production" ? step.type : step.kind]}</span>
+              <span>{t.steps[stepName(step)]}</span>
               <span>
                 {step.kind === "warmup"
                   ? t.cards(
@@ -392,7 +420,9 @@ export function SessionScreen({
         <p>
           {t.intro(
             profile.sessionMinutes,
-            compose(sessions).steps.map((step) => step.kind),
+            compose(sessions).steps.map((step) =>
+              step.kind === "repartie" ? (step.format ?? step.kind) : step.kind,
+            ),
           )}
         </p>
       )}
@@ -406,4 +436,10 @@ export function SessionScreen({
       )}
     </section>
   );
+}
+
+/** The label of a step in the list of the plan. */
+function stepName(step: SessionStep) {
+  if (step.kind === "production") return step.type;
+  return step.kind === "repartie" ? (step.format ?? step.kind) : step.kind;
 }
