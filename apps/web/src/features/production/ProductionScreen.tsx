@@ -30,6 +30,11 @@ export interface ProductionScreenProps {
   /** An item was produced, validly or not; recorded on its name card. */
   onProduction: (itemId: string, cardType: string, valid: boolean, at: Date) => void;
   client?: Pick<ApiClient, "transcribe" | "evaluate">;
+  /** Items just produced, kept out of the next pick. */
+  initialRecent?: readonly string[];
+  /** Takes over after the feedback: the daily session decides what comes next. */
+  onNext?: () => void;
+  nextLabel?: string;
   random?: () => number;
   now?: () => Date;
 }
@@ -45,10 +50,13 @@ export function ProductionScreen({
   store,
   onProduction,
   client = api,
+  initialRecent = [],
+  onNext,
+  nextLabel,
   random = Math.random,
   now = () => new Date(),
 }: ProductionScreenProps) {
-  const [recent, setRecent] = useState<string[]>([]);
+  const [recent, setRecent] = useState<string[]>(() => [...initialRecent]);
   const [exercise, setExercise] = useState<Exercise | null>(null);
   const [answer, setAnswer] = useState<ProductionAnswer | null>(null);
   const [round, setRound] = useState(0);
@@ -65,6 +73,10 @@ export function ProductionScreen({
   }
 
   function finish(done: ProductionItem) {
+    if (onNext) {
+      onNext();
+      return;
+    }
     setRecent((current) => [done.id, ...current].slice(0, RECENT_LIMIT));
     setExercise(null);
     setAnswer(null);
@@ -113,6 +125,7 @@ export function ProductionScreen({
               onNext={() => {
                 finish(exercise.item);
               }}
+              nextLabel={nextLabel}
             />
           )}
         </>

@@ -40,6 +40,7 @@ export interface FeedbackProps {
   client: Pick<ApiClient, "evaluate">;
   store: Pick<Store, "addAttempt" | "updateAttempt">;
   onNext: () => void;
+  nextLabel?: string | undefined;
   /** Called with the validated evaluation, e.g. to count the imposed technique's production. */
   onEvaluated?: (evaluation: RepartieEvaluation, at: Date) => void;
 }
@@ -48,7 +49,15 @@ export interface FeedbackProps {
  * F-60, F-61: the attempt is stored at once, evaluated in the background while the learner may
  * rate it, then shown criterion by criterion as it streams (NF-01).
  */
-export function Feedback({ drill, answer, client, store, onNext, onEvaluated }: FeedbackProps) {
+export function Feedback({
+  drill,
+  answer,
+  client,
+  store,
+  onNext,
+  nextLabel,
+  onEvaluated,
+}: FeedbackProps) {
   const imposed = drill.imposedTechniqueId !== null;
   const selfCriteria: readonly CriterionKey[] = imposed
     ? [...SELF_CRITERIA, "technique"]
@@ -194,7 +203,7 @@ export function Feedback({ drill, answer, client, store, onNext, onEvaluated }: 
 
       {selfStep === "done" && (
         <button type="button" className="button" onClick={onNext}>
-          {td.next}
+          {nextLabel ?? td.next}
         </button>
       )}
     </section>

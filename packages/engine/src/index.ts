@@ -23,6 +23,7 @@ export {
   dueReviews,
   isValidProduction,
   isValidTechniqueProduction,
+  parisDayOf,
   recordProduction,
   reviewLogEntry,
 } from "./review.ts";
@@ -82,3 +83,11 @@ export {
   lastProductionType,
   summarizeSession,
 } from "./session.ts";
+export {
+  cardsLeftToday,
+  isStepDone,
+  nextStep,
+  recordSessionAttempt,
+  recordSessionCard,
+  warmupLeft,
+} from "./session-progress.ts";

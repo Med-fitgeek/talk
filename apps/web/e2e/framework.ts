@@ -10,6 +10,16 @@ export const PREP_SHIPPED = /^status: validated$/m.test(
 
 export const PREP_STEPS = ["Point", "Raison", "Exemple", "Point"];
 
+/** The exercises outside the daily session, where the app opens. */
+export async function openFree(page: Page) {
+  await page.getByRole("button", { name: "Libre" }).click();
+}
+
+export async function reloadFree(page: Page) {
+  await page.reload();
+  await openFree(page);
+}
+
 /** Types the steps of the card on screen. */
 export async function answerSteps(page: Page) {
   const reviews = page.getByRole("region", { name: "Révisions du jour" });
@@ -26,7 +36,7 @@ export async function answerSteps(page: Page) {
 export async function introducePrep(page: Page, at: string) {
   if (!PREP_SHIPPED) return;
   await page.clock.setFixedTime(new Date(at));
-  await page.reload();
+  await reloadFree(page);
   await page.getByRole("button", { name: "Commencer" }).click();
   await page.getByRole("button", { name: "Passer à la carte" }).click();
   await answerSteps(page);

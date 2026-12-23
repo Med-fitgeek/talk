@@ -93,7 +93,57 @@ export const fr = {
   nav: {
     label: "Navigation",
     today: "Aujourd'hui",
+    free: "Libre",
+    progress: "Progression",
+    settings: "Réglages",
+    freeLabel: "Mode libre",
+    exercises: "Exercices",
     techniques: "Techniques",
+  },
+  session: {
+    title: "Session du jour",
+    intro: (minutes: number) =>
+      `${String(minutes)} minutes environ : tes révisions, un temps de production, puis des drills.`,
+    start: "Commencer la session",
+    resume: "Reprendre la session",
+    steps: {
+      warmup: "Échauffement",
+      talk: "Prise de parole",
+      items: "Production",
+      repartie: "Repartie",
+    },
+    cards: (done: number, total: number) =>
+      `${String(done)} sur ${String(total)} ${total === 1 ? "carte" : "cartes"}`,
+    units: (done: number, total: number) => `${String(done)} sur ${String(total)}`,
+    current: (step: string, number: number, total: number) =>
+      total === 1 ? step : `${step} : ${String(number)} sur ${String(total)}`,
+    continue: "Continuer",
+    offline: "Hors-ligne, seules les révisions se font. Le reste t'attend au retour du réseau.",
+    nothing: "Rien au programme aujourd'hui. Le mode libre reste ouvert.",
+    finished: "Session terminée.",
+    done: "Ce que tu as fait",
+    doneCards: (n: number) => (n === 1 ? "1 carte révisée" : `${String(n)} cartes révisées`),
+    doneTalks: (n: number) => (n === 1 ? "1 prise de parole" : `${String(n)} prises de parole`),
+    doneProductions: (n: number) => (n === 1 ? "1 production" : `${String(n)} productions`),
+    doneDrills: (n: number) => (n === 1 ? "1 drill éclair" : `${String(n)} drills éclairs`),
+    strength: "Point fort",
+    weakness: "Point à travailler",
+    rubrics: {
+      "repartie-v1": "repartie",
+      "structuration-v1": "prise de parole",
+      "production-v1": "production",
+    },
+    criterion: (name: string, rubric: string) => `${name} (${rubric})`,
+    toFree: "Continuer en mode libre",
+  },
+  progress: {
+    title: "Progression",
+    soon: "Le tableau de progression arrive bientôt. Tes réponses sont déjà gardées sur l'appareil.",
+  },
+  settings: {
+    duration: "Durée de la session",
+    durationHint: "Elle vaut à partir de la prochaine session créée.",
+    minutes: (n: number) => `${String(n)} minutes`,
   },
   catalogue: {
     title: "Techniques",

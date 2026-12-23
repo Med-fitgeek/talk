@@ -6,7 +6,13 @@ import {
   recordProduction,
   unlockedTechniqueIds,
 } from "@talk/engine";
-import type { Profile, ProfileSettings, ReviewLogData, ReviewStateRecord } from "@talk/shared";
+import type {
+  AnswerMode,
+  Profile,
+  ProfileSettings,
+  ReviewLogData,
+  ReviewStateRecord,
+} from "@talk/shared";
 import { useEffect, useState } from "react";
 import corpus from "virtual:corpus";
 import { useRegisterSW } from "virtual:pwa-register/react";
@@ -28,8 +34,13 @@ import {
   upsertState,
 } from "./features/reviews/review-states.ts";
 import { ReminderSettings } from "./features/reminder/ReminderSettings.tsx";
+import { SessionScreen } from "./features/session/SessionScreen.tsx";
+import { DurationSettings } from "./features/settings/DurationSettings.tsx";
 import { messages } from "./i18n/index.ts";
 import { type Store, requestPersistentStorage, store as defaultStore } from "./storage/index.ts";
+
+const VIEWS = ["today", "free", "progress", "settings"] as const;
+type View = (typeof VIEWS)[number];
 
 export function App({ store = defaultStore }: { store?: Store }) {
   const {
@@ -38,7 +49,12 @@ export function App({ store = defaultStore }: { store?: Store }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [reviews, setReviews] = useState<Reviews | null>(null);
   const [reviewStates, setReviewStates] = useState<ReviewState[] | null>(null);
-  const [view, setView] = useState<"today" | "techniques">("today");
+  const [log, setLog] = useState<ReviewLogData[] | null>(null);
+  const [view, setView] = useState<View>("today");
+  // The last of "today" and "free" seen stays mounted under the other views, so that an exercise
+  // in progress survives a look elsewhere. The two are never mounted together.
+  const [practice, setPractice] = useState<"today" | "free">("today");
+  const [freeTab, setFreeTab] = useState<"exercises" | "techniques">("exercises");
 
   useEffect(() => {
     void store.getProfile().then(setProfile);
@@ -46,6 +62,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
     void store.listReviewStates().then((records) => {
       setReviewStates(records.map(toEngineState));
     });
+    void store.listReviewLogs().then(setLog);
     // ADR 0002: data lives only here, so ask the browser to keep it.
     void requestPersistentStorage();
   }, [store]);
@@ -61,6 +78,12 @@ export function App({ store = defaultStore }: { store?: Store }) {
   /** An answer to a card also goes into the review log. */
   async function saveCardReview(state: ReviewState, answer: ReviewLogData) {
     keepState(await store.recordCardReview(toStoredState(state), answer));
+    setLog((current) => [...(current ?? []), answer]);
+  }
+
+  function open(target: View) {
+    setView(target);
+    if (target === "today" || target === "free") setPractice(target);
   }
 
   function keepState(record: ReviewStateRecord) {
@@ -80,8 +103,18 @@ export function App({ store = defaultStore }: { store?: Store }) {
     if (record) await saveReviewState(recordProduction(toEngineState(record), { valid, at }));
   }
 
+  function recordProductionOf(itemId: string, cardType: string, valid: boolean, at: Date) {
+    void recordItemProduction(itemId, cardType, valid, at);
+  }
+
+  /** F-10: the mode chosen for an exercise becomes the profile's default. */
+  function changeAnswerMode(defaultAnswerMode: AnswerMode) {
+    void updateProfile({ defaultAnswerMode });
+  }
+
   // Techniques their framework opened (F-32).
   const unlocked = unlockedTechniqueIds(corpus, reviewStates ?? []);
+  const items = profile ? reviewCatalogue(corpus, profile.levels, unlocked) : [];
 
   return (
     <main className="app">
@@ -99,28 +132,65 @@ export function App({ store = defaultStore }: { store?: Store }) {
         ) : (
           <>
             <nav className="tabs" aria-label={messages.nav.label}>
-              {(["today", "techniques"] as const).map((target) => (
+              {VIEWS.map((target) => (
                 <button
                   key={target}
                   type="button"
                   className="tab"
                   aria-current={view === target ? "page" : undefined}
                   onClick={() => {
-                    setView(target);
+                    open(target);
                   }}
                 >
                   {messages.nav[target]}
                 </button>
               ))}
             </nav>
-            {/* Hidden rather than unmounted: a drill or review in progress survives a look at the catalogue. */}
-            <div hidden={view !== "today"}>
-              {reviews && reviewStates && (
-                <>
+            {practice === "today" && reviews && reviewStates && log && (
+              <div hidden={view !== "today"}>
+                <SessionScreen
+                  corpus={corpus}
+                  items={items}
+                  profile={profile}
+                  states={reviewStates}
+                  unlocked={unlocked}
+                  reviews={reviews}
+                  log={log}
+                  store={store}
+                  onCardAnswer={saveCardReview}
+                  onProduction={recordProductionOf}
+                  onTechniqueProduction={recordTechniqueProduction}
+                  onAnswerModeChange={changeAnswerMode}
+                  onOpenFree={() => {
+                    open("free");
+                  }}
+                />
+              </div>
+            )}
+            {practice === "free" && reviews && reviewStates && log && (
+              <div hidden={view !== "free"}>
+                <nav className="tabs" aria-label={messages.nav.freeLabel}>
+                  {(["exercises", "techniques"] as const).map((target) => (
+                    <button
+                      key={target}
+                      type="button"
+                      className="tab"
+                      aria-current={freeTab === target ? "page" : undefined}
+                      onClick={() => {
+                        setFreeTab(target);
+                      }}
+                    >
+                      {messages.nav[target]}
+                    </button>
+                  ))}
+                </nav>
+                {/* Hidden rather than unmounted: a drill in progress survives a look at the catalogue. */}
+                <div hidden={freeTab !== "exercises"}>
                   <ReviewsScreen
-                    items={reviewCatalogue(corpus, profile.levels, unlocked)}
+                    items={items}
                     states={reviewStates}
                     reviews={reviews}
+                    log={log}
                     onSave={saveCardReview}
                   />
                   <SpeakingScreen
@@ -130,20 +200,14 @@ export function App({ store = defaultStore }: { store?: Store }) {
                     level={profile.levels.structuration}
                     answerMode={profile.defaultAnswerMode}
                     store={store}
-                    onAnswerModeChange={(defaultAnswerMode) =>
-                      void updateProfile({ defaultAnswerMode })
-                    }
-                    onProduction={(itemId, cardType, valid, at) =>
-                      void recordItemProduction(itemId, cardType, valid, at)
-                    }
+                    onAnswerModeChange={changeAnswerMode}
+                    onProduction={recordProductionOf}
                   />
                   <ProductionScreen
-                    items={reviewCatalogue(corpus, profile.levels, unlocked)}
+                    items={items}
                     states={reviewStates}
                     store={store}
-                    onProduction={(itemId, cardType, valid, at) =>
-                      void recordItemProduction(itemId, cardType, valid, at)
-                    }
+                    onProduction={recordProductionOf}
                   />
                   <DrillScreen
                     corpus={corpus}
@@ -154,24 +218,36 @@ export function App({ store = defaultStore }: { store?: Store }) {
                     unlockedTechniqueIds={unlocked}
                     onTechniqueProduction={recordTechniqueProduction}
                     // F-10: the mode chosen for a drill becomes the profile's default.
-                    onAnswerModeChange={(defaultAnswerMode) =>
-                      void updateProfile({ defaultAnswerMode })
-                    }
+                    onAnswerModeChange={changeAnswerMode}
                   />
-                </>
-              )}
-              <MicTest />
-              <ReminderSettings
-                reminderTime={profile.reminderTime}
-                onReminderTimeChange={(reminderTime) => updateProfile({ reminderTime })}
-              />
-            </div>
-            {view === "techniques" && reviewStates && (
-              <TechniquesPage
-                catalogue={techniqueCatalogue(corpus, profile.levels.repartie, unlocked)}
-                frameworks={frameworkCatalogue(corpus, profile.levels.structuration)}
-                states={reviewStates}
-              />
+                </div>
+                {freeTab === "techniques" && (
+                  <TechniquesPage
+                    catalogue={techniqueCatalogue(corpus, profile.levels.repartie, unlocked)}
+                    frameworks={frameworkCatalogue(corpus, profile.levels.structuration)}
+                    states={reviewStates}
+                  />
+                )}
+              </div>
+            )}
+            {view === "progress" && (
+              <section className="card" aria-labelledby="progress-title">
+                <h2 id="progress-title">{messages.progress.title}</h2>
+                <p>{messages.progress.soon}</p>
+              </section>
+            )}
+            {view === "settings" && (
+              <>
+                <DurationSettings
+                  minutes={profile.sessionMinutes}
+                  onChange={(sessionMinutes) => void updateProfile({ sessionMinutes })}
+                />
+                <ReminderSettings
+                  reminderTime={profile.reminderTime}
+                  onReminderTimeChange={(reminderTime) => updateProfile({ reminderTime })}
+                />
+                <MicTest />
+              </>
             )}
           </>
         ))}

@@ -1,18 +1,17 @@
 import { expect, test } from "@playwright/test";
 
-import { PREP_SHIPPED } from "./framework.ts";
+import { PREP_SHIPPED, openFree, reloadFree } from "./framework.ts";
 
 // T2.2b (F-22, F-02): every unlocked technique can be read without network.
 test("the technique catalogue opens offline, in the roadmap order", async ({ page, context }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "J'ai compris" }).click();
-  // The notice closes once the profile is stored: reloading before that would bring it back.
-  await expect(page.getByRole("button", { name: "Techniques" })).toBeVisible();
+  await openFree(page);
   await expect(page.getByText(/prête à fonctionner hors-ligne/)).toBeVisible();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
 
   await context.setOffline(true);
-  await page.reload();
+  await reloadFree(page);
   await page.getByRole("button", { name: "Techniques" }).click();
 
   const level1 = page.getByRole("region", { name: "Niveau 1" });

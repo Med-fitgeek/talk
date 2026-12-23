@@ -40,6 +40,12 @@ describe("privacy notice (F-05)", () => {
     await db.delete();
   });
 
+  /** The exercises outside the daily session. */
+  async function openFree() {
+    fireEvent.click(await screen.findByRole("button", { name: "Libre" }));
+    return screen.findByRole("heading", { name: "Drill éclair" });
+  }
+
   test("on first use, only the notice shows until it is acknowledged", async () => {
     const store = new DexieStore(db);
     render(<App store={store} />);
@@ -51,7 +57,7 @@ describe("privacy notice (F-05)", () => {
     expect(screen.queryByRole("heading", { name: "Drill éclair" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "J'ai compris" }));
-    expect(await screen.findByRole("heading", { name: "Drill éclair" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Session du jour" })).toBeInTheDocument();
     expect((await store.getProfile()).privacyAcknowledgedAt).toBeInstanceOf(Date);
   });
 
@@ -60,7 +66,7 @@ describe("privacy notice (F-05)", () => {
     await store.updateProfile({ privacyAcknowledgedAt: new Date() });
     render(<App store={store} />);
 
-    expect(await screen.findByRole("heading", { name: "Drill éclair" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Session du jour" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Avant de commencer" })).not.toBeInTheDocument();
   });
 
@@ -69,7 +75,8 @@ describe("privacy notice (F-05)", () => {
     await store.updateProfile({ privacyAcknowledgedAt: new Date() });
     render(<App store={store} />);
 
-    expect(await screen.findByRole("heading", { name: "Révisions du jour" })).toBeInTheDocument();
+    await openFree();
+    expect(screen.getByRole("heading", { name: "Révisions du jour" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Commencer" }));
     expect(screen.getByText("Nouvelle technique")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Passer à la carte" }));
@@ -87,7 +94,8 @@ describe("privacy notice (F-05)", () => {
     await store.updateProfile({ privacyAcknowledgedAt: new Date() });
     render(<App store={store} />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Techniques" }));
+    await openFree();
+    fireEvent.click(screen.getByRole("button", { name: "Techniques" }));
     const level1 = await screen.findByRole("region", { name: "Niveau 1" });
     const names = within(level1)
       .getAllByRole("button")
@@ -110,7 +118,8 @@ describe("privacy notice (F-05)", () => {
       await store.updateProfile({ privacyAcknowledgedAt: new Date() });
       render(<App store={store} />);
 
-      fireEvent.click(await screen.findByRole("button", { name: "Commencer" }));
+      await openFree();
+      fireEvent.click(screen.getByRole("button", { name: "Commencer" }));
       expect(screen.getByText("Nouveau cadre")).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Passer à la carte" }));
       fireEvent.click(screen.getByRole("button", { name: "Valider" }));
@@ -126,5 +135,57 @@ describe("privacy notice (F-05)", () => {
     } finally {
       corpus.pop();
     }
+  });
+
+  test("ten cards a day in free mode too, after a reload (T4.1b)", async () => {
+    const store = new DexieStore(db);
+    await store.updateProfile({ privacyAcknowledgedAt: new Date() });
+    for (let i = 0; i < 10; i++) {
+      await store.recordCardReview(
+        {
+          itemId: `word.x${String(i)}`,
+          cardType: "definition-to-word",
+          fsrs: { dueAt: new Date(), reps: 1, lapses: 0, state: 2 },
+          status: "learning",
+          firstReviewedAt: new Date("2026-12-01T08:00:00Z"),
+          validProductions: [],
+          lastFailedAt: null,
+        },
+        {
+          itemId: `word.x${String(i)}`,
+          cardType: "definition-to-word",
+          reviewedAt: new Date(),
+          success: true,
+          firstPresentation: false,
+        },
+      );
+    }
+    await store.saveReviewState({
+      itemId: "technique.reformuler",
+      cardType: "example-to-technique",
+      fsrs: { dueAt: new Date("2026-12-01T08:00:00Z"), reps: 1, lapses: 0, state: 2 },
+      status: "learning",
+      firstReviewedAt: new Date("2026-12-01T08:00:00Z"),
+      validProductions: [],
+      lastFailedAt: null,
+    });
+    render(<App store={store} />);
+
+    await openFree();
+    expect(screen.getByText("Aucune révision due.")).toBeInTheDocument();
+  });
+
+  test("the duration of the session is set in the settings (F-50)", async () => {
+    const store = new DexieStore(db);
+    await store.updateProfile({ privacyAcknowledgedAt: new Date() });
+    render(<App store={store} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Réglages" }));
+    fireEvent.click(screen.getByRole("radio", { name: "15 minutes" }));
+    await waitFor(async () => {
+      expect((await store.getProfile()).sessionMinutes).toBe(15);
+    });
+    expect(screen.getByRole("heading", { name: "Test du micro" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Rappel quotidien" })).toBeInTheDocument();
   });
 });

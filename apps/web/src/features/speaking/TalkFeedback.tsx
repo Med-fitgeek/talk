@@ -39,6 +39,7 @@ export interface TalkFeedbackProps {
   /** Called once with the validated evaluation: the framework production and the 30 s rule. */
   onEvaluated: (evaluation: StructurationEvaluation, at: Date) => void;
   onNext: () => void;
+  nextLabel?: string | undefined;
 }
 
 /** F-60, F-61: stored at once, evaluated while the learner may rate it, then shown. */
@@ -50,6 +51,7 @@ export function TalkFeedback({
   store,
   onEvaluated,
   onNext,
+  nextLabel,
 }: TalkFeedbackProps) {
   const online = useOnline();
   const [status, setStatus] = useState<Status>(() =>
@@ -166,7 +168,7 @@ export function TalkFeedback({
             acquired={acquired}
           />
           <button type="button" className="button" onClick={onNext}>
-            {t.again}
+            {nextLabel ?? t.again}
           </button>
         </>
       )}

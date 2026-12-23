@@ -17,13 +17,12 @@ import {
 
 import { pickFlashDrill } from "./flash-drill.ts";
 import { producibleItems } from "./production.ts";
+import { cardsLeftToday } from "./session-progress.ts";
 import { REVIEW_CARD_TYPES, type ReviewItem, planReviews } from "./review-session.ts";
 import { type ReviewState, parisDayOf } from "./review.ts";
 import { capConcision, pickTopic, presentedFramework } from "./speaking.ts";
 import { unlockedTechniqueIds } from "./unlock.ts";
 
-/** pedagogy.md: cards a day at most. */
-const DAILY_CARDS = 10;
 const PRODUCTIONS = 3;
 const DRILLS: Record<SessionPlan["minutes"], number> = { 10: 4, 15: 6 };
 
@@ -48,13 +47,7 @@ export function composeSession(input: ComposeSessionInput): SessionPlan {
 }
 
 function warmup({ items, states, log, now }: ComposeSessionInput): SessionStep | null {
-  const today = parisDayOf(now);
-  const answered = new Set(
-    log
-      .filter((line) => parisDayOf(line.reviewedAt) === today)
-      .map((line) => `${line.itemId} ${line.cardType}`),
-  );
-  const limit = Math.max(0, DAILY_CARDS - answered.size);
+  const limit = cardsLeftToday(log, now);
   const plan = planReviews({ items, states, now, limit });
   const item = items.find((i) => i.id === plan.newItemId);
   if (plan.cards.length === 0 && !item) return null;

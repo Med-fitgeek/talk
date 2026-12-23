@@ -26,6 +26,11 @@ export interface DrillScreenProps {
   /** Where attempts are kept (F-03). */
   store: Pick<Store, "addAttempt" | "updateAttempt">;
   client?: Pick<ApiClient, "transcribe" | "evaluate">;
+  /** Scenarios already used, most recent first. */
+  initialRecent?: readonly string[];
+  /** Takes over from the next drill: the daily session decides what comes next. */
+  onNext?: () => void;
+  nextLabel?: string;
   random?: () => number;
   now?: () => number;
 }
@@ -41,15 +46,18 @@ export function DrillScreen({
   onTechniqueProduction,
   store,
   client = api,
+  initialRecent = [],
+  onNext,
+  nextLabel,
   random = Math.random,
   now,
 }: DrillScreenProps) {
-  const [recent, setRecent] = useState<string[]>([]);
+  const [recent, setRecent] = useState<string[]>(() => [...initialRecent]);
   const [drill, setDrill] = useState<Drill | null>(() =>
     pickFlashDrill({
       corpus,
       level,
-      recentScenarioIds: [],
+      recentScenarioIds: initialRecent,
       imposableTechniqueIds,
       ...(unlockedTechniqueIds ? { unlockedTechniqueIds } : {}),
       random,
@@ -59,6 +67,10 @@ export function DrillScreen({
   const [round, setRound] = useState(0);
 
   function next() {
+    if (onNext) {
+      onNext();
+      return;
+    }
     const nextRecent = drill ? [drill.scenario.id, ...recent].slice(0, RECENT_LIMIT) : recent;
     setRecent(nextRecent);
     setDrill(
@@ -93,6 +105,7 @@ export function DrillScreen({
         client={client}
         store={store}
         onNext={next}
+        nextLabel={nextLabel}
         onEvaluated={(evaluation, at) => {
           const techniqueId = drill.imposedTechniqueId;
           if (!techniqueId) return;

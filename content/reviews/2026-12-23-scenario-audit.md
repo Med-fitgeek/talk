@@ -9,10 +9,14 @@ Règle (specs/docs/content-validation.md, section 5) : plus d'une erreur sur 10 
 
 | Élément                    | Fichier                               | Verdict (juste / erreur) | Remarque |
 | -------------------------- | ------------------------------------- | ------------------------ | -------- |
-| scenario.apport-annuel     | content/scenario/apport-annuel.md     |                          |          |
-| scenario.trop-petits       | content/scenario/trop-petits.md       |                          |          |
-| scenario.equipe-trop-chere | content/scenario/equipe-trop-chere.md |                          |          |
+| scenario.apport-annuel     | content/scenario/apport-annuel.md     | juste                    |          |
+| scenario.trop-petits       | content/scenario/trop-petits.md       | juste                    |          |
+| scenario.equipe-trop-chere | content/scenario/equipe-trop-chere.md | juste                    |          |
 
 ## Ancrages
 
 Aucun ancrage noté par consensus dans ce lot.
+
+## Résultat
+
+Verdict de l'utilisateur, 2026-12-23 (specs/docs/audit-jalon-3.md) : 3 juste, 0 erreur. Le lot ne repasse pas en relecture.
