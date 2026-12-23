@@ -21,6 +21,7 @@ test("level 2 opens after the tenth graded drill, and survives export and import
 
   await page.getByRole("button", { name: "Progression" }).click();
   await expect(page.getByRole("heading", { name: "Repartie : niveau 1" })).toBeVisible();
+  await page.getByRole("heading", { name: "Repartie : niveau 1" }).click();
   await expect(page.getByText("(9 sur 10)")).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/level-1.png` });
 
@@ -49,6 +50,7 @@ test("level 2 opens after the tenth graded drill, and survives export and import
   await page.getByRole("button", { name: "Progression" }).click();
   await expect(page.getByRole("heading", { name: "Repartie : niveau 2" })).toBeVisible();
   const card = page.getByRole("region", { name: "Repartie : niveau 2" });
+  await card.getByRole("heading").click();
   await expect(card.getByText("Joutes terminées : 0 sur 3")).toBeVisible();
   // The fast drills of level 1 do not count towards level 3.
   await expect(card.getByText("pas encore mesuré (0 sur 10)")).toBeVisible();

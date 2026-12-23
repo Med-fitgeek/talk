@@ -11,18 +11,21 @@ export function VoiceSettings({
   onChange: (opponentVoice: boolean) => void;
 }) {
   return (
-    <section className="card" aria-labelledby="voice-title">
-      <h2 id="voice-title">{t.voiceTitle}</h2>
-      <label>
+    <div className="setting">
+      <label className="switch">
+        <span>
+          <strong>{t.voiceTitle}</strong>
+          <span className="hint">{t.opponentVoice}</span>
+        </span>
         <input
           type="checkbox"
+          aria-label={t.opponentVoice}
           checked={opponentVoice}
           onChange={(event) => {
             onChange(event.target.checked);
           }}
-        />{" "}
-        {t.opponentVoice}
+        />
       </label>
-    </section>
+    </div>
   );
 }

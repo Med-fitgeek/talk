@@ -22,25 +22,29 @@ export function LevelCard({
 }) {
   const conditions = repartieConditions({ corpus, level, attempts, states, since });
   return (
-    <section className="card" aria-labelledby="level-title">
-      <h2 id="level-title">{t.title(level)}</h2>
-      <p>{t.content[level]}</p>
-      {level >= MAX_REPARTIE_LEVEL ? (
-        <p className="hint">{t.last}</p>
-      ) : (
-        <>
-          <p className="label">{t.toOpen(level + 1)}</p>
-          <ul>
-            {conditions.map((condition) => (
-              <li key={condition.kind}>
-                {describeCondition(condition)}
-                {condition.met && <span className="badge">{t.met}</span>}
-              </li>
-            ))}
-          </ul>
-          {since && <p className="hint">{t.sinceOpening}</p>}
-        </>
-      )}
+    <section className="card level-card" aria-labelledby="level-title">
+      <details>
+        <summary>
+          <h2 id="level-title">{t.title(level)}</h2>
+        </summary>
+        <p>{t.content[level]}</p>
+        {level >= MAX_REPARTIE_LEVEL ? (
+          <p className="hint">{t.last}</p>
+        ) : (
+          <>
+            <p className="label">{t.toOpen(level + 1)}</p>
+            <ul>
+              {conditions.map((condition) => (
+                <li key={condition.kind}>
+                  {describeCondition(condition)}
+                  {condition.met && <span className="badge">{t.met}</span>}
+                </li>
+              ))}
+            </ul>
+            {since && <p className="hint">{t.sinceOpening}</p>}
+          </>
+        )}
+      </details>
     </section>
   );
 }

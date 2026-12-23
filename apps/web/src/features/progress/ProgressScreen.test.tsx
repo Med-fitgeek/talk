@@ -57,13 +57,16 @@ describe("ProgressScreen", () => {
     await screen.findByText("Régularité");
     expect(screen.getByText("Mots et figures acquis en production : 0")).toBeTruthy();
     expect(screen.getByText("Tes tests évalués apparaîtront ici.")).toBeTruthy();
-    expect(screen.getAllByText("Pas encore de donnée.").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Pertinence" }));
+    expect(screen.getByText("Pas encore de donnée.")).toBeTruthy();
   });
 
   test("gives each curve its latest value in text (F-55)", async () => {
     await store.addAttempt(drill);
     render(<ProgressScreen store={store} corpus={[]} now={NOW} />);
-    await screen.findByRole("img", { name: "Pertinence. 2,0/3, semaine du 21/12" });
+    fireEvent.click(await screen.findByRole("button", { name: "Pertinence" }));
+    screen.getByRole("img", { name: "Pertinence. 2,0/3, semaine du 21/12" });
+    fireEvent.click(screen.getByRole("button", { name: "Délai à l'écrit" }));
     expect(screen.getByRole("img", { name: /à l'écrit\. 2,0 s/ })).toBeTruthy();
   });
 
@@ -71,19 +74,21 @@ describe("ProgressScreen", () => {
     await store.addAttempt(drill);
     await store.addAttempt({ ...drill, answerMode: "voice" });
     render(<ProgressScreen store={store} corpus={[]} now={NOW} />);
-    const rapidite = await screen.findByRole("img", { name: /^Rapidité\..*23\/12/ });
-    expect(rapidite.querySelector(".chart-change")).not.toBeNull();
-    for (const name of [/à l'oral.*23\/12/, /à l'écrit.*23\/12/]) {
+    for (const [pill, name] of [
+      ["Rapidité", /^Rapidité\..*23\/12/],
+      ["Délai à l'oral", /à l'oral.*23\/12/],
+      ["Délai à l'écrit", /à l'écrit.*23\/12/],
+    ] as const) {
+      fireEvent.click(await screen.findByRole("button", { name: pill }));
       expect(screen.getByRole("img", { name }).querySelector(".chart-change")).not.toBeNull();
+      expect(screen.getByText(/les mesures d'avant l'incluent/)).toBeTruthy();
     }
-    expect(screen.getAllByText(/les mesures d'avant l'incluent/)).toHaveLength(3);
-    expect(document.querySelectorAll(".chart-change")).toHaveLength(3);
   });
 
   test("drops the mark once the change is older than the weeks shown", async () => {
     await store.addAttempt(drill);
     render(<ProgressScreen store={store} corpus={[]} now={new Date("2027-06-01T10:00:00Z")} />);
-    await screen.findByText("Régularité");
+    fireEvent.click(await screen.findByRole("button", { name: "Rapidité" }));
     expect(document.querySelector(".chart-change")).toBeNull();
   });
 
@@ -101,6 +106,9 @@ describe("ProgressScreen", () => {
     expect(screen.getByText("Une seconde.")).toBeTruthy();
     expect(screen.getByText("Ajoute une échéance.")).toBeTruthy();
     expect(screen.getByText("Pas d'évaluation pour cette réponse.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Aujourd'hui" })).toBeTruthy();
+    expect(screen.getByText("2,3/3")).toBeTruthy();
+    expect(screen.getByText("Non évalué")).toBeTruthy();
   });
 });
 

@@ -55,8 +55,8 @@ export function ReminderSettings({
 
   if (support !== "supported") {
     return (
-      <section className="card" aria-labelledby="reminder-title">
-        <h2 id="reminder-title">{t.title}</h2>
+      <section className="setting" aria-labelledby="reminder-title">
+        <h3 id="reminder-title">{t.title}</h3>
         <p>{support === "install-first" ? t.installFirst : t.unsupported}</p>
       </section>
     );
@@ -104,8 +104,11 @@ export function ReminderSettings({
   const unavailable = status.kind === "busy" || !online;
 
   return (
-    <section className="card" aria-labelledby="reminder-title">
-      <h2 id="reminder-title">{t.title}</h2>
+    <details className="setting fold">
+      <summary>
+        <h3>{t.title}</h3>
+        <span className="hint">{active ? t.onState(reminderTime) : t.offState}</span>
+      </summary>
       <p>{t.intro}</p>
       {!online && <p className="hint">{t.needsNetwork}</p>}
       <label className="field">
@@ -151,6 +154,6 @@ export function ReminderSettings({
         {status.kind === "done" ? status.message : ""}
       </p>
       {status.kind === "error" && <p role="alert">{status.message}</p>}
-    </section>
+    </details>
   );
 }
