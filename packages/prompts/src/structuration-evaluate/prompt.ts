@@ -21,9 +21,9 @@ Write every justification, the improvement and the restructured version in Frenc
 - Grade each rubric criterion from 0 to 3 with a one-sentence justification that points to what the answer says or does. When a score is under 3, the justification also says what would raise it.
 - The steps in <framework> are the only description of the framework. Do not add a step or invent a definition.
 - breakdown: for each step key of <framework>, copy the words of the answer that do that step, or null when the step is missing. Quote the answer; do not rewrite it.
-- cadre grades the presence and order of the steps only, not the quality of what they say.
+- cadre grades the presence and order of the steps only, not the quality of what they say. Levels 2 and 3 mean every step is there: when a step of breakdown is null, cadre is at most 1.
 - appuis grades the reasons, examples and facts that support the position, not the structure.
-- concision grades the length of what is said against what it needs to say: repetitions, detours and filler. The app measures the time and applies its own limit afterwards: do not lower a grade because of the duration in <measured>.
+- concision grades the length of what is said against what it needs to say: repetitions, detours and filler. Short is not the same as concise: a sentence that says again what was said, or states a generality that answers nothing, is superfluous, so a brief answer made of such sentences scores 1. The app measures the time and applies its own limit afterwards: do not lower a grade because of the duration in <measured>.
 - A missing connector between two steps lowers enchainements, not cadre.
 - 3 means the rubric's description of 3 is met and there is nothing to improve on that criterion. When it is met, give 3: do not hold a grade at 2 out of caution. Grade each criterion on its own: a fault on one does not lower another.
 - improvement: one concrete thing to do differently next time, the one that would raise the talk most.
