@@ -135,7 +135,7 @@ export function weeklyProgress({
     of.flatMap((a) => {
       const evaluation = RepartieEvaluation.safeParse(a.evaluation);
       return a.exerciseType === "flash-drill" && evaluation.success
-        ? [{ ...evaluation.data.criteria, metrics: a.metrics }]
+        ? [evaluation.data.criteria]
         : [];
     }),
   );
@@ -172,12 +172,18 @@ export function weeklyProgress({
       ton: criterion("ton"),
       concision: criterion("concision"),
       effet: criterion("effet"),
-      rapidite: drills.map((of) =>
+      // A drill left without an answer is never evaluated, and counts 0 (repartie-v1).
+      rapidite: byWeek.map((of) =>
         mean(
-          of.flatMap((d) => {
+          of.flatMap((a) => {
+            const answered = a.answerText !== "";
+            const plotted =
+              a.exerciseType === "flash-drill" &&
+              (!answered || RepartieEvaluation.safeParse(a.evaluation).success);
+            if (!plotted) return [];
             const score = rapiditeScore({
-              answered: true,
-              latencyMs: d.metrics.latencyMs,
+              answered,
+              latencyMs: a.metrics.latencyMs,
               timeLimitSeconds: DRILL_SECONDS,
             });
             return score === null ? [] : [score];
