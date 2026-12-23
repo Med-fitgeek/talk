@@ -43,6 +43,25 @@ function technique(slug: string, overrides: Partial<CorpusEntry> = {}): CorpusEn
 const first = () => 0;
 
 describe("pickFlashDrill", () => {
+  test("offers a technique opened by its framework, below its level, with that framework", () => {
+    const framework = { id: "framework.prep", kind: "framework", status: "validated" };
+    const corpus = [
+      scenario("a", { suggestedTechniques: ["technique.express"] }),
+      technique("express", { level: 2, requires: "framework.prep" }),
+      framework as CorpusEntry,
+    ];
+    const input = { corpus, level: 1, recentScenarioIds: [], random: first };
+    expect(pickFlashDrill(input)?.techniques).toEqual([]);
+
+    const drill = pickFlashDrill({
+      ...input,
+      unlockedTechniqueIds: new Set(["technique.express"]),
+      imposableTechniqueIds: ["technique.express"],
+    });
+    expect(drill?.imposedTechniqueId).toBe("technique.express");
+    expect(drill?.imposedFramework?.id).toBe("framework.prep");
+  });
+
   test("picks a scenario with the random draw", () => {
     const corpus = [scenario("a"), scenario("b"), scenario("c")];
     const drill = pickFlashDrill({ corpus, level: 1, recentScenarioIds: [], random: () => 0.5 });

@@ -3,13 +3,14 @@ id: scenario.garantie-delais
 kind: scenario
 module: repartie
 level: 1
-version: 1
+version: 2
 status: validated
-validatedBy: user
-validatedAt: 2026-12-17
+validatedBy: agent
+validatedAt: 2026-12-23
 sources: [redaction-interne]
 register: pro-assertif
 context: "Négociation de contrat avec un acheteur méfiant."
 theirLine: "Qu'est-ce qui me garantit que vous tiendrez vos délais ?"
-suggestedTechniques: [technique.retourner-la-question, technique.conceder-puis-contrer]
+suggestedTechniques:
+  [technique.retourner-la-question, technique.conceder-puis-contrer, technique.prep-express]
 ---

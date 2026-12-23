@@ -1,4 +1,9 @@
-import { type ReviewItem, type ReviewState, TECHNIQUE_CARD_TYPE } from "@talk/engine";
+import {
+  isTechniqueAvailable,
+  type ReviewItem,
+  type ReviewState,
+  TECHNIQUE_CARD_TYPE,
+} from "@talk/engine";
 import type { CorpusEntry, Profile, ReviewStateData, ReviewStateRecord } from "@talk/shared";
 
 type Technique = Extract<CorpusEntry, { kind: "technique" }>;
@@ -28,15 +33,22 @@ export function upsertState(states: readonly ReviewState[], state: ReviewState):
   return [...rest, state];
 }
 
-/** Validated repartie techniques up to the learner's level, by level then order (F-22). */
-export function techniqueCatalogue(corpus: readonly CorpusEntry[], level: number): Technique[] {
+/**
+ * Validated repartie techniques up to the learner's level, plus those their framework opened
+ * (F-32), by level then order (F-22).
+ */
+export function techniqueCatalogue(
+  corpus: readonly CorpusEntry[],
+  level: number,
+  unlocked: ReadonlySet<string>,
+): Technique[] {
   return corpus
     .filter(
       (entry): entry is Technique =>
         entry.kind === "technique" &&
         entry.module === "repartie" &&
         entry.status === "validated" &&
-        entry.level <= level,
+        isTechniqueAvailable(entry, level, unlocked),
     )
     .sort((a, b) => a.level - b.level || a.order - b.order);
 }
@@ -60,6 +72,7 @@ type Vocabulary = Extract<ReviewItem, { kind: "word" | "figure" }>;
 export function reviewCatalogue(
   corpus: readonly CorpusEntry[],
   levels: Profile["levels"],
+  unlocked: ReadonlySet<string>,
 ): ReviewItem[] {
   const vocabulary = corpus
     .filter(
@@ -76,7 +89,7 @@ export function reviewCatalogue(
     );
   return [
     ...frameworkCatalogue(corpus, levels.structuration),
-    ...techniqueCatalogue(corpus, levels.repartie),
+    ...techniqueCatalogue(corpus, levels.repartie, unlocked),
     ...vocabulary,
   ];
 }
