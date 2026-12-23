@@ -7,7 +7,7 @@ import { Transcript } from "./transcription.ts";
 // (ADR 0002). Every record carries id, profileId, createdAt and updatedAt.
 
 /** Exercise formats (specs/CONTEXT.md). The list grows with each format the app ships. */
-export const EXERCISE_TYPES = ["flash-drill", "production", "speaking"] as const;
+export const EXERCISE_TYPES = ["flash-drill", "production", "speaking", "joute"] as const;
 export const ExerciseType = z.enum(EXERCISE_TYPES);
 export type ExerciseType = z.infer<typeof ExerciseType>;
 
@@ -71,6 +71,14 @@ export const Attempt = Record.extend({
     instruction: z.string(),
     constraints: z.array(z.string()),
   }),
+  /** Set on the turns of a joute, which it links together (ADR 0013). */
+  joute: z
+    .object({
+      id: z.uuid(),
+      turn: z.number().int().min(1).max(6),
+      turns: z.union([z.literal(4), z.literal(6)]),
+    })
+    .optional(),
   answerMode: AnswerMode,
   /** Corrected transcript or typed answer. */
   answerText: z.string(),

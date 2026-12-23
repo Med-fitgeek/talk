@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import type { BuiltPrompt } from "@talk/prompts";
+import type { PromptCall } from "@talk/prompts";
 
 import type { TokenUsage } from "./pricing.ts";
 
@@ -10,8 +10,8 @@ export type LlmEvent =
 
 // Replaceable provider (architecture: "Interfaces remplaçables").
 export interface LlmClient {
-  stream<Output>(
-    prompt: BuiltPrompt<Output>,
+  stream(
+    prompt: PromptCall,
     options: { model: string; fallbackModel: string },
   ): AsyncIterable<LlmEvent>;
 }
@@ -28,7 +28,10 @@ export function anthropicLlmClient(apiKey: string): LlmClient {
         // Instructions first and cached (prompts.md rule 8).
         system: [{ type: "text", text: prompt.system, cache_control: { type: "ephemeral" } }],
         messages: [{ role: "user", content: prompt.user }],
-        output_config: { effort: prompt.effort, format: betaZodOutputFormat(prompt.outputSchema) },
+        output_config: {
+          effort: prompt.effort,
+          ...(prompt.outputSchema && { format: betaZodOutputFormat(prompt.outputSchema) }),
+        },
         // If the model declines, the API retries on a fallback with the same prices.
         betas: [FALLBACK_BETA],
         fallbacks: [{ model: fallbackModel }],

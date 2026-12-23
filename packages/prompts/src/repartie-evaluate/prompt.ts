@@ -1,4 +1,8 @@
-import { type FlashDrillEvaluateRequest, RepartieEvaluation } from "@talk/shared";
+import {
+  type FlashDrillEvaluateRequest,
+  RepartieEvaluation,
+  type TechniqueCard,
+} from "@talk/shared";
 
 import { escapeTags } from "../escape-tags.ts";
 import type { BuiltPrompt } from "../types.ts";
@@ -10,6 +14,8 @@ import { RUBRIC, RUBRIC_VERSION } from "./rubric.ts";
 // @2: sharper Concision levels (the first anchor run had a mean gap of 0.60 on Concision).
 // @3: the learner is addressed as "tu" (ADR 0013).
 export const REPARTIE_EVALUATE_ID = "repartie-evaluate@3";
+
+export const CONCISION_RULE = `- Concision judges length and clarity only, never quality: weakness belongs to pertinence and effet. Count the sentences. Give 3 only to an answer of one or two sentences with no filler, hesitation, repetition or redundant question. Three sentences or more, or any repetition, is at most 2. A very short answer that is clear gets 2, even when it is weak. An answer that rambles, restarts or is full of hesitations ("euh", "enfin", "bon") gets 0.`;
 
 const ROLE = `<role>
 You are a demanding but fair French speaking coach. You grade one answer of a learner who trains to reply quickly and well in conversation ("repartie").
@@ -23,7 +29,7 @@ Address the learner as « tu », never « vous », in every justification and in
 - Do not grade speed or timing: the app measures them. The values in <measured> are context only.
 - Grade "technique" only when <exercise> names an imposed technique; otherwise leave it out.
 - Judge the tone against the register given in <exercise>.
-- Concision judges length and clarity only, never quality: weakness belongs to pertinence and effet. Count the sentences. Give 3 only to an answer of one or two sentences with no filler, hesitation, repetition or redundant question. Three sentences or more, or any repetition, is at most 2. A very short answer that is clear gets 2, even when it is weak. An answer that rambles, restarts or is full of hesitations ("euh", "enfin", "bon") gets 0.
+${CONCISION_RULE}
 - Theory comes only from the technique cards in <corpus>. Do not invent techniques or definitions. Every technique id you write, in detectedTechniques and in modelAnswers, must be an id from <corpus>.
 - detectedTechniques: the ids of the techniques the answer actually uses, possibly none.
 - modelAnswers: two or three, each one or two sentences that can be said aloud in under 20 seconds, in the requested register, each using a different technique from <corpus>, labelled with its id.
@@ -34,7 +40,7 @@ Address the learner as « tu », never « vous », in every justification and in
 - Set rubricVersion to "${RUBRIC_VERSION}".
 </rules>`;
 
-function rubricBlock(): string {
+export function rubricBlock(): string {
   const criteria = RUBRIC.map((criterion) => {
     const levels = criterion.levels.map((text, score) => `  ${String(score)} : ${text}`).join("\n");
     const question = criterion.question ? ` ${criterion.question}` : "";
@@ -43,7 +49,7 @@ function rubricBlock(): string {
   return `<rubric id="${RUBRIC_VERSION}">\nChaque critère est noté de 0 à 3.\n\n${criteria}\n</rubric>`;
 }
 
-function anchorsBlock(anchors: Anchor[]): string {
+export function anchorsBlock(anchors: Anchor[]): string {
   if (anchors.length === 0) return "";
   const examples = anchors
     .map((anchor) => {
@@ -61,16 +67,20 @@ export function calibrationAnchors(anchors: Anchor[] = ANCHORS): Anchor[] {
   return anchors.filter((anchor) => anchor.use === "calibration" && anchor.gradedBy === "user");
 }
 
-export function buildRepartieEvaluatePrompt(
-  request: FlashDrillEvaluateRequest,
-  anchors: Anchor[] = calibrationAnchors(),
-): BuiltPrompt<RepartieEvaluation> {
-  const corpus = request.techniques
+export function techniquesBlock(cards: TechniqueCard[]): string {
+  return cards
     .map(
       (card) =>
         `<technique id="${card.id}">\nNom : ${card.name}\nPrincipe : ${card.principle}\nQuand l'utiliser : ${card.whenToUse.join(" / ")}\nQuand l'éviter : ${card.whenToAvoid.join(" / ")}\n</technique>`,
     )
     .join("\n");
+}
+
+export function buildRepartieEvaluatePrompt(
+  request: FlashDrillEvaluateRequest,
+  anchors: Anchor[] = calibrationAnchors(),
+): BuiltPrompt<RepartieEvaluation> {
+  const corpus = techniquesBlock(request.techniques);
   const imposed = request.techniques.find((card) => card.id === request.imposedTechniqueId);
   const { latencyMs, wordsPerMinute } = request.metrics;
 

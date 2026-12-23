@@ -1,0 +1,101 @@
+import type { CorpusEntry } from "@talk/shared";
+import { describe, expect, test } from "vitest";
+
+import {
+  addReply,
+  answerTurn,
+  completedJouteIds,
+  isLastTurnAnswered,
+  jouteTurns,
+  pickPersona,
+  startJoute,
+  unlockedRegisters,
+} from "./joute.ts";
+
+const persona = (id: string, register: string, over = {}) =>
+  ({
+    kind: "persona",
+    id: `persona.${id}`,
+    module: "repartie",
+    level: 1,
+    status: "validated",
+    register,
+    openingLines: ["Première.", "Seconde."],
+    ...over,
+  }) as unknown as CorpusEntry;
+
+const corpus = [
+  persona("client", "pro-assertif"),
+  persona("manager", "pro-assertif"),
+  persona("collegue", "pro-diplomatique"),
+  persona("ami", "informel"),
+  persona("brouillon", "pro-assertif", { status: "draft" }),
+];
+
+const first = () => {
+  const entry = pickPersona({ corpus, level: 1, recentPersonaIds: [], random: () => 0 });
+  if (!entry) throw new Error("no persona");
+  return entry;
+};
+
+const pick = (level: number, recent: string[] = [], random = () => 0) =>
+  pickPersona({ corpus, level, recentPersonaIds: recent, random })?.id;
+
+describe("the joute (F-21, ADR 0013)", () => {
+  test("opens the registers in the order of the roadmap", () => {
+    expect(unlockedRegisters(1)).toEqual(["pro-assertif"]);
+    expect(unlockedRegisters(3)).toEqual(["pro-assertif", "pro-diplomatique", "informel"]);
+    expect(unlockedRegisters(5)).toHaveLength(4);
+  });
+
+  test("offers only validated characters of an open register, a recent one last", () => {
+    expect(pick(1, [], () => 0.99)).toBe("persona.manager");
+    expect(pick(2, [], () => 0.99)).toBe("persona.collegue");
+    expect(pick(1, ["persona.client"])).toBe("persona.manager");
+    expect(pick(1, ["persona.client", "persona.manager"])).toBe("persona.client");
+    expect(pickPersona({ corpus: [], level: 1, recentPersonaIds: [], random: () => 0 })).toBeNull();
+  });
+
+  test("has 4 turns, 6 at level 5", () => {
+    expect([1, 2, 4, 5].map(jouteTurns)).toEqual([4, 4, 4, 6]);
+  });
+
+  test("runs turn by turn with the chrono of the drill, a silent turn included", () => {
+    const personaEntry = first();
+    let joute = startJoute({ id: "j1", persona: personaEntry, level: 1, random: () => 0.9 });
+    expect(joute).toMatchObject({ turns: 4, timeLimitSeconds: 20, personaId: "persona.client" });
+    expect(joute.exchanges).toEqual([{ line: "Seconde.", answer: null }]);
+    expect(
+      startJoute({ id: "j2", persona: personaEntry, level: 2, random: () => 0 }),
+    ).toMatchObject({ timeLimitSeconds: 15 });
+
+    for (const answer of ["Oui.", "", "Non."]) {
+      joute = answerTurn(joute, answer);
+      expect(isLastTurnAnswered(joute)).toBe(false);
+      joute = addReply(joute, "Et alors ?");
+    }
+    joute = answerTurn(joute, "Voilà.");
+    expect(isLastTurnAnswered(joute)).toBe(true);
+    expect(joute.exchanges.map((e) => e.answer)).toEqual(["Oui.", "", "Non.", "Voilà."]);
+  });
+
+  test("refuses an answer or a reply out of turn", () => {
+    const joute = startJoute({ id: "j1", persona: first(), level: 1, random: () => 0 });
+    expect(() => addReply(joute, "Trop tôt.")).toThrow();
+    expect(() => answerTurn(answerTurn(joute, "Un."), "Deux.")).toThrow();
+  });
+
+  test("counts a joute only when every turn left an attempt", () => {
+    const turn = (id: string, n: number) => ({ joute: { id, turn: n, turns: 4 } });
+    const attempts = [
+      ...[1, 2, 3, 4].map((n) => turn("finie", n)),
+      ...[1, 2, 3].map((n) => turn("quittee", n)),
+      turn("doublon", 1),
+      turn("doublon", 1),
+      turn("doublon", 2),
+      turn("doublon", 3),
+      { joute: undefined },
+    ];
+    expect(completedJouteIds(attempts)).toEqual(["finie"]);
+  });
+});

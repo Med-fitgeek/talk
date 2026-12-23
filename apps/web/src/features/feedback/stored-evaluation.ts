@@ -100,6 +100,9 @@ export function productionOf(
 ): { itemId: string; cardType: string; valid: boolean } | null {
   const [first, second] = attempt.itemIds;
   switch (attempt.exerciseType) {
+    // A turn imposes no technique, so it counts for no card (ADR 0013).
+    case "joute":
+      return null;
     case "flash-drill": {
       const evaluation = RepartieEvaluation.safeParse(attempt.evaluation).data;
       if (!evaluation || second === undefined) return null;

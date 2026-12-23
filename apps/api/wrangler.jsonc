@@ -11,6 +11,9 @@
     // ADR 0003: Sonnet for evaluation; the fallback has the same prices (pricing.ts).
     "EVALUATE_MODEL": "claude-sonnet-5-5",
     "EVALUATE_FALLBACK_MODEL": "claude-sonnet-5",
+    // ADR 0003: Sonnet for the joute, its character and its debrief.
+    "JOUTE_MODEL": "claude-sonnet-5-5",
+    "JOUTE_FALLBACK_MODEL": "claude-sonnet-5",
     // NF-02, NF-03. Days and months follow Europe/Paris.
     "DAILY_CLAUDE_CALLS": "100",
     "MONTHLY_BUDGET_USD": "10",
