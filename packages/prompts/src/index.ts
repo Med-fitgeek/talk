@@ -10,7 +10,16 @@ import { buildRepartieEvaluatePrompt } from "./repartie-evaluate/prompt.ts";
 import { buildStructurationEvaluatePrompt } from "./structuration-evaluate/prompt.ts";
 import type { BuiltPrompt } from "./types.ts";
 
-export type { BuiltPrompt } from "./types.ts";
+export type { BuiltPrompt, PromptCall } from "./types.ts";
+export { JOUTE_ANCHORS, type JouteAnchor } from "./joute/anchors.ts";
+export {
+  JOUTE_ID,
+  buildJouteDebriefPrompt,
+  buildJouteReplyPrompt,
+  isDebriefDue,
+  jouteCalibration,
+  replyOf,
+} from "./joute/prompt.ts";
 export { ANCHORS, type Anchor } from "./repartie-evaluate/anchors.ts";
 export { REPARTIE_EVALUATE_ID, buildRepartieEvaluatePrompt } from "./repartie-evaluate/prompt.ts";
 export { RUBRIC, RUBRIC_VERSION } from "./repartie-evaluate/rubric.ts";

@@ -44,10 +44,14 @@ export function History({
             <p>{attempt.prompt.situation || attempt.prompt.instruction}</p>
             <AttemptDetail attempt={attempt} />
             {attempt.evaluation === null && <p className="hint">{t.notEvaluated}</p>}
-            {/* A test resumes its evaluations from its results (ADR 0013). */}
-            {attempt.evaluation === null && attempt.answerText !== "" && !test && (
-              <Evaluate attempt={attempt} onEvaluate={onEvaluate} />
-            )}
+            {/* A test resumes its evaluations from its results, and a joute is debriefed as a
+                whole (ADR 0013). */}
+            {attempt.evaluation === null &&
+              attempt.answerText !== "" &&
+              !test &&
+              attempt.exerciseType !== "joute" && (
+                <Evaluate attempt={attempt} onEvaluate={onEvaluate} />
+              )}
             {attempt.metrics.latencyMs !== null && (
               <p className="hint">
                 {messages.flashDrill.latency} :{" "}

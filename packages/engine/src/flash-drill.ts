@@ -79,7 +79,7 @@ export function pickFlashDrill({
     ) ?? null;
   return {
     scenario,
-    timeLimitSeconds: timeLimitSeconds(level),
+    timeLimitSeconds: drillTimeLimitSeconds(level),
     techniques,
     imposedTechniqueId,
     imposedFramework,
@@ -87,7 +87,7 @@ export function pickFlashDrill({
 }
 
 /** Level 1: 20 s; from level 2 ("Pression") on: 15 s. The optional 10 s of level 4 is not used yet. */
-function timeLimitSeconds(level: number): number {
+export function drillTimeLimitSeconds(level: number): number {
   return level <= 1 ? 20 : 15;
 }
 

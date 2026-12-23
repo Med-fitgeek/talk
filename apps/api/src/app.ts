@@ -1,10 +1,20 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { type BuiltPrompt, buildEvaluatePrompt } from "@talk/prompts";
+import {
+  type BuiltPrompt,
+  type PromptCall,
+  buildEvaluatePrompt,
+  buildJouteDebriefPrompt,
+  buildJouteReplyPrompt,
+  isDebriefDue,
+  replyOf,
+} from "@talk/prompts";
 import {
   type ApiErrorCode,
   DeleteReminderRequest,
   type EvaluateDone,
   EvaluateRequest,
+  type JouteDone,
+  JouteRequest,
   MAX_AUDIO_BYTES,
   type QuotaRefusal,
   type ReminderScheduled,
@@ -36,6 +46,8 @@ export interface Bindings {
   /** Model ids are server configuration, not code (ADR 0003). */
   EVALUATE_MODEL?: string;
   EVALUATE_FALLBACK_MODEL?: string;
+  JOUTE_MODEL?: string;
+  JOUTE_FALLBACK_MODEL?: string;
   DAILY_CLAUDE_CALLS?: string;
   MONTHLY_BUDGET_USD?: string;
   DAILY_AUDIO_MINUTES?: string;
@@ -130,11 +142,8 @@ export function createApp(deps: Dependencies) {
   );
 
   app.post("/evaluate", async (c) => {
-    const model = c.env.EVALUATE_MODEL ?? "";
-    const fallbackModel = c.env.EVALUATE_FALLBACK_MODEL ?? "";
-    if (!c.env.ANTHROPIC_API_KEY || !isPriced(model) || !isPriced(fallbackModel)) {
-      return fail(c, 500, "server_misconfigured");
-    }
+    const models = modelsOf(c.env, c.env.EVALUATE_MODEL, c.env.EVALUATE_FALLBACK_MODEL);
+    if (!models) return fail(c, 500, "server_misconfigured");
     const parsed = EvaluateRequest.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return fail(c, 400, "invalid_request");
 
@@ -144,8 +153,81 @@ export function createApp(deps: Dependencies) {
 
     // Flash drills and productions have different outputs; the stream only needs the shared shape.
     const prompt = buildEvaluatePrompt(parsed.data) as BuiltPrompt<EvaluateDone["evaluation"]>;
-    const llm = deps.llm(c.env);
+    return answer(c, {
+      route: "/evaluate",
+      usage,
+      models,
+      prompt,
+      parse: (text) => validOutput(prompt, text),
+      done: (evaluation, model) =>
+        ({
+          evaluation,
+          promptVersion: prompt.id,
+          rubricVersion: prompt.rubricVersion,
+          model,
+        }) satisfies EvaluateDone,
+    });
+  });
 
+  // F-21: the character's next line while turns remain, the debrief after the last answer.
+  app.post("/joute", async (c) => {
+    const models = modelsOf(c.env, c.env.JOUTE_MODEL, c.env.JOUTE_FALLBACK_MODEL);
+    if (!models) return fail(c, 500, "server_misconfigured");
+    const parsed = JouteRequest.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return fail(c, 400, "invalid_request");
+
+    const usage = deps.usage(c.env);
+    const reservation = await usage.reserveClaudeCall();
+    if (!reservation.ok) return refuse(c, reservation);
+    const shared = { route: "/joute", usage, models };
+
+    if (!isDebriefDue(parsed.data)) {
+      const prompt = buildJouteReplyPrompt(parsed.data);
+      return answer(c, {
+        ...shared,
+        prompt,
+        parse: replyOf,
+        done: (reply, model) =>
+          ({ kind: "reply", reply, promptVersion: prompt.id, model }) satisfies JouteDone,
+      });
+    }
+    const prompt = buildJouteDebriefPrompt(parsed.data);
+    return answer(c, {
+      ...shared,
+      prompt,
+      parse: (text) => validOutput(prompt, text),
+      done: (debrief, model) =>
+        ({
+          kind: "debrief",
+          debrief,
+          promptVersion: prompt.id,
+          rubricVersion: prompt.rubricVersion,
+          model,
+        }) satisfies JouteDone,
+    });
+  });
+
+  /** Streams one answer of the model as server-sent events: delta, retry, then done or error. */
+  function answer<T>(
+    c: AppContext,
+    {
+      route,
+      usage,
+      models,
+      prompt,
+      parse,
+      done,
+    }: {
+      route: string;
+      usage: UsageGate;
+      models: { model: string; fallbackModel: string };
+      prompt: PromptCall;
+      /** null when the answer is unusable. */
+      parse: (text: string) => T | null;
+      done: (output: T, model: string) => unknown;
+    },
+  ) {
+    const llm = deps.llm(c.env);
     return streamSSE(c, async (stream) => {
       // Writes after the client left must not stop the loop: the cost still has to be recorded.
       const send = async (event: string, data: unknown) => {
@@ -157,8 +239,8 @@ export function createApp(deps: Dependencies) {
         for (let attempt = 1; attempt <= 2; attempt++) {
           if (attempt > 1) await send("retry", { reason: "invalid_output" });
           let text = "";
-          let servedBy = model;
-          for await (const event of llm.stream(prompt, { model, fallbackModel })) {
+          let servedBy = models.model;
+          for await (const event of llm.stream(prompt, models)) {
             if (event.type === "text") {
               text += event.text;
               await send("delta", { text: event.text });
@@ -167,25 +249,20 @@ export function createApp(deps: Dependencies) {
               await usage.recordClaudeCost(costMicroUsd(event.usage));
             }
           }
-          const evaluation = validOutput(prompt, text);
-          if (evaluation) {
-            await send("done", {
-              evaluation,
-              promptVersion: prompt.id,
-              rubricVersion: prompt.rubricVersion,
-              model: servedBy,
-            } satisfies EvaluateDone);
+          const output = parse(text);
+          if (output !== null) {
+            await send("done", done(output, servedBy));
             return;
           }
-          console.error(JSON.stringify({ route: "/evaluate", error: "invalid_output", attempt }));
+          console.error(JSON.stringify({ route, error: "invalid_output", attempt }));
         }
         await send("error", { error: "evaluation_failed" satisfies ApiErrorCode });
       } catch (error) {
-        logError("/evaluate", error);
+        logError(route, error);
         await send("error", { error: "evaluation_failed" satisfies ApiErrorCode });
       }
     });
-  });
+  }
 
   // F-52: daily reminder by Web Push. The server keeps only the subscription and the time.
   app.on(["PUT", "POST", "DELETE"], ["/reminder", "/reminder/*"], async (c, next) => {
@@ -224,6 +301,12 @@ export function createApp(deps: Dependencies) {
 
 function scheduled(c: AppContext, { nextAt }: { nextAt: number }) {
   return c.json({ nextAt: new Date(nextAt).toISOString() } satisfies ReminderScheduled);
+}
+
+/** null unless the key is set and both models have a known price (ADR 0007). */
+function modelsOf(env: Bindings, model = "", fallbackModel = "") {
+  if (!env.ANTHROPIC_API_KEY || !isPriced(model) || !isPriced(fallbackModel)) return null;
+  return { model, fallbackModel };
 }
 
 /** Parses the model's JSON and runs the schema and the prompt's own checks. */

@@ -111,3 +111,16 @@ export {
   weeklyProgress,
 } from "./progress.ts";
 export { type BackupRefusal, type ParsedBackup, parseBackup, serializeBackup } from "./backup.ts";
+export {
+  type Exchange,
+  type Joute,
+  type PersonaEntry,
+  addReply,
+  answerTurn,
+  completedJouteIds,
+  isLastTurnAnswered,
+  jouteTurns,
+  pickPersona,
+  startJoute,
+  unlockedRegisters,
+} from "./joute.ts";

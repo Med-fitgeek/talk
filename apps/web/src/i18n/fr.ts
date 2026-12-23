@@ -266,6 +266,7 @@ export const fr = {
       "flash-drill": "Drill éclair",
       production: "Production libre",
       speaking: "Prise de parole",
+      joute: "Joute",
     },
     test: "Test",
     notEvaluated: "Pas d'évaluation pour cette réponse.",

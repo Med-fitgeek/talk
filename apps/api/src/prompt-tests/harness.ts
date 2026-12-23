@@ -9,8 +9,8 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
-import type { BuiltPrompt } from "@talk/prompts";
-import { EvaluateDone, type EvaluateRequest } from "@talk/shared";
+import type { BuiltPrompt, PromptCall } from "@talk/prompts";
+import { EvaluateDone, type EvaluateRequest, JouteDone, type JouteRequest } from "@talk/shared";
 import { expect } from "vitest";
 
 import { anthropicLlmClient } from "../llm.ts";
@@ -44,6 +44,14 @@ export async function grade<Output>(
   prompt: BuiltPrompt<Output>,
 ): Promise<Graded<Output>> {
   if (EVAL_API_URL) return gradeThroughWorker(request, prompt);
+  const { text, cost } = await call(prompt);
+  const evaluation = prompt.normalize(prompt.outputSchema.parse(JSON.parse(text)));
+  expect(prompt.check(evaluation), anchorId).toEqual([]);
+  return { evaluation, model: MODEL, costMicroUsd: cost };
+}
+
+/** One call with a local key: the whole text and what it cost. */
+async function call(prompt: PromptCall): Promise<{ text: string; cost: number }> {
   let text = "";
   let cost = 0;
   for await (const event of anthropicLlmClient(API_KEY).stream(prompt, {
@@ -53,17 +61,12 @@ export async function grade<Output>(
     if (event.type === "text") text += event.text;
     else cost = costMicroUsd(event.usage);
   }
-  const evaluation = prompt.normalize(prompt.outputSchema.parse(JSON.parse(text)));
-  expect(prompt.check(evaluation), anchorId).toEqual([]);
-  return { evaluation, model: MODEL, costMicroUsd: cost };
+  return { text, cost };
 }
 
-/** POST /evaluate on a deployed Worker and return the validated evaluation of its "done" event. */
-async function gradeThroughWorker<Output>(
-  request: EvaluateRequest,
-  prompt: BuiltPrompt<Output>,
-): Promise<Graded<Output>> {
-  const res = await fetch(`${EVAL_API_URL}/evaluate`, {
+/** POST a route of a deployed Worker and return the data of its "done" event. */
+async function doneOf(route: string, request: unknown): Promise<unknown> {
+  const res = await fetch(`${EVAL_API_URL}${route}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${EVAL_APP_TOKEN}`, "Content-Type": "application/json" },
     body: JSON.stringify(request),
@@ -76,7 +79,43 @@ async function gradeThroughWorker<Output>(
   }));
   const done = events.find((e) => e.event === "done");
   expect(done, `no done event: ${events.map((e) => e.event ?? "").join(", ")}`).toBeDefined();
-  const { evaluation, model } = EvaluateDone.parse(JSON.parse(done?.data ?? "null"));
+  return JSON.parse(done?.data ?? "null");
+}
+
+/** The debrief of a whole joute. */
+export async function gradeDebrief<Output>(
+  anchorId: string,
+  request: JouteRequest,
+  prompt: BuiltPrompt<Output>,
+): Promise<Graded<Output>> {
+  if (EVAL_API_URL) {
+    const done = JouteDone.parse(await doneOf("/joute", request));
+    if (done.kind !== "debrief") throw new Error(`${anchorId}: not a debrief`);
+    return {
+      evaluation: prompt.outputSchema.parse(done.debrief),
+      model: done.model,
+      costMicroUsd: null,
+    };
+  }
+  const { text, cost } = await call(prompt);
+  const evaluation = prompt.normalize(prompt.outputSchema.parse(JSON.parse(text)));
+  expect(prompt.check(evaluation), anchorId).toEqual([]);
+  return { evaluation, model: MODEL, costMicroUsd: cost };
+}
+
+/** The character's next line, as plain text. */
+export async function playReply(request: JouteRequest, prompt: PromptCall) {
+  if (!EVAL_API_URL) return call(prompt);
+  const done = JouteDone.parse(await doneOf("/joute", request));
+  return { text: done.kind === "reply" ? done.reply : "", cost: 0 };
+}
+
+/** POST /evaluate on a deployed Worker and return the validated evaluation of its "done" event. */
+async function gradeThroughWorker<Output>(
+  request: EvaluateRequest,
+  prompt: BuiltPrompt<Output>,
+): Promise<Graded<Output>> {
+  const { evaluation, model } = EvaluateDone.parse(await doneOf("/evaluate", request));
   return { evaluation: prompt.outputSchema.parse(evaluation), model, costMicroUsd: null };
 }
 

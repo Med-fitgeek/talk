@@ -21,6 +21,8 @@ const env: Bindings = {
   ALLOWED_ORIGINS: ORIGIN,
   EVALUATE_MODEL: "claude-sonnet-5-5",
   EVALUATE_FALLBACK_MODEL: "claude-sonnet-5",
+  JOUTE_MODEL: "claude-sonnet-5-5",
+  JOUTE_FALLBACK_MODEL: "claude-sonnet-5",
   VAPID_PUBLIC_KEY: "pub",
   VAPID_PRIVATE_KEY: "priv",
   VAPID_SUBJECT: "https://web.example.test",
@@ -636,6 +638,111 @@ describe("POST /evaluate for a timed talk (T3.2b)", () => {
     const { app, stream } = setup();
     const res = await post(app, { ...request, metrics: undefined });
     expect(res.status).toBe(400);
+    expect(stream).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /joute (F-21)", () => {
+  const exchange = (answer: string) => ({ line: "Et alors ?", answer });
+  const request = (answers: string[]) => ({
+    persona: {
+      id: "persona.client-sceptique",
+      name: "Le client sceptique",
+      role: "Responsable achats fictif.",
+      register: "pro-assertif",
+      hiddenGoal: "Obtenir une remise.",
+      style: "Froid.",
+      aggressiveness: 3,
+    },
+    turns: 4,
+    timeLimitSeconds: 20,
+    techniques: validEvaluation.techniques,
+    exchanges: answers.map(exchange),
+  });
+
+  const criterion = { score: 2, justification: "Tu réponds à l'enjeu." };
+  const graded = (turn: number) => ({
+    turn,
+    criteria: { pertinence: criterion, ton: criterion, concision: criterion, effet: criterion },
+    detectedTechniques: [],
+  });
+  const debrief = {
+    rubricVersion: "repartie-v1",
+    turns: [1, 2, 3, 4].map(graded),
+    bestVersion: { turn: 2, technique: "technique.demander-une-precision", text: "Sur quoi ?" },
+    tip: "Conclus par une question.",
+    privacyFlag: false,
+  };
+
+  const answering = (...texts: string[]) => {
+    let call = 0;
+    return async function* () {
+      await Promise.resolve();
+      yield* reply(texts[call++] ?? "");
+    };
+  };
+
+  function joute(app: App, body: unknown, override: Partial<Bindings> = {}) {
+    return app.request(
+      "/joute",
+      {
+        method: "POST",
+        headers: authed({ "Content-Type": "application/json" }),
+        body: JSON.stringify(body),
+      },
+      { ...env, ...override },
+    );
+  }
+
+  test("streams the character's next line while turns remain", async () => {
+    const line = "« Vous esquivez : et le prix, concrètement ? »";
+    const { app, stream, ledger } = setup({ llm: answering(line) });
+    const events = sseEvents(await (await joute(app, request(["Oui."]))).text());
+
+    expect(events.at(-1)).toEqual({
+      event: "done",
+      data: {
+        kind: "reply",
+        reply: "Vous esquivez : et le prix, concrètement ?",
+        promptVersion: "joute@1",
+        model: "claude-sonnet-5-5",
+      },
+    });
+    expect(stream.mock.calls[0]?.[0].outputSchema).toBeUndefined();
+    expect((await ledger.budget()).claudeCalls).toBe(1);
+    expect((await ledger.budget()).spentUsd).toBeGreaterThan(0);
+  });
+
+  test("debriefs after the last answer, a silent turn counting 0", async () => {
+    const { app } = setup({ llm: answering(JSON.stringify(debrief)) });
+    const events = sseEvents(await (await joute(app, request(["a", "", "c", "d"]))).text());
+
+    const done = events.at(-1)?.data as { kind: string; debrief: typeof debrief };
+    expect(done.kind).toBe("debrief");
+    expect(done.debrief.turns.map((t) => t.criteria.effet.score)).toEqual([2, 0, 2, 2]);
+  });
+
+  test("starts over once on a debrief that misses a turn, then gives up", async () => {
+    const short = JSON.stringify({ ...debrief, turns: [graded(1)] });
+    const { app, stream } = setup({ llm: answering(short, short) });
+    const events = sseEvents(await (await joute(app, request(["a", "b", "c", "d"]))).text());
+
+    expect(events.map((e) => e.event)).toContain("retry");
+    expect(events.at(-1)?.event).toBe("error");
+    expect(stream).toHaveBeenCalledTimes(2);
+  });
+
+  test("starts over once on an empty line", async () => {
+    const { app } = setup({ llm: answering("  ", "Et donc ?") });
+    const events = sseEvents(await (await joute(app, request(["Oui."]))).text());
+    expect(events.at(-1)).toMatchObject({ event: "done", data: { reply: "Et donc ?" } });
+  });
+
+  test("refuses a bad request, an exhausted quota and an unpriced model", async () => {
+    const { app, stream } = setup({ limits: { dailyClaudeCalls: 0 } });
+    expect((await joute(app, request(["a", "b", "c", "d", "e"]))).status).toBe(400);
+    expect((await joute(app, request(["a"]))).status).toBe(429);
+    expect((await joute(app, request(["a"]), { JOUTE_MODEL: "inconnu" })).status).toBe(500);
     expect(stream).not.toHaveBeenCalled();
   });
 });
