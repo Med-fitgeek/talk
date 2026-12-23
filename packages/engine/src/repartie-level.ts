@@ -36,6 +36,8 @@ export interface RepartieLevelInput {
   level: number;
   attempts: readonly Attempt[];
   states: readonly Pick<ReviewState, "itemId" | "cardType" | "status">[];
+  /** When the current level opened: only what was done since counts. Everything without it. */
+  since?: Date | undefined;
 }
 
 const constraint = ({ prompt }: Attempt, name: string) =>
@@ -122,12 +124,15 @@ function delay(drills: readonly Attempt[]): LevelCondition {
 
 /** What the next level asks, and where the learner stands; nothing at the last level. */
 export function repartieConditions(input: RepartieLevelInput): LevelCondition[] {
-  const drills = trainingDrills(input.attempts);
+  const { since } = input;
+  // Techniques acquired before stay acquired; drills and joutes start over at each level.
+  const attempts = since ? input.attempts.filter((a) => a.createdAt > since) : input.attempts;
+  const drills = trainingDrills(attempts);
   switch (input.level) {
     case 1:
       return [techniques(input), scoreCondition(drills, "score", null)];
     case 2: {
-      const done = completedJouteIds(input.attempts).length;
+      const done = completedJouteIds(attempts).length;
       return [delay(drills), { kind: "joutes", done, target: JOUTES, met: done >= JOUTES }];
     }
     case 3:

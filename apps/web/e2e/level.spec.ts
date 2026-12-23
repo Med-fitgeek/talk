@@ -142,6 +142,10 @@ test("level 2 opens after the tenth graded drill, and survives export and import
   await page.getByRole("button", { name: "Progression" }).click();
   await expect(page.getByRole("heading", { name: "Repartie : niveau 2" })).toBeVisible();
   await expect(page.getByText("Joutes terminées : 0 sur 3")).toBeVisible();
+  // The fast drills of level 1 do not count towards level 3.
+  await expect(page.getByText("pas encore mesuré (0 sur 10)")).toBeVisible();
+  await expect(page.getByText("depuis l'ouverture de ce niveau")).toBeVisible();
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/level-2.png` });
 
   await page.getByRole("button", { name: "Réglages" }).click();
   const download = page.waitForEvent("download");
@@ -150,6 +154,7 @@ test("level 2 opens after the tenth graded drill, and survives export and import
   expect((JSON.parse(exported) as { profile: unknown }).profile).toMatchObject({
     levels: { repartie: 2 },
     seenRepartieLevel: 2,
+    repartieLevelSince: { $date: expect.stringMatching(/^20/) as unknown },
   });
   await importFile(page, exported);
   await page.getByRole("button", { name: "Progression" }).click();

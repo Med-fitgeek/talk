@@ -10,15 +10,17 @@ const t = messages.level;
 export function LevelCard({
   corpus,
   level,
+  since,
   attempts,
   states,
 }: {
   corpus: readonly CorpusEntry[];
   level: number;
+  since?: Date | undefined;
   attempts: readonly Attempt[];
   states: readonly ReviewStateRecord[];
 }) {
-  const conditions = repartieConditions({ corpus, level, attempts, states });
+  const conditions = repartieConditions({ corpus, level, attempts, states, since });
   return (
     <section className="card" aria-labelledby="level-title">
       <h2 id="level-title">{t.title(level)}</h2>
@@ -36,6 +38,7 @@ export function LevelCard({
               </li>
             ))}
           </ul>
+          {since && <p className="hint">{t.sinceOpening}</p>}
         </>
       )}
     </section>

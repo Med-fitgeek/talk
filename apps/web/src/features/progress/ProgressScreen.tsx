@@ -46,6 +46,8 @@ export interface ProgressScreenProps {
   corpus: readonly CorpusEntry[];
   /** The learner's repartie level and opened techniques, for the model answers of a drill. */
   level?: number;
+  /** When that level opened: only what was done since counts towards the next. */
+  levelSince?: Date | undefined;
   unlockedTechniqueIds?: ReadonlySet<string>;
   /** An answer evaluated from the history counts as it would have at once (ADR 0010). */
   onProduction?: (itemId: string, cardType: string, valid: boolean, at: Date) => void;
@@ -57,6 +59,7 @@ export function ProgressScreen({
   store,
   corpus,
   level = 1,
+  levelSince,
   unlockedTechniqueIds = new Set(),
   onProduction,
   client = api,
@@ -142,7 +145,13 @@ export function ProgressScreen({
         <History attempts={data.attempts} onEvaluate={evaluate} />
       ) : (
         <>
-          <LevelCard corpus={corpus} level={level} attempts={data.attempts} states={data.states} />
+          <LevelCard
+            corpus={corpus}
+            level={level}
+            since={levelSince}
+            attempts={data.attempts}
+            states={data.states}
+          />
           <Curves data={data} now={now} />
         </>
       )}

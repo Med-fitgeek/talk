@@ -336,6 +336,7 @@ export const fr = {
     } as Record<number, string>,
     toOpen: (level: number) => `Pour ouvrir le niveau ${String(level)}`,
     last: "C'est le dernier niveau.",
+    sinceOpening: "Seuls comptent les drills et les joutes faits depuis l'ouverture de ce niveau.",
     met: "fait",
     techniques: (done: number, target: number) =>
       `Techniques de base acquises : ${String(done)} sur ${String(target)}`,

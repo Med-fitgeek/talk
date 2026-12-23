@@ -168,3 +168,42 @@ describe('repartie levels (F-24, 01-repartie.md, "Calcul des conditions")', () =
     ]);
   });
 });
+
+describe("what counts since the level opened", () => {
+  const joutes = () => [...joute("1"), ...joute("2"), ...joute("3")];
+  /** Stamps the turns of joutes, which the fixture leaves undated. */
+  const at = (attempts: Attempt[], createdAt: Date) => attempts.map((a) => ({ ...a, createdAt }));
+  const opened = new Date(Date.UTC(2027, 0, 1));
+  const before = new Date(Date.UTC(2026, 11, 20));
+  const after = new Date(Date.UTC(2027, 0, 2));
+  const fast = (createdAt: Date) => at(drills(10, { latencyMs: 1000 }), createdAt);
+  const since = (attempts: Attempt[]) =>
+    nextRepartieLevel({ corpus, level: 2, attempts, states: [], since: opened });
+
+  test("level 3 does not open on what was done before level 2", () => {
+    const earlier = [...fast(before), ...at(joutes(), before)];
+    expect(since(earlier)).toBe(2);
+    expect(since([...earlier, ...fast(after)])).toBe(2);
+    expect(since([...earlier, ...at(joutes(), after)])).toBe(2);
+    expect(since([...earlier, ...fast(after), ...at(joutes(), after)])).toBe(3);
+  });
+
+  test("a joute begun before the level opened does not count", () => {
+    const turns = joute("3");
+    const straddling = [...at(turns.slice(0, 1), before), ...at(turns.slice(1), after)];
+    const two = at([...joute("1"), ...joute("2")], after);
+    expect(since([...fast(after), ...two, ...straddling])).toBe(2);
+  });
+
+  test("keeps the techniques acquired before", () => {
+    expect(
+      repartieConditions({
+        corpus,
+        level: 1,
+        attempts: [],
+        states: acquired(IDS),
+        since: opened,
+      })[0],
+    ).toMatchObject({ kind: "techniques", met: true });
+  });
+});

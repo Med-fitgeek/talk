@@ -149,16 +149,27 @@ export function App({ store = defaultStore }: { store?: Store }) {
   // Checked when something is done, not when the level changes.
   useEffect(() => {
     void (async () => {
-      const [{ levels }, attempts, states] = await Promise.all([
+      const [{ levels, repartieLevelSince }, attempts, states] = await Promise.all([
         store.getProfile(),
         store.listAttempts(),
         store.listReviewStates(),
       ]);
-      const level = nextRepartieLevel({ corpus, level: levels.repartie, attempts, states });
+      const level = nextRepartieLevel({
+        corpus,
+        level: levels.repartie,
+        attempts,
+        states,
+        since: repartieLevelSince,
+      });
       if (level === levels.repartie) return;
       const current = await store.getProfile();
       if (current.levels.repartie >= level) return;
-      setProfile(await store.updateProfile({ levels: { ...current.levels, repartie: level } }));
+      setProfile(
+        await store.updateProfile({
+          levels: { ...current.levels, repartie: level },
+          repartieLevelSince: new Date(),
+        }),
+      );
     })().catch((error: unknown) => {
       console.error("Could not open the level", error);
     });
@@ -406,6 +417,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
                 store={store}
                 corpus={corpus}
                 level={profile.levels.repartie}
+                levelSince={profile.repartieLevelSince}
                 unlockedTechniqueIds={unlocked}
                 onProduction={recordProductionOf}
               />
