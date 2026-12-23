@@ -308,3 +308,16 @@ export const AssessmentUpdate = Assessment.pick({
   scores: true,
 }).partial();
 export type AssessmentUpdate = z.infer<typeof AssessmentUpdate>;
+
+// Export (architecture.md, "Export"; F-04): every table of the device.
+export const BackupData = z.object({
+  profile: Profile,
+  attempts: z.array(Attempt),
+  reviewStates: z.array(ReviewStateRecord),
+  reviewLogs: z.array(ReviewLogRecord),
+  sessions: z.array(Session),
+  assessments: z.array(Assessment),
+});
+export type BackupData = z.infer<typeof BackupData>;
+
+export const BACKUP_FORMAT_VERSION = 1;

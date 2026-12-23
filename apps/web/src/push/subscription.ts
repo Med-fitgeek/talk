@@ -63,3 +63,13 @@ export class PushPermissionDenied extends Error {
     this.name = "PushPermissionDenied";
   }
 }
+
+/**
+ * This device's subscription, if any. Unlike currentSubscription, it does not wait for a service
+ * worker that may never be there: erasing must not hang.
+ */
+export async function registeredSubscription(): Promise<PushSubscription | null> {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return null;
+  const registration = await navigator.serviceWorker.getRegistration();
+  return (await registration?.pushManager.getSubscription()) ?? null;
+}
