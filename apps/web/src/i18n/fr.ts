@@ -156,6 +156,7 @@ export const fr = {
     against: (name: string) => `Joute contre ${name}`,
     reading: "La réplique est lue.",
     skipReading: "Passer la lecture",
+    readLine: "Lis la réplique : le chrono va partir.",
     replying: (name: string) => `${name} répond…`,
     retry: "Réessayer",
     writeInstead: "Répondre à l'écrit",
@@ -302,6 +303,8 @@ export const fr = {
     repartie: "Repartie",
     speech: "Parole",
     memory: "Vocabulaire et mémoire",
+    chronoChange: (day: string) =>
+      `Pointillés au ${day} : depuis, le chrono part après la lecture ; les mesures d'avant l'incluent`,
     latency: {
       voice: "Délai avant de répondre en drill, à l'oral",
       text: "Délai avant de répondre en drill, à l'écrit",

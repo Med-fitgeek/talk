@@ -8,6 +8,7 @@ import {
   jouteTurns,
   pickPersona,
   rapiditeScore,
+  readingDelayMs,
   startJoute,
 } from "@talk/engine";
 import type { AnswerMode, Attempt, CorpusEntry, JouteDebrief, TechniqueCard } from "@talk/shared";
@@ -73,8 +74,8 @@ export function JouteScreen({
   const [joute, setJoute] = useState<Joute | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: "intro" });
   const [mode, setMode] = useState(answerMode);
-  /** The line is being read aloud: its chrono waits (F-14). */
-  const [reading, setReading] = useState(false);
+  /** Why the chrono of the turn waits: the line is read aloud, or by the learner (ADR 0014). */
+  const [hold, setHold] = useState<"voice" | "reading" | null>(null);
   /** A turn whose transcription failed starts again, in writing. */
   const [retake, setRetake] = useState(0);
   const stopReading = useRef<() => void>(() => undefined);
@@ -111,17 +112,32 @@ export function JouteScreen({
 
   function read(line: string) {
     stopReading.current();
-    if (!opponentVoice || !shown.current) return;
-    setReading(true);
-    stopReading.current = speak(line, () => {
-      setReading(false);
+    if (!shown.current) return;
+    if (!opponentVoice) {
+      setHold("reading");
+      return;
+    }
+    setHold("voice");
+    stopReading.current = speak(line, (read) => {
+      setHold(read ? null : "reading");
     });
   }
 
   function skipReading() {
     stopReading.current();
-    setReading(false);
+    setHold("reading");
   }
+
+  const heldLine = joute?.exchanges.at(-1)?.line ?? "";
+  useEffect(() => {
+    if (hold !== "reading") return;
+    const timer = setTimeout(() => {
+      setHold(null);
+    }, readingDelayMs(heldLine));
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [hold, heldLine]);
 
   function begin() {
     if (!persona) return;
@@ -186,7 +202,7 @@ export function JouteScreen({
 
   function onAnswered(answer: DrillAnswer) {
     if (!joute || !persona) return;
-    skipReading();
+    stopReading.current();
     const exchange = joute.exchanges.at(-1);
     if (!exchange) return;
     const turn = joute.exchanges.length;
@@ -286,12 +302,17 @@ export function JouteScreen({
     };
     return (
       <>
-        {reading && (
+        {hold === "voice" && (
           <p role="status" className="status">
             {t.reading}{" "}
             <button type="button" className="button button-secondary" onClick={skipReading}>
               {t.skipReading}
             </button>
+          </p>
+        )}
+        {hold === "reading" && (
+          <p role="status" className="status">
+            {t.readLine}
           </p>
         )}
         <FlashDrill
@@ -300,7 +321,7 @@ export function JouteScreen({
           title={t.turn(number, joute.turns)}
           answerMode={retake > 0 ? "text" : mode}
           autoStart
-          held={reading}
+          held={hold !== null}
           onAnswerModeChange={onAnswerModeChange}
           onAnswered={onAnswered}
           onSkip={() => {

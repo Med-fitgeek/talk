@@ -80,6 +80,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   db.close();
   await db.delete();
 });
@@ -204,7 +205,7 @@ describe("daily session with a joute (ADR 0013)", () => {
   test("at level 2, the repartie step is a joute, counted once its debrief is reached", async () => {
     profile = await store.updateProfile({
       levels: { ...profile.levels, repartie: 2 },
-      opponentVoice: false,
+      opponentVoice: true,
     });
     const grade = { score: 2, justification: "Note." };
     const api: Parameters<typeof SessionScreen>[0]["client"] = {
@@ -232,6 +233,20 @@ describe("daily session with a joute (ADR 0013)", () => {
               },
         ),
     };
+    // A voice that reads each line at once: without one, a turn waits for its reading delay.
+    vi.stubGlobal(
+      "SpeechSynthesisUtterance",
+      class {
+        onend: (() => void) | null = null;
+      },
+    );
+    vi.stubGlobal("speechSynthesis", {
+      getVoices: () => [],
+      cancel: () => undefined,
+      speak: (u: { onend: () => void }) => {
+        queueMicrotask(u.onend);
+      },
+    });
     render(<Harness entries={[...corpus, persona]} api={api} />);
     await click("Commencer la session");
     await warmUp();

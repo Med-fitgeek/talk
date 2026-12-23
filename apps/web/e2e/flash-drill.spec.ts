@@ -54,8 +54,13 @@ test("a written flash drill runs from the situation to the streamed feedback", a
   await page.getByRole("button", { name: "J'ai compris" }).click();
   await openFree(page, "Drill éclair");
   await page.getByRole("radio", { name: "À l'écrit" }).check();
+  // ADR 0014: the context is read without a chrono; the line waits for the start.
+  await expect(page.getByText("Contexte :")).toBeVisible();
+  await expect(page.locator(".their-line")).toHaveCount(0);
+  await expect(page.getByRole("timer")).toHaveCount(0);
   await page.getByRole("button", { name: "Lancer le drill" }).click();
 
+  await expect(page.locator(".their-line")).toBeVisible();
   await expect(page.getByRole("timer")).toBeVisible();
   await page
     .getByRole("textbox", { name: "Ta réponse" })

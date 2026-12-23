@@ -17,6 +17,8 @@ test("joute, notebook, level 2 and a disputed evaluation, all in writing", async
 }, testInfo) => {
   await fakeEvaluate(page);
   await fakeJoute(page);
+  // Four joute turns each wait for their reading delay (ADR 0014).
+  test.slow();
   await fakeNotebook(page);
   await page.goto("/");
   await page.getByRole("button", { name: "J'ai compris" }).click();
@@ -51,7 +53,13 @@ test("joute, notebook, level 2 and a disputed evaluation, all in writing", async
   await expect(page.locator("details.attempt")).toHaveCount(1);
 
   // The tenth graded drill opens level 2; its evaluation is marked on the feedback.
+  // Only a drill on a corpus situation counts, and the notebook's variants are now in the draw,
+  // after the corpus: drawing the first one keeps the journey the same on every run.
+  await page.evaluate(() => {
+    Math.random = () => 0;
+  });
   await openFree(page, "Drill éclair");
+  await expect(page.getByText("Scène fictive")).toHaveCount(0);
   await page.getByRole("button", { name: "Lancer le drill" }).click();
   await send("Sur quel dossier ?");
   await page.getByRole("button", { name: "Passer" }).click();

@@ -1,5 +1,5 @@
 // F-55 and F-56, from what is stored on the device only: everything works offline.
-import { acquiredItems, weeklyProgress } from "@talk/engine";
+import { acquiredItems, CHRONO_CHANGE_DAY, weeklyProgress } from "@talk/engine";
 import type {
   Assessment,
   Attempt,
@@ -168,6 +168,9 @@ export function ProgressScreen({
   );
 }
 
+/** The measures that included the reading of the situation until that day (ADR 0014). */
+const chronoChange = { day: CHRONO_CHANGE_DAY, note: t.chronoChange };
+
 function Curves({ data, now }: { data: Data; now: Date }) {
   const progress = weeklyProgress({ ...data, now });
   const { weeks } = progress;
@@ -197,6 +200,7 @@ function Curves({ data, now }: { data: Data; now: Date }) {
             values={progress.repartie[name]}
             format={format.grade}
             max={3}
+            {...(name === "rapidite" ? { change: chronoChange } : {})}
           />
         ))}
       </section>
@@ -209,6 +213,7 @@ function Curves({ data, now }: { data: Data; now: Date }) {
             weeks={weeks}
             values={progress.latencyMs[mode]}
             format={format.delay}
+            change={chronoChange}
           />
         ))}
         <WeeklyChart

@@ -12,7 +12,7 @@ export {
   measureVoiceAnswer,
 } from "./metrics.ts";
 export { type SpeechOnsetDetector, createSpeechOnsetDetector, rmsLevel } from "./speech-onset.ts";
-export { type RapiditeInput, rapiditeScore } from "./rapidite.ts";
+export { CHRONO_CHANGE_DAY, type RapiditeInput, rapiditeScore } from "./rapidite.ts";
 export {
   type ItemStatus,
   type ProductionScores,
@@ -123,6 +123,7 @@ export {
   isLastTurnAnswered,
   jouteTurns,
   pickPersona,
+  readingDelayMs,
   startJoute,
   storedJoute,
   turnEvaluations,
