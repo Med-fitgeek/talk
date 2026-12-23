@@ -103,3 +103,10 @@ export {
   nextAssessmentItem,
   proposeAssessment,
 } from "./assessment.ts";
+export {
+  type Series,
+  type WeeklyProgress,
+  acquiredItems,
+  weekOf,
+  weeklyProgress,
+} from "./progress.ts";

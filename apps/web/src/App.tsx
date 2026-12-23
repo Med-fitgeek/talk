@@ -41,6 +41,7 @@ import {
   toStoredState,
   upsertState,
 } from "./features/reviews/review-states.ts";
+import { ProgressScreen } from "./features/progress/ProgressScreen.tsx";
 import { ReminderSettings } from "./features/reminder/ReminderSettings.tsx";
 import { SessionScreen } from "./features/session/SessionScreen.tsx";
 import { DurationSettings } from "./features/settings/DurationSettings.tsx";
@@ -324,12 +325,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
                 )}
               </div>
             )}
-            {view === "progress" && (
-              <section className="card" aria-labelledby="progress-title">
-                <h2 id="progress-title">{messages.progress.title}</h2>
-                <p>{messages.progress.soon}</p>
-              </section>
-            )}
+            {view === "progress" && <ProgressScreen store={store} />}
             {view === "settings" && (
               <>
                 <DurationSettings

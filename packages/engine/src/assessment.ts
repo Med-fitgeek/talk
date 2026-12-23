@@ -181,7 +181,12 @@ export function assessmentScores({
       rapidite: mean(known(drills.map((d) => d.rapidite))),
     },
     structure: mean(talks) ?? 0,
-    latencyMs: median(known(attempts.map((a) => a.metrics.latencyMs))),
+    // The delay of the drills only (PRD, section 3).
+    latencyMs: median(
+      known(
+        attempts.filter((a) => a.exerciseType === "flash-drill").map((a) => a.metrics.latencyMs),
+      ),
+    ),
     wordsPerMinute: mean(known(attempts.map((a) => a.metrics.wordsPerMinute))),
     sentences: right("sentence."),
     excerpts: right("excerpt."),

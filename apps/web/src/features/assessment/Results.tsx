@@ -6,8 +6,6 @@ import {
   type AssessmentScores,
   type Attempt,
   type CorpusEntry,
-  RepartieEvaluation,
-  StructurationEvaluation,
 } from "@talk/shared";
 import { useEffect, useRef, useState } from "react";
 
@@ -15,7 +13,7 @@ import type { ApiClient } from "../../api/client.ts";
 import { messages } from "../../i18n/index.ts";
 import { useOnline } from "../../network/useOnline.ts";
 import type { Store } from "../../storage/index.ts";
-import { CriteriaList } from "../feedback/criteria.tsx";
+import { AttemptDetail } from "../feedback/AttemptDetail.tsx";
 import { evaluationFailureMessage } from "../feedback/failure.ts";
 import { evaluateAttempt } from "./answers.ts";
 
@@ -109,7 +107,10 @@ export function Results({
           <Summary scores={assessment.scores} />
           <h3>{t.detail}</h3>
           {own.map((attempt) => (
-            <ExerciseDetail key={attempt.id} attempt={attempt} />
+            <details key={attempt.id}>
+              <summary>{attempt.prompt.situation}</summary>
+              <AttemptDetail attempt={attempt} />
+            </details>
           ))}
           {assessment.answers.map((answer) => (
             <AnswerDetail key={answer.itemId} answer={answer} corpus={corpus} />
@@ -146,50 +147,6 @@ function Summary({ scores }: { scores: AssessmentScores }) {
         </div>
       ))}
     </dl>
-  );
-}
-
-/** A drill or a talk: the answer, then the rubric, the advice and the model answers. */
-function ExerciseDetail({ attempt }: { attempt: Attempt }) {
-  const drill = RepartieEvaluation.safeParse(attempt.evaluation);
-  const talk = StructurationEvaluation.safeParse(attempt.evaluation);
-  const evaluation = drill.data ?? talk.data;
-  return (
-    <details>
-      <summary>{attempt.prompt.situation}</summary>
-      <p>
-        <span className="label">{t.yourAnswer} : </span>
-        {attempt.answerText === "" ? t.noAnswer : attempt.answerText}
-      </p>
-      {drill.success && <CriteriaList criteria={drill.data.criteria} />}
-      {talk.success && (
-        <CriteriaList criteria={{ ...talk.data.criteria, concision: talk.data.concision }} />
-      )}
-      {evaluation && (
-        <>
-          <h4>{tf.improvement}</h4>
-          <p>{evaluation.improvement}</p>
-        </>
-      )}
-      {drill.success && (
-        <>
-          <h4>{tf.modelAnswers}</h4>
-          <ul className="model-answers">
-            {drill.data.modelAnswers.map((model) => (
-              <li key={model.text}>
-                <p>{model.text}</p>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {talk.success && (
-        <>
-          <h4>{messages.speaking.restructured}</h4>
-          <p>{talk.data.restructured}</p>
-        </>
-      )}
-    </details>
   );
 }
 
