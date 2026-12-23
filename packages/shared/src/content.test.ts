@@ -54,3 +54,77 @@ describe("Topic (ADR 0011)", () => {
     expect(ContentItem.safeParse({ ...topic, [field]: "" }).success).toBe(false);
   });
 });
+
+describe("test versions (ADR 0012)", () => {
+  const base = {
+    level: 1,
+    version: 1,
+    status: "draft",
+    sources: ["redaction-interne"],
+  };
+  const sentence = {
+    ...base,
+    id: "sentence.plan",
+    kind: "sentence",
+    module: "vocabulaire",
+    form: 1,
+    sentence: "Il faut [faire] un plan avant vendredi.",
+    partOfSpeech: "verbe",
+    accepted: ["établir", "élaborer", "dresser"],
+  };
+  const excerpt = {
+    ...base,
+    id: "excerpt.mer",
+    kind: "excerpt",
+    module: "figures",
+    form: 3,
+    text: "Ce dossier est un marécage.",
+    figure: "figure.metaphore",
+  };
+
+  test("accepts a sentence and an excerpt", () => {
+    expect(ContentItem.safeParse(sentence).success).toBe(true);
+    expect(ContentItem.safeParse(excerpt).success).toBe(true);
+  });
+
+  test("rejects a sentence without exactly one bracketed passage or three answers", () => {
+    for (const bad of [
+      { ...sentence, sentence: "Il faut faire un plan." },
+      { ...sentence, sentence: "Il [faut] [faire] un plan." },
+      { ...sentence, accepted: ["établir", "élaborer"] },
+    ]) {
+      expect(ContentItem.safeParse(bad).success).toBe(false);
+    }
+  });
+
+  test("requires a form from 1 to 3 on a sentence and an excerpt", () => {
+    const { form: _, ...noForm } = excerpt;
+    expect(ContentItem.safeParse(noForm).success).toBe(false);
+    expect(ContentItem.safeParse({ ...sentence, form: 4 }).success).toBe(false);
+  });
+
+  test("allows a form on a scenario and a topic", () => {
+    const topic = {
+      ...base,
+      id: "topic.essai",
+      kind: "topic",
+      module: "structuration",
+      question: "Faut-il prévoir ?",
+      theme: "organisation",
+      form: 2,
+    };
+    const scenario = {
+      ...base,
+      id: "scenario.essai",
+      kind: "scenario",
+      module: "repartie",
+      register: "humour",
+      context: "Entre amis.",
+      theirLine: "Encore en retard ?",
+      suggestedTechniques: [],
+      form: 1,
+    };
+    expect(ContentItem.safeParse(topic).success).toBe(true);
+    expect(ContentItem.safeParse(scenario).success).toBe(true);
+  });
+});

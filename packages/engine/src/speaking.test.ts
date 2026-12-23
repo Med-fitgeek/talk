@@ -151,3 +151,13 @@ test("a talk is a valid production of its framework when Cadre is at least 2", (
   expect(isValidFrameworkProduction({ cadre: 2 })).toBe(true);
   expect(isValidFrameworkProduction({ cadre: 1 })).toBe(false);
 });
+
+describe("pickTopic and the test versions (ADR 0012)", () => {
+  test("never offers a topic reserved for a test", () => {
+    const reserved = { ...topic("reserve"), form: 1 } as CorpusEntry;
+    const pick = (corpus: CorpusEntry[]) =>
+      pickTopic({ corpus, level: 1, recentTopicIds: [], random: () => 0 })?.id ?? null;
+    expect(pick([reserved])).toBeNull();
+    expect(pick([reserved, topic("libre")])).toBe("topic.libre");
+  });
+});

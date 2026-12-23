@@ -294,3 +294,57 @@ describe("rejects", () => {
     );
   });
 });
+
+describe("excerpts (ADR 0012)", () => {
+  const excerpt = (status: string) => `---
+id: excerpt.mer
+kind: excerpt
+module: figures
+level: 1
+version: 1
+status: ${status}
+${status === "validated" ? "validatedBy: agent\nvalidatedAt: 2026-12-23\n" : ""}form: 1
+text: Ce dossier est un marécage.
+figure: figure.metaphore
+---
+`;
+  const figure = (status: string) => `---
+id: figure.metaphore
+kind: figure
+module: figures
+level: 1
+version: 1
+status: ${status}
+${status === "validated" ? "validatedBy: user\nvalidatedAt: 2026-12-17\n" : ""}name: Métaphore
+family: analogie
+definition: Désigner une chose par une autre.
+effect: Image.
+oralUse: En réunion.
+classicExamples: [un, deux]
+conversationExamples: [un, deux]
+---
+`;
+
+  test("names a figure that exists, validated when the excerpt is", async () => {
+    const missing = await loadCorpus(await corpusDir({ "excerpt/mer.md": excerpt("draft") }));
+    expect(missing.errors.map((e) => e.message)).toEqual(['figure: no figure "figure.metaphore"']);
+
+    const early = await loadCorpus(
+      await corpusDir({
+        "excerpt/mer.md": excerpt("validated"),
+        "figure/metaphore.md": figure("draft"),
+      }),
+    );
+    expect(early.errors.map((e) => e.message)).toEqual([
+      'figure: "figure.metaphore" is not validated yet',
+    ]);
+
+    const fine = await loadCorpus(
+      await corpusDir({
+        "excerpt/mer.md": excerpt("validated"),
+        "figure/metaphore.md": figure("validated"),
+      }),
+    );
+    expect(fine.errors).toEqual([]);
+  });
+});
