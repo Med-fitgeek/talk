@@ -8,6 +8,6 @@ status: validated
 validatedBy: agent
 validatedAt: 2026-12-23
 sources: [redaction-interne]
-question: "Préférez-vous un retour sur votre travail chaque semaine ou un bilan tous les six mois ?"
+question: "Préfères-tu un retour sur ton travail chaque semaine ou un bilan tous les six mois ?"
 theme: "manager"
 ---

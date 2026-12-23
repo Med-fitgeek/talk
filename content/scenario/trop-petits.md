@@ -9,7 +9,7 @@ validatedBy: agent
 validatedAt: 2026-12-23
 sources: [redaction-interne]
 register: pro-assertif
-context: "Rencontre avec un grand compte fictif qui découvre votre entreprise."
+context: "Rencontre avec un grand compte fictif qui découvre ton entreprise."
 theirLine: "Vous êtes trop petits pour un client comme nous."
 suggestedTechniques:
   [technique.conceder-puis-contrer, technique.retourner-la-question, technique.prep-express]

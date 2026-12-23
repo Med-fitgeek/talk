@@ -260,7 +260,7 @@ function newAttempt(
   };
 }
 
-function evaluateRequest(
+export function evaluateRequest(
   item: ProductionItem,
   register: ProductionRegister,
   answer: ProductionAnswer,

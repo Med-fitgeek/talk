@@ -289,13 +289,13 @@ describe("POST /evaluate", () => {
         event: "done",
         data: {
           evaluation: evaluationOutput,
-          promptVersion: "repartie-evaluate@2",
+          promptVersion: "repartie-evaluate@3",
           rubricVersion: "repartie-v1",
           model: "claude-sonnet-5-5",
         },
       },
     ]);
-    expect(stream).toHaveBeenCalledWith(expect.objectContaining({ id: "repartie-evaluate@2" }), {
+    expect(stream).toHaveBeenCalledWith(expect.objectContaining({ id: "repartie-evaluate@3" }), {
       model: "claude-sonnet-5-5",
       fallbackModel: "claude-sonnet-5",
     });
@@ -559,11 +559,11 @@ describe("POST /evaluate for a free production (T2.4b)", () => {
     });
     const body = await (await post(app, request)).text();
     expect(body).toContain("event: done");
-    expect(body).toContain('"promptVersion":"production-evaluate@2"');
+    expect(body).toContain('"promptVersion":"production-evaluate@3"');
     expect(body).toContain('"rubricVersion":"production-v1"');
     // The superfluous correction is dropped.
     expect(body.slice(body.indexOf("event: done"))).toContain('"correction":null');
-    expect(stream.mock.calls[0]?.[0].id).toBe("production-evaluate@2");
+    expect(stream.mock.calls[0]?.[0].id).toBe("production-evaluate@3");
   });
 
   test("refuses a request without an item, before any call", async () => {
@@ -627,7 +627,7 @@ describe("POST /evaluate for a timed talk (T3.2b)", () => {
     });
     const body = await (await post(app, request)).text();
     const done = body.slice(body.indexOf("event: done"));
-    expect(done).toContain('"promptVersion":"structuration-evaluate@1"');
+    expect(done).toContain('"promptVersion":"structuration-evaluate@2"');
     expect(done).toContain('"rubricVersion":"structuration-v1"');
     expect(done).toContain('"breakdown":{"point":"Oui","raison":"parce que c\'est rapide"}');
   });

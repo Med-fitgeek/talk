@@ -73,6 +73,21 @@ describe("weekOf", () => {
 });
 
 describe("weeklyProgress (F-55)", () => {
+  test("counts 0 in rapidite for a drill left without an answer (repartie-v1)", () => {
+    const fast = attempt({
+      evaluation: drill([2, 2, 2, 2]),
+      metrics: { latencyMs: 1000, wordsPerMinute: null },
+    });
+    const silent = attempt({ answerText: "" });
+    // Answered but not evaluated (offline): nothing to plot yet.
+    const pending = attempt({ metrics: { latencyMs: 1000, wordsPerMinute: null } });
+
+    const { repartie } = progress({ attempts: [fast, silent, pending] });
+    expect(repartie.rapidite).toEqual([1.5]);
+    expect(repartie.pertinence).toEqual([2]);
+    expect(progress({ attempts: [silent] }).repartie.rapidite).toEqual([0]);
+  });
+
   test("runs from the first week with data to the current one, at most 12", () => {
     expect(progress({}).weeks).toEqual(["2026-12-21"]);
     expect(progress({ attempts: [attempt({ createdAt: LAST_WEEK })] }).weeks).toEqual([

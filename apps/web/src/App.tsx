@@ -74,6 +74,8 @@ export function App({ store = defaultStore }: { store?: Store }) {
   // in progress survives a look elsewhere. The two are never mounted together.
   const [practice, setPractice] = useState<"today" | "free">("today");
   const [freeTab, setFreeTab] = useState<"exercises" | "techniques">("exercises");
+  /** Counts the returns to the list of formats. */
+  const [freeHome, setFreeHome] = useState(0);
 
   useEffect(() => {
     void store.getProfile().then(setProfile);
@@ -163,6 +165,11 @@ export function App({ store = defaultStore }: { store?: Store }) {
   }
 
   function open(target: View) {
+    // A second tap on "Libre" leads back to the list; coming from another view does not.
+    if (target === "free" && view === "free") {
+      setFreeTab("exercises");
+      setFreeHome((n) => n + 1);
+    }
     setView(target);
     if (target === "today" || target === "free") setPractice(target);
   }
@@ -303,6 +310,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
                 {/* Hidden rather than unmounted: a drill in progress survives a look at the catalogue. */}
                 <div hidden={freeTab !== "exercises"}>
                   <FreeMode
+                    key={freeHome}
                     corpus={corpus}
                     items={items}
                     profile={profile}
@@ -326,7 +334,15 @@ export function App({ store = defaultStore }: { store?: Store }) {
                 )}
               </div>
             )}
-            {view === "progress" && <ProgressScreen store={store} />}
+            {view === "progress" && (
+              <ProgressScreen
+                store={store}
+                corpus={corpus}
+                level={profile.levels.repartie}
+                unlockedTechniqueIds={unlocked}
+                onProduction={recordProductionOf}
+              />
+            )}
             {view === "settings" && (
               <>
                 <DurationSettings

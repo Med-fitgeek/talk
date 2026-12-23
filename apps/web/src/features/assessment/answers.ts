@@ -8,9 +8,8 @@ import {
 } from "@talk/shared";
 
 import type { ApiClient } from "../../api/client.ts";
-import { evaluateRequest as drillRequest } from "../feedback/Feedback.tsx";
+import { evaluateStored } from "../feedback/stored-evaluation.ts";
 import { techniqueCatalogue } from "../reviews/review-states.ts";
-import { evaluateRequest as talkRequest } from "../speaking/TalkFeedback.tsx";
 
 export type Scenario = Extract<CorpusEntry, { kind: "scenario" }>;
 export type Topic = Extract<CorpusEntry, { kind: "topic" }>;
@@ -44,37 +43,10 @@ export function inTest(attempt: NewAttempt, sessionId: string | null): NewAttemp
 }
 
 /** Evaluates a stored attempt of a test and returns what to add to it. */
-export async function evaluateAttempt(
+export function evaluateAttempt(
   corpus: readonly CorpusEntry[],
   attempt: Attempt,
   client: Pick<ApiClient, "evaluate">,
 ) {
-  const { answerMode, answerText, transcript, metrics } = attempt;
-  const item = corpus.find((e) => e.id === attempt.itemIds[0]);
-  const framework = testFramework(corpus);
-  let request;
-  if (item?.kind === "scenario") {
-    request = drillRequest(testDrill(corpus, item), {
-      answerMode,
-      answerText,
-      transcript,
-      metrics,
-    });
-  } else if (item?.kind === "topic" && framework) {
-    const { durationMs = 0, targetMs = 60_000, cutAtLimit = false } = metrics;
-    request = talkRequest(
-      { framework, topic: item },
-      {
-        answerMode,
-        answerText,
-        transcript,
-        metrics: { ...metrics, durationMs, targetMs, cutAtLimit },
-      },
-    );
-  } else {
-    throw new Error(`No test item behind attempt ${attempt.id}`);
-  }
-  const { evaluation, promptVersion, rubricVersion, model } = await client.evaluate(request);
-  if (evaluation.rubricVersion !== request.rubricVersion) throw new Error("Unexpected rubric");
-  return { evaluation, promptVersion, rubricVersion, model };
+  return evaluateStored(corpus, attempt, techniqueCatalogue(corpus, 1, new Set()), client);
 }

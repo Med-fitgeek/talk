@@ -321,7 +321,7 @@ export function TimedTalk({
           </label>
           <FieldReminder id="talk-transcript-privacy" />
           <button type="submit" className="button">
-            {t.save}
+            {shared.confirm}
           </button>
         </form>
       )}

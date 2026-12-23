@@ -31,6 +31,6 @@ test("the technique catalogue opens offline, in the roadmap order", async ({ pag
   }
   await frameworks.getByRole("button", { name: /PREP/ }).click();
   const sheet = page.getByRole("article", { name: "PREP" });
-  await expect(sheet).toContainText("Votre réponse ou votre position");
+  await expect(sheet).toContainText("Ta réponse ou ta position");
   await expect(sheet).toContainText("Faut-il passer les réunions d'équipe à 30 minutes ?");
 });

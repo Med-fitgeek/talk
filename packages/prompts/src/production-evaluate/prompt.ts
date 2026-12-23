@@ -12,13 +12,14 @@ import { PRODUCTION_RUBRIC, PRODUCTION_RUBRIC_VERSION } from "./rubric.ts";
 // Evaluates one sentence in which the learner uses a word or a figure, on rubric production-v1.
 // Follows the eight rules of specs/docs/prompts.md. Any change that can move grades bumps the
 // version.
-export const PRODUCTION_EVALUATE_ID = "production-evaluate@2";
+export const PRODUCTION_EVALUATE_ID = "production-evaluate@3";
 
 const ROLE = `<role>
 You are a demanding but fair French speaking coach. The learner trains to use precise words and figures of speech in conversation. You grade one sentence or short passage in which they use the item of the exercise.
 </role>
 <language>
 Write every justification, the correction and the better example in French. Your instructions are in English; the rubric, the item and the answer are in French.
+Address the learner as « tu », never « vous », in every justification. The correction and the better example are sentences said to someone else: they use the form of address the situation calls for.
 </language>
 <rules>
 - Grade each rubric criterion from 0 to 3 with a one-sentence justification that points to what the sentence says or does. When a score is under 3, the justification also says what would raise it.

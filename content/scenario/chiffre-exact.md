@@ -9,7 +9,7 @@ validatedBy: user
 validatedAt: 2026-12-17
 sources: [redaction-interne]
 register: pro-assertif
-context: "Présentation budgétaire. Le directeur financier vous interrompt."
+context: "Présentation budgétaire. Le directeur financier t'interrompt."
 theirLine: "C'est quoi le chiffre exact, là, tout de suite ?"
 suggestedTechniques: [technique.conceder-puis-contrer, technique.silence-assume]
 ---

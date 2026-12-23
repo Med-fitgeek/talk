@@ -9,13 +9,14 @@ import { STRUCTURATION_RUBRIC, STRUCTURATION_RUBRIC_VERSION } from "./rubric.ts"
 // Evaluates a short talk structured along an imposed framework, on rubric structuration-v1.
 // Follows the eight rules of specs/docs/prompts.md. Any change that can move grades bumps the
 // version.
-export const STRUCTURATION_EVALUATE_ID = "structuration-evaluate@1";
+export const STRUCTURATION_EVALUATE_ID = "structuration-evaluate@2";
 
 const ROLE = `<role>
 You are a demanding but fair French speaking coach. The learner trains to structure a short talk on a given question, along an imposed framework. You grade one talk.
 </role>
 <language>
 Write every justification, the improvement and the restructured version in French. Your instructions are in English; the rubric, the framework, the question and the answer are in French.
+Address the learner as « tu », never « vous », in every justification and in the improvement. The restructured version is the talk of the learner: it keeps the form of address the question and the answer call for.
 </language>
 <rules>
 - Grade each rubric criterion from 0 to 3 with a one-sentence justification that points to what the answer says or does. When a score is under 3, the justification also says what would raise it.
