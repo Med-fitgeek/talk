@@ -431,3 +431,18 @@ input[type="text"]:focus-visible {
 .back {
   margin-top: 1rem;
 }
+
+/* The figures offered for an excerpt of a test. */
+.choices {
+  display: grid;
+  gap: 0.5rem;
+}
+
+details {
+  margin: 0.5rem 0;
+  overflow-wrap: anywhere;
+}
+
+summary {
+  cursor: pointer;
+}

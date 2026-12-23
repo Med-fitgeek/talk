@@ -39,6 +39,9 @@ export interface FlashDrillProps {
   onAnswered: (answer: DrillAnswer) => void;
   /** Leave a drill that cannot finish (transcription failed). */
   onSkip: () => void;
+  skipLabel?: string | undefined;
+  /** A test fixes the mode for all its answers (ADR 0012): no choice is offered. */
+  fixedMode?: AnswerMode | undefined;
   client?: Pick<ApiClient, "transcribe">;
   /** Monotonic clock in ms; injected by tests. */
   now?: () => number;
@@ -51,6 +54,8 @@ export function FlashDrill({
   onAnswerModeChange,
   onAnswered,
   onSkip,
+  skipLabel,
+  fixedMode,
   client = api,
   now = () => performance.now(),
 }: FlashDrillProps) {
@@ -95,7 +100,9 @@ export function FlashDrill({
   // Local so the choice shows at once; the profile is saved in the background.
   const [chosenMode, setChosenMode] = useState(answerMode);
   const voiceAvailable = online && recorder.state.status !== "unsupported";
-  const mode: AnswerMode = voiceAvailable ? chosenMode : "text";
+  const mode: AnswerMode = fixedMode ?? (voiceAvailable ? chosenMode : "text");
+  /** A fixed oral mode cannot fall back on writing. */
+  const blocked = fixedMode === "voice" && !voiceAvailable;
 
   function chooseMode(next: AnswerMode) {
     setChosenMode(next);
@@ -158,39 +165,41 @@ export function FlashDrill({
         <h2 id="flash-drill-title">{t.title}</h2>
         <p>{objective(drill)}</p>
         <p className="tag">{t.register[scenario.register]}</p>
-        <fieldset className="choice">
-          <legend>{t.modeLegend}</legend>
-          <label>
-            <input
-              type="radio"
-              name="answer-mode"
-              checked={mode === "voice"}
-              disabled={!voiceAvailable}
-              onChange={() => {
-                chooseMode("voice");
-              }}
-            />{" "}
-            {t.modeVoice}
-          </label>
-          <label>
-            <input
-              type="radio"
-              name="answer-mode"
-              checked={mode === "text"}
-              onChange={() => {
-                chooseMode("text");
-              }}
-            />{" "}
-            {t.modeText}
-          </label>
-        </fieldset>
+        {fixedMode === undefined && (
+          <fieldset className="choice">
+            <legend>{t.modeLegend}</legend>
+            <label>
+              <input
+                type="radio"
+                name="answer-mode"
+                checked={mode === "voice"}
+                disabled={!voiceAvailable}
+                onChange={() => {
+                  chooseMode("voice");
+                }}
+              />{" "}
+              {t.modeVoice}
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="answer-mode"
+                checked={mode === "text"}
+                onChange={() => {
+                  chooseMode("text");
+                }}
+              />{" "}
+              {t.modeText}
+            </label>
+          </fieldset>
+        )}
         {recorder.state.status === "unsupported" ? (
           <p className="hint">{t.voiceUnsupported}</p>
         ) : (
           !online && <p className="hint">{t.voiceNeedsNetwork}</p>
         )}
         {recorder.state.status === "denied" && <p role="alert">{t.micDenied}</p>}
-        <button type="button" className="button" onClick={() => void start()}>
+        <button type="button" className="button" disabled={blocked} onClick={() => void start()}>
           {t.start}
         </button>
       </section>
@@ -303,7 +312,7 @@ export function FlashDrill({
         <>
           <p role="alert">{phase.message}</p>
           <button type="button" className="button" onClick={onSkip}>
-            {t.next}
+            {skipLabel ?? t.next}
           </button>
         </>
       )}

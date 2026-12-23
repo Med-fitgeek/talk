@@ -1,6 +1,8 @@
 import {
   type ReviewState,
   type Reviews,
+  assessmentItems,
+  proposeAssessment,
   TECHNIQUE_CARD_TYPE,
   createReviews,
   recordProduction,
@@ -9,11 +11,14 @@ import {
 } from "@talk/engine";
 import type {
   AnswerMode,
+  Assessment,
   Profile,
   ProfileSettings,
   ReviewLogData,
   ReviewStateRecord,
+  AssessmentUpdate,
   AttemptUpdate,
+  NewAssessment,
   NewAttempt,
   NewSession,
   SessionUpdate,
@@ -22,6 +27,8 @@ import { useEffect, useMemo, useState } from "react";
 import corpus from "virtual:corpus";
 import { useRegisterSW } from "virtual:pwa-register/react";
 
+import { AssessmentCard } from "./features/assessment/AssessmentCard.tsx";
+import { AssessmentScreen } from "./features/assessment/AssessmentScreen.tsx";
 import { TechniquesPage } from "./features/catalogue/TechniquesPage.tsx";
 import { PrivacyNotice } from "./features/privacy/PrivacyNotice.tsx";
 import { FreeMode } from "./features/free/FreeMode.tsx";
@@ -54,6 +61,12 @@ export function App({ store = defaultStore }: { store?: Store }) {
   const [log, setLog] = useState<ReviewLogData[] | null>(null);
   /** When exercises were answered, for the streak; cards are in the log. */
   const [exercised, setExercised] = useState<Date[] | null>(null);
+  const [assessments, setAssessments] = useState<Assessment[] | null>(null);
+  /** The test on screen, in place of the session; kept mounted so that evaluations go on. */
+  const [test, setTest] = useState<{
+    initial: Parameters<typeof AssessmentScreen>[0]["initial"];
+    shown: boolean;
+  } | null>(null);
   const [view, setView] = useState<View>("today");
   // The last of "today" and "free" seen stays mounted under the other views, so that an exercise
   // in progress survives a look elsewhere. The two are never mounted together.
@@ -79,6 +92,12 @@ export function App({ store = defaultStore }: { store?: Store }) {
       })
       .catch((error: unknown) => {
         console.error("Could not read the attempts", error);
+      });
+    void store
+      .listAssessments()
+      .then(setAssessments)
+      .catch((error: unknown) => {
+        console.error("Could not read the tests", error);
       });
     // ADR 0002: data lives only here, so ask the browser to keep it.
     void requestPersistentStorage();
@@ -113,9 +132,19 @@ export function App({ store = defaultStore }: { store?: Store }) {
       listSessions: () => store.listSessions(),
       addSession: (session: NewSession) => store.addSession(session),
       updateSession: (id: string, changes: SessionUpdate) => store.updateSession(id, changes),
+      addAssessment: (assessment: NewAssessment) => store.addAssessment(assessment),
+      updateAssessment: (id: string, changes: AssessmentUpdate) =>
+        store.updateAssessment(id, changes),
     }),
     [store],
   );
+
+  function keepAssessment(assessment: Assessment) {
+    setAssessments((current) => [
+      assessment,
+      ...(current ?? []).filter((a) => a.id !== assessment.id),
+    ]);
+  }
 
   async function updateProfile(changes: Partial<ProfileSettings>) {
     setProfile(await store.updateProfile(changes));
@@ -166,6 +195,25 @@ export function App({ store = defaultStore }: { store?: Store }) {
   const unlocked = unlockedTechniqueIds(corpus, reviewStates ?? []);
   const items = profile ? reviewCatalogue(corpus, profile.levels, unlocked) : [];
 
+  const proposal = assessments && proposeAssessment(assessments, new Date());
+  // Nothing to offer without the items of the version (ADR 0012).
+  const offered =
+    proposal && (proposal.status !== "due" || assessmentItems(corpus, proposal.form).length > 0)
+      ? proposal
+      : null;
+
+  function openTest() {
+    if (!offered || offered.status === "none") return;
+    const initial = offered.status === "due" ? offered : offered.assessment;
+    setTest((current) => (current ? { ...current, shown: true } : { initial, shown: true }));
+  }
+
+  /** A finished test still waiting for evaluations stays mounted, so that they go on. */
+  function leaveTest() {
+    const pending = assessments?.some((a) => a.completedAt !== null && a.scores === null);
+    setTest((current) => (current && pending ? { ...current, shown: false } : null));
+  }
+
   return (
     <main className="app">
       <h1>{messages.app.name}</h1>
@@ -199,23 +247,38 @@ export function App({ store = defaultStore }: { store?: Store }) {
             {practice === "today" && reviews && reviewStates && log && (
               <div hidden={view !== "today"}>
                 {exercised && <Streak answers={[...exercised, ...log.map((l) => l.reviewedAt)]} />}
-                <SessionScreen
-                  corpus={corpus}
-                  items={items}
-                  profile={profile}
-                  states={reviewStates}
-                  unlocked={unlocked}
-                  reviews={reviews}
-                  log={log}
-                  store={exerciseStore}
-                  onCardAnswer={saveCardReview}
-                  onProduction={recordProductionOf}
-                  onTechniqueProduction={recordTechniqueProduction}
-                  onAnswerModeChange={changeAnswerMode}
-                  onOpenFree={() => {
-                    open("free");
-                  }}
-                />
+                {test && (
+                  <div hidden={!test.shown}>
+                    <AssessmentScreen
+                      corpus={corpus}
+                      profile={profile}
+                      store={exerciseStore}
+                      initial={test.initial}
+                      onChange={keepAssessment}
+                      onLeave={leaveTest}
+                    />
+                  </div>
+                )}
+                <div hidden={test?.shown === true}>
+                  {offered && <AssessmentCard proposal={offered} onOpen={openTest} />}
+                  <SessionScreen
+                    corpus={corpus}
+                    items={items}
+                    profile={profile}
+                    states={reviewStates}
+                    unlocked={unlocked}
+                    reviews={reviews}
+                    log={log}
+                    store={exerciseStore}
+                    onCardAnswer={saveCardReview}
+                    onProduction={recordProductionOf}
+                    onTechniqueProduction={recordTechniqueProduction}
+                    onAnswerModeChange={changeAnswerMode}
+                    onOpenFree={() => {
+                      open("free");
+                    }}
+                  />
+                </div>
               </div>
             )}
             {practice === "free" && reviews && reviewStates && log && (

@@ -53,6 +53,8 @@ export interface TimedTalkProps {
   onAnswered: (answer: TalkAnswer) => void;
   /** Leave a talk whose transcription failed. */
   onAbandon: () => void;
+  /** A test fixes the mode for all its answers (ADR 0012): no choice is offered. */
+  fixedMode?: AnswerMode | undefined;
   client: Pick<ApiClient, "transcribe">;
   /** Time aimed at aloud (60 s, then 30 s). */
   spokenMs: number;
@@ -66,6 +68,7 @@ export function TimedTalk({
   onAnswerModeChange,
   onAnswered,
   onAbandon,
+  fixedMode,
   client,
   spokenMs: latestSpokenMs,
   now = () => performance.now(),
@@ -128,7 +131,8 @@ export function TimedTalk({
   // Local so the choice shows at once; the profile is saved in the background.
   const [chosenMode, setChosenMode] = useState(answerMode);
   const voiceAvailable = online && recorder.state.status !== "unsupported";
-  const mode: AnswerMode = voiceAvailable ? chosenMode : "text";
+  const mode: AnswerMode = fixedMode ?? (voiceAvailable ? chosenMode : "text");
+  const blocked = fixedMode === "voice" && !voiceAvailable;
 
   function chooseMode(next: AnswerMode) {
     setChosenMode(next);
@@ -192,30 +196,32 @@ export function TimedTalk({
       <section className="card" aria-labelledby="speaking-title">
         <h2 id="speaking-title">{t.title}</h2>
         <p>{t.objective(framework.name, mode, spokenSeconds)}</p>
-        <fieldset className="choice">
-          <legend>{shared.modeLegend}</legend>
-          {(["voice", "text"] as const).map((choice) => (
-            <label key={choice}>
-              <input
-                type="radio"
-                name="speaking-mode"
-                checked={mode === choice}
-                disabled={choice === "voice" && !voiceAvailable}
-                onChange={() => {
-                  chooseMode(choice);
-                }}
-              />{" "}
-              {choice === "voice" ? shared.modeVoice : shared.modeText}
-            </label>
-          ))}
-        </fieldset>
+        {fixedMode === undefined && (
+          <fieldset className="choice">
+            <legend>{shared.modeLegend}</legend>
+            {(["voice", "text"] as const).map((choice) => (
+              <label key={choice}>
+                <input
+                  type="radio"
+                  name="speaking-mode"
+                  checked={mode === choice}
+                  disabled={choice === "voice" && !voiceAvailable}
+                  onChange={() => {
+                    chooseMode(choice);
+                  }}
+                />{" "}
+                {choice === "voice" ? shared.modeVoice : shared.modeText}
+              </label>
+            ))}
+          </fieldset>
+        )}
         {recorder.state.status === "unsupported" ? (
           <p className="hint">{shared.voiceUnsupported}</p>
         ) : (
           !online && <p className="hint">{shared.voiceNeedsNetwork}</p>
         )}
         {recorder.state.status === "denied" && <p role="alert">{shared.micDenied}</p>}
-        <button type="button" className="button" onClick={() => void start()}>
+        <button type="button" className="button" disabled={blocked} onClick={() => void start()}>
           {t.start}
         </button>
       </section>

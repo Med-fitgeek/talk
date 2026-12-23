@@ -7,6 +7,7 @@ import type {
   StructurationEvaluation,
   Transcript,
 } from "@talk/shared";
+import { ASSESSMENT_CONSTRAINT } from "@talk/shared";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -345,6 +346,7 @@ describe("feedback (F-60, F-61)", () => {
       itemIds: ["topic.deux", framework.id],
       answerMode: "voice",
       metrics: { durationMs: 50_000, targetMs: 60_000, cutAtLimit: false },
+      prompt: { situation: "", instruction: "", constraints: [] },
       evaluation: { ...evaluation, criteria: { ...evaluation.criteria, appuis: grade(2) } },
     };
     await renderSpeaking({
@@ -356,5 +358,25 @@ describe("feedback (F-60, F-61)", () => {
       },
     });
     expect(screen.getByText(/en 30 secondes à l'oral/)).toBeInTheDocument();
+  });
+
+  test("keeps 60 s when those talks were made in a test", async () => {
+    const past = {
+      exerciseType: "speaking",
+      itemIds: ["topic.deux", framework.id],
+      answerMode: "voice",
+      metrics: { durationMs: 50_000, targetMs: 60_000, cutAtLimit: false },
+      prompt: { situation: "", instruction: "", constraints: [ASSESSMENT_CONSTRAINT] },
+      evaluation: { ...evaluation, criteria: { ...evaluation.criteria, appuis: grade(2) } },
+    };
+    await renderSpeaking({
+      answerMode: "voice",
+      store: {
+        addAttempt: (attempt) => Promise.resolve(attempt as never),
+        listAttempts: () => Promise.resolve(Array.from({ length: 5 }, () => past) as never),
+        updateAttempt: () => Promise.resolve({} as never),
+      },
+    });
+    expect(screen.getByText(/en 60 secondes à l'oral/)).toBeInTheDocument();
   });
 });
