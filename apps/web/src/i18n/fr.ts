@@ -277,18 +277,34 @@ export const fr = {
     notebook: "Carnet",
     understand: "Comprendre",
     train: "S'entraîner",
-    trainScope:
-      "Pour l'instant, ces exercices portent sur toute la catégorie, pas sur cette seule étape.",
+    afterDiscovery: "S'entraîner s'ouvre après la découverte.",
+    afterRecognition: "Le drill s'ouvre quand la technique est reconnue en révision.",
     formats: {
       imposed: "Drill à technique imposée",
-      techniqueCards: "Cartes des techniques",
       talk: "Prise de parole",
-      frameworkCard: "Carte du cadre",
-      wordCards: "Cartes de mots",
       production: "Production libre",
-      figureCards: "Cartes de figures",
       guidedProduction: "Production guidée",
     },
+    cards: {
+      repartie: "Carte de la technique",
+      structuration: "Carte du cadre",
+      vocabulaire: "Cartes de mots",
+      figures: "Cartes de figures",
+    },
+    dueCards: (label: string, due: number) =>
+      `${label} (${String(due)} ${due === 1 ? "due" : "dues"})`,
+    noCardDue: "Aucune carte due sur cette étape.",
+    dayCapReached: "Les cartes du jour sont faites.",
+    discover: "Découvrir",
+    discoverMore: {
+      vocabulaire: "Découvrir un nouveau mot",
+      figures: "Découvrir une nouvelle figure",
+    },
+    discoverLater: (days: number) =>
+      `${days === 1 ? "Au plus tôt demain" : `Au plus tôt dans ${String(days)} jours`} : une seule nouvelle notion par jour.`,
+    discoveryTitle: "Découvrir",
+    discovered: "Découverte faite.",
+    stepCardsDone: "Cartes de cette étape terminées.",
     levelProgress: {
       vocabulaire: (seen: number, total: number, acquired: number) =>
         `${String(seen)} ${seen > 1 ? "vus" : "vu"} sur ${String(total)}, ${String(acquired)} acquis`,

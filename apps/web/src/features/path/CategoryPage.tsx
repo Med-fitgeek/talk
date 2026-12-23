@@ -55,7 +55,7 @@ export function CategoryPage(props: CategoryPageProps) {
               type="button"
               className="button button-secondary"
               onClick={() => {
-                onTrain({ module: "repartie", format });
+                onTrain({ format });
               }}
             >
               {label}

@@ -98,6 +98,8 @@ export function PathScreen({ visible = true, ...props }: ExerciseProps & { visib
           step={paths[page.category].steps.find((s) => s.id === page.stepId)}
           category={page.category}
           states={props.states}
+          items={props.items}
+          log={props.log}
           onTrain={train}
         />
       )}

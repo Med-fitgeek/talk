@@ -1,7 +1,7 @@
 // T4.2, F-51: outside the daily session, the learner picks a format, from the paths (T6.3b).
 import {
   cardsLeftToday,
-  planModuleReviews,
+  planItemReviews,
   type ReviewItem,
   type ReviewState,
   type Reviews,
@@ -10,13 +10,13 @@ import type {
   AnswerMode,
   CorpusEntry,
   EscalierEntry,
-  ModuleId,
   NewEscalierEntry,
   Profile,
   ReviewLogData,
 } from "@talk/shared";
 import type { ReactNode } from "react";
 
+import { messages } from "../../i18n/index.ts";
 import type { Store } from "../../storage/index.ts";
 import { DrillScreen } from "../flash-drill/DrillScreen.tsx";
 import { JouteScreen } from "../joute/JouteScreen.tsx";
@@ -27,16 +27,20 @@ import {
   imposableTechniques,
   techniqueCatalogue,
 } from "../reviews/review-states.ts";
-import { ReviewsScreen } from "../reviews/ReviewsScreen.tsx";
+import { ReviewsScreen, type ReviewsScreenProps } from "../reviews/ReviewsScreen.tsx";
 import { SpeakingScreen } from "../speaking/SpeakingScreen.tsx";
 
-export type Format = "cards" | "talk" | "production" | "joute" | "notebook" | "drill" | "imposed";
+const t = messages.path;
 
-export interface ExerciseChoice {
-  /** Left out for the reviews of every module, mixed (pedagogy.md: entrelacement). */
-  module?: ModuleId;
-  format: Format;
-}
+export type ExerciseChoice =
+  /** The reviews of every module, mixed (pedagogy.md: entrelacement). */
+  | { format: "cards" }
+  | { format: "drill" | "joute" | "notebook" }
+  /** The exercises of one step (T6.3c). */
+  | { format: "step-cards" | "production"; itemIds: readonly string[] }
+  | { format: "discover"; itemId: string }
+  | { format: "talk"; frameworkId: string }
+  | { format: "imposed"; techniqueId: string };
 
 export interface ExerciseProps {
   corpus: readonly CorpusEntry[];
@@ -75,35 +79,49 @@ export function Exercise({
   onTechniqueProduction,
   onAnswerModeChange,
 }: ExerciseProps & { choice: ExerciseChoice }): ReactNode {
-  const cards = (module?: ModuleId) => (
+  const cards = (
+    only?: Pick<ReviewsScreenProps, "planned" | "title" | "doneText" | "discovering">,
+  ) => (
     <ReviewsScreen
       items={items}
       states={states}
       reviews={reviews}
       log={log}
       onSave={onCardAnswer}
-      {...(module
-        ? {
-            planned: planModuleReviews({
-              items,
-              states,
-              now: new Date(),
-              limit: cardsLeftToday(log, new Date()),
-              module,
-            }),
-          }
-        : {})}
+      {...only}
     />
   );
-  const { module, format } = choice;
-  switch (format) {
+
+  switch (choice.format) {
     case "cards":
-      return cards(module);
+      return cards();
+    case "step-cards": {
+      const now = new Date();
+      return cards({
+        planned: planItemReviews({
+          items,
+          states,
+          now,
+          limit: cardsLeftToday(log, now),
+          itemIds: new Set(choice.itemIds),
+        }),
+        doneText: t.stepCardsDone,
+      });
+    }
+    case "discover":
+      return cards({
+        planned: { cards: [], newItemId: choice.itemId },
+        title: t.discoveryTitle,
+        doneText: t.discovered,
+        discovering: true,
+      });
     case "talk":
       return (
         <SpeakingScreen
           corpus={corpus}
-          frameworks={frameworkCatalogue(corpus, profile.levels.structuration)}
+          frameworks={frameworkCatalogue(corpus, profile.levels.structuration).filter(
+            (framework) => framework.id === choice.frameworkId,
+          )}
           states={states}
           level={profile.levels.structuration}
           answerMode={profile.defaultAnswerMode}
@@ -115,7 +133,7 @@ export function Exercise({
     case "production":
       return (
         <ProductionScreen
-          items={items.filter((item) => item.module === module)}
+          items={items.filter((item) => choice.itemIds.includes(item.id))}
           states={states}
           store={store}
           onProduction={onProduction}
@@ -147,21 +165,27 @@ export function Exercise({
         />
       );
     case "drill":
-    case "imposed":
+    case "imposed": {
+      const imposable = imposableTechniques(states);
       return (
         <DrillScreen
           corpus={corpus}
           level={profile.levels.repartie}
           answerMode={profile.defaultAnswerMode}
           store={store}
-          imposableTechniqueIds={imposableTechniques(states)}
+          imposableTechniqueIds={
+            choice.format === "imposed"
+              ? imposable.filter((id) => id === choice.techniqueId)
+              : imposable
+          }
           unlockedTechniqueIds={unlocked}
-          imposeTechnique={format === "imposed"}
-          notebook={format === "drill" ? notebook : []}
+          imposeTechnique={choice.format === "imposed"}
+          notebook={choice.format === "drill" ? notebook : []}
           onTechniqueProduction={onTechniqueProduction}
           // F-10: the mode chosen for a drill becomes the profile's default.
           onAnswerModeChange={onAnswerModeChange}
         />
       );
+    }
   }
 }
