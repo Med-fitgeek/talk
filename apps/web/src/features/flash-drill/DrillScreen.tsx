@@ -31,6 +31,8 @@ export interface DrillScreenProps {
   /** Takes over from the next drill: the daily session decides what comes next. */
   onNext?: () => void;
   nextLabel?: string;
+  /** The "drill à technique imposée": every drill imposes one. */
+  imposeTechnique?: boolean;
   random?: () => number;
   now?: () => number;
 }
@@ -49,6 +51,7 @@ export function DrillScreen({
   initialRecent = [],
   onNext,
   nextLabel,
+  imposeTechnique = false,
   random = Math.random,
   now,
 }: DrillScreenProps) {
@@ -59,6 +62,7 @@ export function DrillScreen({
       level,
       recentScenarioIds: initialRecent,
       imposableTechniqueIds,
+      imposeTechnique,
       ...(unlockedTechniqueIds ? { unlockedTechniqueIds } : {}),
       random,
     }),
@@ -79,6 +83,7 @@ export function DrillScreen({
         level,
         recentScenarioIds: nextRecent,
         imposableTechniqueIds,
+        imposeTechnique,
         ...(unlockedTechniqueIds ? { unlockedTechniqueIds } : {}),
         random,
       }),
@@ -91,7 +96,7 @@ export function DrillScreen({
     return (
       <section className="card">
         <h2>{t.title}</h2>
-        <p>{t.noScenario}</p>
+        <p>{imposeTechnique ? t.noImposed : t.noScenario}</p>
       </section>
     );
   }

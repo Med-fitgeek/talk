@@ -1,7 +1,7 @@
 import type { CorpusEntry } from "@talk/shared";
 import { beforeAll, describe, expect, test } from "vitest";
 
-import { planReviews } from "./review-session.ts";
+import { planModuleReviews, planReviews } from "./review-session.ts";
 import { type ReviewGrade, type Reviews, createReviews } from "./review.ts";
 
 type Item = Extract<CorpusEntry, { kind: "framework" | "technique" | "word" | "figure" }>;
@@ -156,5 +156,33 @@ describe("planReviews", () => {
       const plan = planReviews({ items: [elaborer], states, now: tuesday });
       expect(keys(plan)).not.toContain("word.elaborer precise-word");
     });
+  });
+});
+
+describe("planModuleReviews: the reviews of one module in free mode (F-51)", () => {
+  const inModule = (id: string, module: string) => ({ ...item(id), module }) as Item;
+  const all = [
+    inModule("technique.reformuler", "repartie"),
+    inModule("word.elaborer", "vocabulaire"),
+  ];
+  test("keeps the cards of the module, and the new notion only when it is its turn", () => {
+    const states = wordSeen("word.elaborer", sunday);
+    const repartie = planModuleReviews({
+      items: all,
+      states,
+      now: tuesday,
+      limit: 10,
+      module: "repartie",
+    });
+    expect(repartie).toEqual({ cards: [], newItemId: "technique.reformuler" });
+    const words = planModuleReviews({
+      items: all,
+      states,
+      now: tuesday,
+      limit: 1,
+      module: "vocabulaire",
+    });
+    expect(words.cards).toHaveLength(1);
+    expect(words.newItemId).toBeNull();
   });
 });

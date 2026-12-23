@@ -1,6 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 
-import { introducePrep, openFree, reloadFree } from "./framework.ts";
+import { introducePrep, chooseFormat, openFree, reloadFree } from "./framework.ts";
 
 // T2.4b (F-41): a word seen in review, produced on two different days, becomes acquired.
 // /evaluate is answered here: e2e runs must not spend API credit.
@@ -35,6 +35,7 @@ async function stubEvaluate(page: Page) {
 }
 
 async function produce(page: Page) {
+  await chooseFormat(page, "Production libre");
   const production = page.getByRole("region", { name: "Production libre" });
   await production.getByRole("button", { name: "Produire une phrase" }).click();
   await production.getByRole("textbox", { name: "Ta phrase" }).fill("Une phrase à moi.");

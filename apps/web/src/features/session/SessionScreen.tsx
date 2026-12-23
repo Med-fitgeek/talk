@@ -115,7 +115,12 @@ export function SessionScreen({
   const busy = useRef(false);
 
   useEffect(() => {
-    void store.listSessions().then(setSessions);
+    void store
+      .listSessions()
+      .then(setSessions)
+      .catch((error: unknown) => {
+        console.error("Could not read the sessions", error);
+      });
   }, [store]);
 
   function keep(session: Session) {

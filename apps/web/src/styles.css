@@ -422,3 +422,12 @@ input[type="text"]:focus-visible {
 .session-steps li[data-done="true"] {
   color: var(--color-muted);
 }
+
+.streak {
+  margin: 1rem 0 -0.5rem;
+  font-weight: 600;
+}
+
+.back {
+  margin-top: 1rem;
+}

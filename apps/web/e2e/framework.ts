@@ -2,7 +2,7 @@
 // ships, it is the very first new notion (pedagogy.md: framework first on a tie).
 import { readFileSync } from "node:fs";
 
-import type { Page } from "@playwright/test";
+import { type Page, expect } from "@playwright/test";
 
 export const PREP_SHIPPED = /^status: validated$/m.test(
   readFileSync(new URL("../../../content/framework/prep.md", import.meta.url), "utf8"),
@@ -10,14 +10,24 @@ export const PREP_SHIPPED = /^status: validated$/m.test(
 
 export const PREP_STEPS = ["Point", "Raison", "Exemple", "Point"];
 
-/** The exercises outside the daily session, where the app opens. */
-export async function openFree(page: Page) {
-  await page.getByRole("button", { name: "Libre" }).click();
+/** A format of the free mode, from anywhere in it. */
+export async function chooseFormat(page: Page, format: string) {
+  const back = page.getByRole("button", { name: "Retour aux formats" });
+  const choice = page.getByRole("button", { name: format, exact: true });
+  await expect(back.or(choice).first()).toBeVisible();
+  if (await back.isVisible()) await back.click();
+  await choice.click();
 }
 
-export async function reloadFree(page: Page) {
+/** Free mode, on the mixed reviews unless another format is asked. */
+export async function openFree(page: Page, format = "Toutes les révisions") {
+  await page.getByRole("button", { name: "Libre" }).click();
+  await chooseFormat(page, format);
+}
+
+export async function reloadFree(page: Page, format?: string) {
   await page.reload();
-  await openFree(page);
+  await openFree(page, format);
 }
 
 /** Types the steps of the card on screen. */

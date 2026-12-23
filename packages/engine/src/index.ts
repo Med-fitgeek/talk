@@ -47,6 +47,7 @@ export {
   REVIEW_CARD_TYPES,
   type ReviewItem,
   type ReviewPlan,
+  planModuleReviews,
   planReviews,
 } from "./review-session.ts";
 export {
@@ -72,7 +73,8 @@ export {
   WORD_TO_DEFINITION,
   gradeTypedWord,
 } from "./word-review.ts";
-export { isTechniqueAvailable, unlockedTechniqueIds } from "./unlock.ts";
+export { isTechniqueAvailable, unlockedLevels, unlockedTechniqueIds } from "./unlock.ts";
+export { currentStreak } from "./streak.ts";
 export {
   type ComposeSessionInput,
   type DailySession,

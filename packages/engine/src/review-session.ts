@@ -1,6 +1,6 @@
 // Today's review cards for frameworks, techniques, words and figures (specs/docs/pedagogy.md, "Composition
 // d'une session quotidienne").
-import type { CorpusEntry } from "@talk/shared";
+import type { CorpusEntry, ModuleId } from "@talk/shared";
 
 import { EXAMPLE_TO_FIGURE, FIGURE_TO_DEFINITION } from "./figure-review.ts";
 import { FRAMEWORK_STEPS } from "./framework-review.ts";
@@ -132,4 +132,23 @@ function nextItem(
     return next ? [{ id: next.id, last }] : [];
   });
   return candidates.sort((a, b) => a.last - b.last)[0]?.id ?? null;
+}
+
+/**
+ * The reviews of one module (F-51). The day's new notion is still chosen among all kinds together:
+ * it shows in the module whose turn it is.
+ */
+export function planModuleReviews({
+  module,
+  limit,
+  ...input
+}: Parameters<typeof planReviews>[0] & { module: ModuleId; limit: number }): ReviewPlan {
+  const inModule = new Set(
+    input.items.filter((item) => item.module === module).map((item) => item.id),
+  );
+  const { cards, newItemId } = planReviews(input);
+  return {
+    cards: cards.filter((card) => inModule.has(card.itemId)).slice(0, limit),
+    newItemId: newItemId !== null && inModule.has(newItemId) ? newItemId : null,
+  };
 }

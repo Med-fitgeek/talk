@@ -83,6 +83,8 @@ export const fr = {
     confirm: "Valider la réponse",
     transcriptionFailed: "La transcription a échoué.",
     noScenario: "Aucune situation disponible pour ton niveau.",
+    noImposed:
+      "Aucune technique à imposer pour l'instant : une technique le devient une fois reconnue en révision.",
     latency: "Délai avant de répondre",
     rate: "Débit",
     latencyValue: (ms: number) => `${(ms / 1000).toFixed(1).replace(".", ",")} s`,
@@ -99,6 +101,30 @@ export const fr = {
     freeLabel: "Mode libre",
     exercises: "Exercices",
     techniques: "Techniques",
+  },
+  streak: (days: number) =>
+    days === 0
+      ? "Série : aucune pour l'instant. Une réponse aujourd'hui la lance."
+      : `Série : ${String(days)} ${days === 1 ? "jour" : "jours"}`,
+  free: {
+    allReviews: "Toutes les révisions",
+    back: "Retour aux formats",
+    modules: {
+      repartie: "Repartie",
+      structuration: "Structuration",
+      vocabulaire: "Vocabulaire",
+      figures: "Figures de style",
+    },
+    formats: {
+      repartie: {
+        drill: "Drill éclair",
+        imposed: "Drill à technique imposée",
+        cards: "Cartes des techniques",
+      },
+      structuration: { talk: "Prise de parole", cards: "Carte du cadre" },
+      vocabulaire: { cards: "Cartes de mots", production: "Production libre" },
+      figures: { cards: "Cartes de figures", production: "Production guidée" },
+    },
   },
   session: {
     title: "Session du jour",

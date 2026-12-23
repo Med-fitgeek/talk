@@ -1,5 +1,5 @@
 // F-32, ADR 0011: a technique that requires a framework opens with it, whatever the repartie level.
-import type { CorpusEntry } from "@talk/shared";
+import type { CorpusEntry, Profile } from "@talk/shared";
 
 import { FRAMEWORK_STEPS } from "./framework-review.ts";
 import type { ReviewState } from "./review.ts";
@@ -43,4 +43,36 @@ export function isTechniqueAvailable(
   unlocked: ReadonlySet<string>,
 ): boolean {
   return technique.requires === undefined ? technique.level <= level : unlocked.has(technique.id);
+}
+
+type Levels = Profile["levels"];
+const PRESENTED_MODULES = ["vocabulaire", "figures"] as const;
+
+/**
+ * F-43 ("Déblocage" in specs/docs/modules/03-vocabulaire.md): a level of vocabulary or figures
+ * opens once every validated item of the open levels was presented; a level without items is
+ * passed over; an open level does not close again.
+ */
+export function unlockedLevels(
+  corpus: readonly CorpusEntry[],
+  states: readonly ReviewState[],
+  levels: Levels,
+): Levels {
+  const presented = new Set(states.filter((s) => s.firstReviewedAt !== null).map((s) => s.itemId));
+  const next = { ...levels };
+  for (const module of PRESENTED_MODULES) {
+    const items = corpus.filter(
+      (entry) =>
+        (entry.kind === "word" || entry.kind === "figure") &&
+        entry.module === module &&
+        entry.status === "validated",
+    );
+    const last = Math.max(0, ...items.map((item) => item.level));
+    let level = levels[module];
+    while (level < last && items.every((item) => item.level > level || presented.has(item.id))) {
+      level += 1;
+    }
+    next[module] = level;
+  }
+  return next;
 }
