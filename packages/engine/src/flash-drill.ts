@@ -28,6 +28,8 @@ export interface PickFlashDrillInput {
   imposableTechniqueIds?: readonly string[];
   /** Techniques opened by their framework (unlockedTechniqueIds); none by default. */
   unlockedTechniqueIds?: ReadonlySet<string>;
+  /** The "drill à technique imposée" asked for: always impose one, or offer no drill. */
+  imposeTechnique?: boolean;
   /** Returns a number in [0, 1), like Math.random. */
   random: () => number;
 }
@@ -39,6 +41,7 @@ export function pickFlashDrill({
   recentScenarioIds,
   imposableTechniqueIds = [],
   unlockedTechniqueIds = new Set(),
+  imposeTechnique = false,
   random,
 }: PickFlashDrillInput): FlashDrill | null {
   const repartie = corpus.filter(
@@ -47,19 +50,25 @@ export function pickFlashDrill({
   const scenarios = repartie.filter(
     (entry): entry is ScenarioEntry => entry.kind === "scenario" && entry.level <= level,
   );
-  const fresh = scenarios.filter((entry) => !recentScenarioIds.includes(entry.id));
-  const pool = fresh.length > 0 ? fresh : scenarios;
-  const scenario = pool[Math.floor(random() * pool.length)];
-  if (!scenario) return null;
   const techniques = repartie.filter(
     (entry): entry is TechniqueEntry =>
       entry.kind === "technique" && isTechniqueAvailable(entry, level, unlockedTechniqueIds),
   );
+  const usable = imposeTechnique
+    ? scenarios.filter(
+        (entry) => candidatesFor(entry, techniques, imposableTechniqueIds).length > 0,
+      )
+    : scenarios;
+  const fresh = usable.filter((entry) => !recentScenarioIds.includes(entry.id));
+  const pool = fresh.length > 0 ? fresh : usable;
+  const scenario = pool[Math.floor(random() * pool.length)];
+  if (!scenario) return null;
   const imposedTechniqueId = pickImposedTechnique(
     scenario,
     techniques,
     imposableTechniqueIds,
     random,
+    imposeTechnique ? 1 : IMPOSED_TECHNIQUE_SHARE,
   );
   const required = techniques.find((t) => t.id === imposedTechniqueId)?.requires;
   const imposedFramework =
@@ -83,17 +92,25 @@ function timeLimitSeconds(level: number): number {
 /** Share of drills that impose a technique when one can be imposed; to calibrate after two weeks. */
 export const IMPOSED_TECHNIQUE_SHARE = 0.5;
 
-/** A technique the scenario suggests, that the learner has recognized, half the time. */
+/** The techniques a scenario suggests that the learner has recognized. */
+function candidatesFor(
+  scenario: ScenarioEntry,
+  techniques: readonly TechniqueEntry[],
+  imposable: readonly string[],
+): string[] {
+  const known = new Set(techniques.map((t) => t.id));
+  return scenario.suggestedTechniques.filter((id) => imposable.includes(id) && known.has(id));
+}
+
+/** One of them, for the share of drills asked. */
 function pickImposedTechnique(
   scenario: ScenarioEntry,
   techniques: readonly TechniqueEntry[],
   imposable: readonly string[],
   random: () => number,
+  share: number,
 ): string | null {
-  const known = new Set(techniques.map((t) => t.id));
-  const candidates = scenario.suggestedTechniques.filter(
-    (id) => imposable.includes(id) && known.has(id),
-  );
-  if (candidates.length === 0 || random() >= IMPOSED_TECHNIQUE_SHARE) return null;
+  const candidates = candidatesFor(scenario, techniques, imposable);
+  if (candidates.length === 0 || random() >= share) return null;
   return candidates[Math.floor(random() * candidates.length)] ?? null;
 }

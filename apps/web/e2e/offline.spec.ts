@@ -1,6 +1,13 @@
 import { type Page, expect, test } from "@playwright/test";
 
-import { PREP_SHIPPED, answerSteps, introducePrep, openFree, reloadFree } from "./framework.ts";
+import {
+  PREP_SHIPPED,
+  answerSteps,
+  introducePrep,
+  chooseFormat,
+  openFree,
+  reloadFree,
+} from "./framework.ts";
 
 // T2.5 (F-02): in airplane mode, the installed app runs whole review sessions, and says what
 // needs the network. No request can leave: the context is offline and /evaluate is not stubbed.
@@ -120,6 +127,7 @@ test("whole review sessions run offline: techniques, words and figures", async (
   ]);
 
   // Free production stays open: typing works, dictation and evaluation say they need the network.
+  await chooseFormat(page, "Production libre");
   const production = page.getByRole("region", { name: "Production libre" });
   await production.getByRole("button", { name: "Produire une phrase" }).click();
   await expect(production.getByText(/La dictée demande une connexion réseau/)).toBeVisible();
@@ -137,7 +145,7 @@ test("offline, what needs the network says so", async ({ page, context }) => {
   await page.getByRole("button", { name: "Réglages" }).click();
   await expect(page.getByText("La transcription demande une connexion réseau.")).toBeVisible();
   await expect(page.getByText("Régler le rappel demande une connexion réseau.")).toBeVisible();
-  await openFree(page);
+  await openFree(page, "Drill éclair");
   await expect(
     page.getByText("La réponse orale demande une connexion réseau pour la transcription."),
   ).toBeVisible();

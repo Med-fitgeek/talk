@@ -52,7 +52,7 @@ test("a written flash drill runs from the situation to the streamed feedback", a
   // F-05: first use opens on the privacy notice.
   await expect(page.getByRole("heading", { name: "Avant de commencer" })).toBeVisible();
   await page.getByRole("button", { name: "J'ai compris" }).click();
-  await openFree(page);
+  await openFree(page, "Drill éclair");
   await page.getByRole("radio", { name: "À l'écrit" }).check();
   await page.getByRole("button", { name: "Lancer le drill" }).click();
 

@@ -162,3 +162,26 @@ describe("pickFlashDrill", () => {
     });
   });
 });
+
+describe("drill à technique imposée, asked for in free mode (F-51)", () => {
+  const corpus = [
+    scenario("plain"),
+    scenario("suggests", { suggestedTechniques: ["technique.recadrer"] }),
+    technique("recadrer"),
+  ];
+  const input = { corpus, level: 1, recentScenarioIds: [], random: () => 0.99 };
+
+  test("always imposes one, on a scenario that suggests a recognized technique", () => {
+    const drill = pickFlashDrill({
+      ...input,
+      imposableTechniqueIds: ["technique.recadrer"],
+      imposeTechnique: true,
+    });
+    expect(drill?.scenario.id).toBe("scenario.suggests");
+    expect(drill?.imposedTechniqueId).toBe("technique.recadrer");
+  });
+
+  test("is not available before a technique is recognized", () => {
+    expect(pickFlashDrill({ ...input, imposeTechnique: true })).toBeNull();
+  });
+});

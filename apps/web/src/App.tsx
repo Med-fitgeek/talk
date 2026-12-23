@@ -4,6 +4,7 @@ import {
   TECHNIQUE_CARD_TYPE,
   createReviews,
   recordProduction,
+  unlockedLevels,
   unlockedTechniqueIds,
 } from "@talk/engine";
 import type {
@@ -12,21 +13,21 @@ import type {
   ProfileSettings,
   ReviewLogData,
   ReviewStateRecord,
+  AttemptUpdate,
+  NewAttempt,
+  NewSession,
+  SessionUpdate,
 } from "@talk/shared";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import corpus from "virtual:corpus";
 import { useRegisterSW } from "virtual:pwa-register/react";
 
 import { TechniquesPage } from "./features/catalogue/TechniquesPage.tsx";
-import { DrillScreen } from "./features/flash-drill/DrillScreen.tsx";
 import { PrivacyNotice } from "./features/privacy/PrivacyNotice.tsx";
-import { ProductionScreen } from "./features/production/ProductionScreen.tsx";
+import { FreeMode } from "./features/free/FreeMode.tsx";
 import { MicTest } from "./features/mic-test/MicTest.tsx";
-import { SpeakingScreen } from "./features/speaking/SpeakingScreen.tsx";
-import { ReviewsScreen } from "./features/reviews/ReviewsScreen.tsx";
 import {
   frameworkCatalogue,
-  imposableTechniques,
   reviewCatalogue,
   techniqueCatalogue,
   toEngineState,
@@ -36,6 +37,7 @@ import {
 import { ReminderSettings } from "./features/reminder/ReminderSettings.tsx";
 import { SessionScreen } from "./features/session/SessionScreen.tsx";
 import { DurationSettings } from "./features/settings/DurationSettings.tsx";
+import { Streak } from "./features/streak/Streak.tsx";
 import { messages } from "./i18n/index.ts";
 import { type Store, requestPersistentStorage, store as defaultStore } from "./storage/index.ts";
 
@@ -50,6 +52,8 @@ export function App({ store = defaultStore }: { store?: Store }) {
   const [reviews, setReviews] = useState<Reviews | null>(null);
   const [reviewStates, setReviewStates] = useState<ReviewState[] | null>(null);
   const [log, setLog] = useState<ReviewLogData[] | null>(null);
+  /** When exercises were answered, for the streak; cards are in the log. */
+  const [exercised, setExercised] = useState<Date[] | null>(null);
   const [view, setView] = useState<View>("today");
   // The last of "today" and "free" seen stays mounted under the other views, so that an exercise
   // in progress survives a look elsewhere. The two are never mounted together.
@@ -62,10 +66,56 @@ export function App({ store = defaultStore }: { store?: Store }) {
     void store.listReviewStates().then((records) => {
       setReviewStates(records.map(toEngineState));
     });
-    void store.listReviewLogs().then(setLog);
+    void store
+      .listReviewLogs()
+      .then(setLog)
+      .catch((error: unknown) => {
+        console.error("Could not read the review log", error);
+      });
+    void store
+      .listAttempts()
+      .then((attempts) => {
+        setExercised(attempts.filter((a) => a.answerText !== "").map((a) => a.createdAt));
+      })
+      .catch((error: unknown) => {
+        console.error("Could not read the attempts", error);
+      });
     // ADR 0002: data lives only here, so ask the browser to keep it.
     void requestPersistentStorage();
   }, [store]);
+
+  // F-43: a level of vocabulary or figures opens once everything below was presented.
+  useEffect(() => {
+    if (!profile || !reviewStates) return;
+    const levels = unlockedLevels(corpus, reviewStates, profile.levels);
+    const { vocabulaire, figures } = profile.levels;
+    if (levels.vocabulaire === vocabulaire && levels.figures === figures) return;
+    void store
+      .updateProfile({ levels })
+      .then(setProfile)
+      .catch((error: unknown) => {
+        console.error("Could not open the level", error);
+      });
+  }, [profile, reviewStates, store]);
+
+  /** The store as the exercises use it: an answered one counts towards the streak at once. */
+  const exerciseStore = useMemo(
+    () => ({
+      addAttempt: async (attempt: NewAttempt) => {
+        const saved = await store.addAttempt(attempt);
+        if (saved.answerText !== "") {
+          setExercised((current) => [...(current ?? []), saved.createdAt]);
+        }
+        return saved;
+      },
+      updateAttempt: (id: string, changes: AttemptUpdate) => store.updateAttempt(id, changes),
+      listAttempts: (options?: { limit?: number }) => store.listAttempts(options),
+      listSessions: () => store.listSessions(),
+      addSession: (session: NewSession) => store.addSession(session),
+      updateSession: (id: string, changes: SessionUpdate) => store.updateSession(id, changes),
+    }),
+    [store],
+  );
 
   async function updateProfile(changes: Partial<ProfileSettings>) {
     setProfile(await store.updateProfile(changes));
@@ -148,6 +198,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
             </nav>
             {practice === "today" && reviews && reviewStates && log && (
               <div hidden={view !== "today"}>
+                {exercised && <Streak answers={[...exercised, ...log.map((l) => l.reviewedAt)]} />}
                 <SessionScreen
                   corpus={corpus}
                   items={items}
@@ -156,7 +207,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
                   unlocked={unlocked}
                   reviews={reviews}
                   log={log}
-                  store={store}
+                  store={exerciseStore}
                   onCardAnswer={saveCardReview}
                   onProduction={recordProductionOf}
                   onTechniqueProduction={recordTechniqueProduction}
@@ -186,38 +237,18 @@ export function App({ store = defaultStore }: { store?: Store }) {
                 </nav>
                 {/* Hidden rather than unmounted: a drill in progress survives a look at the catalogue. */}
                 <div hidden={freeTab !== "exercises"}>
-                  <ReviewsScreen
+                  <FreeMode
+                    corpus={corpus}
                     items={items}
+                    profile={profile}
                     states={reviewStates}
+                    unlocked={unlocked}
                     reviews={reviews}
                     log={log}
-                    onSave={saveCardReview}
-                  />
-                  <SpeakingScreen
-                    corpus={corpus}
-                    frameworks={frameworkCatalogue(corpus, profile.levels.structuration)}
-                    states={reviewStates}
-                    level={profile.levels.structuration}
-                    answerMode={profile.defaultAnswerMode}
-                    store={store}
-                    onAnswerModeChange={changeAnswerMode}
+                    store={exerciseStore}
+                    onCardAnswer={saveCardReview}
                     onProduction={recordProductionOf}
-                  />
-                  <ProductionScreen
-                    items={items}
-                    states={reviewStates}
-                    store={store}
-                    onProduction={recordProductionOf}
-                  />
-                  <DrillScreen
-                    corpus={corpus}
-                    level={profile.levels.repartie}
-                    answerMode={profile.defaultAnswerMode}
-                    store={store}
-                    imposableTechniqueIds={imposableTechniques(reviewStates)}
-                    unlockedTechniqueIds={unlocked}
                     onTechniqueProduction={recordTechniqueProduction}
-                    // F-10: the mode chosen for a drill becomes the profile's default.
                     onAnswerModeChange={changeAnswerMode}
                   />
                 </div>

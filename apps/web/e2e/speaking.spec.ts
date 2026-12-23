@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { introducePrep, openFree } from "./framework.ts";
+import { introducePrep, chooseFormat, openFree } from "./framework.ts";
 
 // T3.2a (F-31): the speaking exercise opens once PREP was presented, and a written talk runs
 // without network. Recording aloud needs /transcribe, covered by the unit tests.
@@ -14,9 +14,11 @@ test("a written talk is recorded once PREP was presented, offline", async ({ pag
   await expect(page.getByText(/prête à fonctionner hors-ligne/)).toBeVisible();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
 
+  await chooseFormat(page, "Prise de parole");
   const speaking = page.getByRole("region", { name: "Prise de parole" });
   await expect(speaking).toContainText("Disponible dès que le cadre PREP");
   await introducePrep(page, "2026-12-23T09:00:00Z");
+  await chooseFormat(page, "Prise de parole");
   await context.setOffline(true);
 
   await expect(speaking).toContainText("Objectif : structurer ta réponse avec PREP");
@@ -82,6 +84,7 @@ test("a talk gets its feedback step by step", async ({ page }) => {
   await openFree(page);
   await introducePrep(page, "2026-12-23T09:00:00Z");
 
+  await chooseFormat(page, "Prise de parole");
   const speaking = page.getByRole("region", { name: "Prise de parole" });
   await speaking.getByRole("radio", { name: /écrit/i }).check();
   await speaking.getByRole("button", { name: "Lancer la prise de parole" }).click();

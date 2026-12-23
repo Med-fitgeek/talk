@@ -40,10 +40,11 @@ describe("privacy notice (F-05)", () => {
     await db.delete();
   });
 
-  /** The exercises outside the daily session. */
-  async function openFree() {
+  /** Free mode, then one of its formats. */
+  async function openFree(format?: string) {
     fireEvent.click(await screen.findByRole("button", { name: "Libre" }));
-    return screen.findByRole("heading", { name: "Drill éclair" });
+    await screen.findByRole("heading", { name: "Repartie" });
+    if (format) fireEvent.click(screen.getByRole("button", { name: format }));
   }
 
   test("on first use, only the notice shows until it is acknowledged", async () => {
@@ -75,7 +76,7 @@ describe("privacy notice (F-05)", () => {
     await store.updateProfile({ privacyAcknowledgedAt: new Date() });
     render(<App store={store} />);
 
-    await openFree();
+    await openFree("Toutes les révisions");
     expect(screen.getByRole("heading", { name: "Révisions du jour" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Commencer" }));
     expect(screen.getByText("Nouvelle technique")).toBeInTheDocument();
@@ -94,7 +95,7 @@ describe("privacy notice (F-05)", () => {
     await store.updateProfile({ privacyAcknowledgedAt: new Date() });
     render(<App store={store} />);
 
-    await openFree();
+    await openFree("Drill éclair");
     fireEvent.click(screen.getByRole("button", { name: "Techniques" }));
     const level1 = await screen.findByRole("region", { name: "Niveau 1" });
     const names = within(level1)
@@ -118,7 +119,7 @@ describe("privacy notice (F-05)", () => {
       await store.updateProfile({ privacyAcknowledgedAt: new Date() });
       render(<App store={store} />);
 
-      await openFree();
+      await openFree("Toutes les révisions");
       fireEvent.click(screen.getByRole("button", { name: "Commencer" }));
       expect(screen.getByText("Nouveau cadre")).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Passer à la carte" }));
@@ -171,7 +172,7 @@ describe("privacy notice (F-05)", () => {
     });
     render(<App store={store} />);
 
-    await openFree();
+    await openFree("Toutes les révisions");
     expect(screen.getByText("Aucune révision due.")).toBeInTheDocument();
   });
 
@@ -187,5 +188,59 @@ describe("privacy notice (F-05)", () => {
     });
     expect(screen.getByRole("heading", { name: "Test du micro" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Rappel quotidien" })).toBeInTheDocument();
+  });
+
+  test("free mode offers each module its formats (F-51)", async () => {
+    const store = new DexieStore(db);
+    await store.updateProfile({ privacyAcknowledgedAt: new Date() });
+    render(<App store={store} />);
+
+    await openFree("Drill à technique imposée");
+    expect(screen.getByText(/une fois reconnue en révision/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retour aux formats" }));
+    fireEvent.click(screen.getByRole("button", { name: "Production guidée" }));
+    expect(screen.getByRole("heading", { name: "Production libre" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Drill éclair" })).not.toBeInTheDocument();
+  });
+
+  test("the home view shows the streak, from cards and exercises (F-53)", async () => {
+    const store = new DexieStore(db);
+    await store.updateProfile({ privacyAcknowledgedAt: new Date() });
+    render(<App store={store} />);
+    expect(await screen.findByText(/Série : aucune/)).toBeInTheDocument();
+
+    await openFree("Toutes les révisions");
+    fireEvent.click(screen.getByRole("button", { name: "Commencer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Passer à la carte" }));
+    const [choice] = within(screen.getByRole("group", { name: /Quelle technique/ })).getAllByRole(
+      "button",
+    );
+    if (choice) fireEvent.click(choice);
+    await waitFor(async () => {
+      expect(await store.listReviewLogs()).toHaveLength(1);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Aujourd'hui" }));
+    expect(await screen.findByText("Série : 1 jour")).toBeInTheDocument();
+  });
+
+  test("a vocabulary level opens once its words were presented, and stays open (F-43)", async () => {
+    const store = new DexieStore(db);
+    await store.updateProfile({ privacyAcknowledgedAt: new Date() });
+    for (const word of corpus.filter((entry) => entry.kind === "word" && entry.level === 1)) {
+      await store.saveReviewState({
+        itemId: word.id,
+        cardType: "definition-to-word",
+        fsrs: { dueAt: new Date("2027-06-01"), reps: 1, lapses: 0, state: 2 },
+        status: "learning",
+        firstReviewedAt: new Date("2026-12-01T08:00:00Z"),
+        validProductions: [],
+        lastFailedAt: null,
+      });
+    }
+    render(<App store={store} />);
+
+    await waitFor(async () => {
+      expect((await store.getProfile()).levels).toMatchObject({ vocabulaire: 2, figures: 1 });
+    });
   });
 });
