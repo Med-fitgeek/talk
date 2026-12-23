@@ -110,3 +110,4 @@ export {
   weekOf,
   weeklyProgress,
 } from "./progress.ts";
+export { type BackupRefusal, type ParsedBackup, parseBackup, serializeBackup } from "./backup.ts";

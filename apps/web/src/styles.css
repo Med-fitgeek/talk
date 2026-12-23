@@ -522,3 +522,12 @@ td {
 .attempt .badge {
   margin-left: 0.5rem;
 }
+
+/* Erasing everything stands apart from the export and the import (F-04). */
+.erase {
+  margin-top: 1.5rem;
+}
+
+input[type="file"] {
+  max-width: 100%;
+}

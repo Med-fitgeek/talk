@@ -412,6 +412,39 @@ export const fr = {
     budget: "Plafond mensuel atteint : plus d'évaluation ce mois-ci. Ta réponse est gardée.",
     noAnswer: "Temps écoulé sans réponse : rien à évaluer cette fois.",
   },
+  data: {
+    title: "Mes données",
+    intro:
+      "Tes données restent sur cet appareil. Tu peux les exporter, les reprendre ailleurs ou tout effacer.",
+    inClear:
+      "Le fichier exporté contient tes réponses en clair : range-le dans un endroit sûr et ne le partage pas.",
+    export: "Exporter mes données",
+    import: "Importer un fichier",
+    confirmImport: (answers: number) =>
+      `Ce fichier contient ${String(answers)} réponses. L'importer remplace toutes les données de cet appareil. Le rappel quotidien ne change pas.`,
+    replace: "Remplacer mes données",
+    refused: {
+      unreadable: "Ce fichier n'est pas un export de Talk.",
+      version: "Ce fichier vient d'une version de Talk que cette app ne connaît pas.",
+      invalid: "Ce fichier est incomplet ou abîmé.",
+    },
+    unchanged: "Rien n'a changé.",
+    erase: "Tout effacer",
+    confirmErase:
+      "Effacer toutes les données de cet appareil et couper le rappel ? C'est définitif : sans export, rien ne pourra être récupéré.",
+    eraseForGood: "Effacer définitivement",
+    reminderStillOn:
+      "Le rappel n'a pas pu être coupé : hors-ligne ou serveur injoignable. Rien n'a été effacé. Réessaie avec une connexion.",
+    retry: "Réessayer",
+    eraseAnyway: "Effacer quand même",
+    erasedServerKept:
+      "Tes données sont effacées et cet appareil ne recevra plus le rappel. Le serveur n'a pas été prévenu : il garde l'adresse d'abonnement et l'heure du rappel, et devrait les supprimer à son prochain envoi.",
+    erasedMayRing:
+      "Tes données sont effacées, mais le rappel peut encore arriver : coupe les notifications de Talk dans les réglages de l'appareil.",
+    reload: "Recharger l'app",
+    cancel: "Annuler",
+    failed: "L'opération a échoué. Recharge l'app et vérifie tes données.",
+  },
   production: {
     title: "Production libre",
     intro: "Emploie dans une phrase à toi un mot ou une figure déjà vus en révision.",

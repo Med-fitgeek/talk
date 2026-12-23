@@ -4,6 +4,7 @@ import {
   NewAssessment,
   Attempt,
   AttemptUpdate,
+  BackupData,
   DEFAULT_PROFILE_SETTINGS,
   NewAttempt,
   NewSession,
@@ -258,6 +259,42 @@ export class DexieStore implements Store {
       .between([profile.id, Dexie.minKey], [profile.id, Dexie.maxKey])
       .reverse();
     return limit === undefined ? query.toArray() : query.limit(limit).toArray();
+  }
+
+  async exportData(): Promise<BackupData> {
+    await this.getProfile();
+    return this.db.transaction("r", this.db.tables, async () => {
+      const profile = await this.db.profiles.toCollection().first();
+      if (!profile) throw new Error("No profile");
+      return {
+        profile,
+        attempts: await this.db.attempts.toArray(),
+        reviewStates: await this.db.reviewStates.toArray(),
+        reviewLogs: await this.db.reviewLogs.toArray(),
+        sessions: await this.db.sessions.toArray(),
+        assessments: await this.db.assessments.toArray(),
+      };
+    });
+  }
+
+  async importData(data: BackupData): Promise<void> {
+    const { profile, attempts, reviewStates, reviewLogs, sessions, assessments } =
+      BackupData.parse(data);
+    await this.db.transaction("rw", this.db.tables, async () => {
+      await Promise.all(this.db.tables.map((table) => table.clear()));
+      await this.db.profiles.add(profile);
+      await this.db.attempts.bulkAdd(attempts);
+      await this.db.reviewStates.bulkAdd(reviewStates);
+      await this.db.reviewLogs.bulkAdd(reviewLogs);
+      await this.db.sessions.bulkAdd(sessions);
+      await this.db.assessments.bulkAdd(assessments);
+    });
+  }
+
+  async eraseAll(): Promise<void> {
+    await this.db.transaction("rw", this.db.tables, async () => {
+      await Promise.all(this.db.tables.map((table) => table.clear()));
+    });
   }
 }
 

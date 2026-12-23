@@ -4,6 +4,7 @@ import type {
   NewAssessment,
   Attempt,
   AttemptUpdate,
+  BackupData,
   NewAttempt,
   NewSession,
   Profile,
@@ -50,4 +51,10 @@ export interface Store {
   updateAssessment(id: string, changes: AssessmentUpdate): Promise<Assessment>;
   /** Newest first. */
   listAssessments(): Promise<Assessment[]>;
+
+  /** Every table of the device (F-04). */
+  exportData(): Promise<BackupData>;
+  /** Replaces everything, in one transaction: all of it or nothing. */
+  importData(data: BackupData): Promise<void>;
+  eraseAll(): Promise<void>;
 }

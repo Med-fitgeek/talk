@@ -30,6 +30,7 @@ import { useRegisterSW } from "virtual:pwa-register/react";
 import { AssessmentCard } from "./features/assessment/AssessmentCard.tsx";
 import { AssessmentScreen } from "./features/assessment/AssessmentScreen.tsx";
 import { TechniquesPage } from "./features/catalogue/TechniquesPage.tsx";
+import { DataSettings } from "./features/data/DataSettings.tsx";
 import { PrivacyNotice } from "./features/privacy/PrivacyNotice.tsx";
 import { FreeMode } from "./features/free/FreeMode.tsx";
 import { MicTest } from "./features/mic-test/MicTest.tsx";
@@ -337,6 +338,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
                   onReminderTimeChange={(reminderTime) => updateProfile({ reminderTime })}
                 />
                 <MicTest />
+                <DataSettings store={store} />
               </>
             )}
           </>

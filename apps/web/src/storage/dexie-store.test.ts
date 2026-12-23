@@ -1,3 +1,4 @@
+import { parseBackup, serializeBackup } from "@talk/engine";
 import type { NewAttempt, NewSession, ReviewStateData } from "@talk/shared";
 import { Dexie } from "dexie";
 import { afterEach, describe, expect, test } from "vitest";
@@ -272,4 +273,91 @@ test("a database from version 2, with review states, opens at the current versio
   expect(await store.listReviewStates()).toEqual([state]);
   expect(await store.listReviewLogs()).toEqual([]);
   expect(await store.listSessions()).toEqual([]);
+});
+
+describe("export, import and erasure (F-04)", () => {
+  const dump = async (db: TalkDatabase) =>
+    Object.fromEntries(
+      await Promise.all(db.tables.map(async (t) => [t.name, await t.toArray()] as const)),
+    );
+
+  /** A store with at least one record in every table. */
+  async function filled(name: string) {
+    const store = open(name);
+    await store.updateProfile({ sessionMinutes: 15, reminderTime: "07:45" });
+    await store.addAttempt(attempt);
+    await store.recordCardReview(
+      {
+        itemId: "word.a",
+        cardType: "definition-to-word",
+        fsrs: { dueAt: new Date("2026-12-24T08:00:00Z"), reps: 1, lapses: 0, state: 2 },
+        status: "acquired",
+        firstReviewedAt: new Date("2026-12-20T08:00:00Z"),
+        validProductions: [new Date("2026-12-21T08:00:00Z")],
+        lastFailedAt: null,
+      },
+      {
+        itemId: "word.a",
+        cardType: "definition-to-word",
+        reviewedAt: new Date("2026-12-23T08:00:00Z"),
+        success: true,
+        firstPresentation: false,
+      },
+    );
+    await store.addSession({
+      kind: "daily",
+      day: "2026-12-23",
+      plan: { minutes: 10, steps: [] },
+      startedAt: new Date("2026-12-23T08:00:00Z"),
+      endedAt: null,
+      attemptIds: [],
+    });
+    await store.addAssessment({
+      kind: "baseline",
+      form: 1,
+      answerMode: "text",
+      attemptIds: [],
+      answers: [],
+      completedAt: null,
+      scores: null,
+    });
+    return store;
+  }
+
+  const database = (name: string) => {
+    const db = openDatabases.find((d) => d.name === name);
+    if (!db) throw new Error(`No database ${name}`);
+    return db;
+  };
+
+  test("goes through a file and back without loss, on every table", async () => {
+    const source = await filled("talk-export-1");
+    const file = serializeBackup(await source.exportData());
+    const target = open("talk-import-1");
+    await target.addAttempt({ ...attempt, answerText: "Remplacée." });
+    const parsed = parseBackup(file);
+    if (!parsed.ok) throw new Error(parsed.reason);
+    await target.importData(parsed.data);
+
+    const written = await dump(database("talk-export-1"));
+    expect(Object.values(written).every((rows) => rows.length > 0)).toBe(true);
+    expect(await dump(database("talk-import-1"))).toEqual(written);
+  });
+
+  test("changes nothing when one record cannot be written", async () => {
+    const source = await filled("talk-export-2");
+    const data = await source.exportData();
+    const target = await filled("talk-import-2");
+    const before = await dump(database("talk-import-2"));
+    const twice = [...data.sessions, ...data.sessions];
+    await expect(target.importData({ ...data, sessions: twice })).rejects.toThrow();
+    expect(await dump(database("talk-import-2"))).toEqual(before);
+  });
+
+  test("erases every table", async () => {
+    const store = await filled("talk-erase");
+    await store.eraseAll();
+    const rows = Object.values(await dump(database("talk-erase"))).flat();
+    expect(rows).toEqual([]);
+  });
 });
