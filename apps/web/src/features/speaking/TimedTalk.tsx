@@ -54,6 +54,8 @@ export interface TimedTalkProps {
   /** Leave a talk whose transcription failed. */
   onAbandon: () => void;
   client: Pick<ApiClient, "transcribe">;
+  /** Time aimed at aloud (60 s, then 30 s). */
+  spokenMs: number;
   now?: () => number;
 }
 
@@ -65,9 +67,14 @@ export function TimedTalk({
   onAnswered,
   onAbandon,
   client,
+  spokenMs: latestSpokenMs,
   now = () => performance.now(),
 }: TimedTalkProps) {
   const online = useOnline();
+  // Fixed for the talk: an evaluation arriving meanwhile must not move the time aimed at.
+  const [spokenMs] = useState(latestSpokenMs);
+  const time = (mode: AnswerMode) => speakingTime(mode, spokenMs);
+  const spokenSeconds = spokenMs / 1000;
   const [phase, setPhase] = useState<Phase>({ kind: "intro" });
   const [text, setText] = useState("");
   const [elapsedMs, setElapsedMs] = useState(0);
@@ -80,7 +87,7 @@ export function TimedTalk({
 
   // The chrono below stops the recording; the recorder's own limit is only a safety net.
   const recorder = useRecorder({
-    maxDurationMs: speakingTime("voice").stopMs + 5000,
+    maxDurationMs: time("voice").stopMs + 5000,
     now,
     onRecorded: (recorded) => {
       transcribe(recorded);
@@ -101,7 +108,7 @@ export function TimedTalk({
           latencyMs,
           wordsPerMinute,
           durationMs,
-          targetMs: speakingTime("voice").targetMs,
+          targetMs: time("voice").targetMs,
           cutAtLimit,
         };
         if (transcript.text.trim() === "") {
@@ -130,7 +137,7 @@ export function TimedTalk({
 
   function finish(finishedMode: AnswerMode, cutAtLimit: boolean) {
     if (ended.current) return;
-    const { targetMs, stopMs } = speakingTime(finishedMode);
+    const { targetMs, stopMs } = time(finishedMode);
     const durationMs = cutAtLimit ? stopMs : Math.round(now() - topicShownAt.current);
     ended.current = { durationMs, cutAtLimit };
     if (finishedMode === "voice") {
@@ -157,7 +164,7 @@ export function TimedTalk({
     topicShownAt.current = now();
     const end = setTimeout(() => {
       finish(answeringMode, true);
-    }, speakingTime(answeringMode).stopMs);
+    }, time(answeringMode).stopMs);
     const tick = setInterval(() => {
       setElapsedMs(now() - topicShownAt.current);
     }, 200);
@@ -184,7 +191,7 @@ export function TimedTalk({
     return (
       <section className="card" aria-labelledby="speaking-title">
         <h2 id="speaking-title">{t.title}</h2>
-        <p>{t.objective(framework.name, mode)}</p>
+        <p>{t.objective(framework.name, mode, spokenSeconds)}</p>
         <fieldset className="choice">
           <legend>{shared.modeLegend}</legend>
           {(["voice", "text"] as const).map((choice) => (
@@ -227,13 +234,13 @@ export function TimedTalk({
       {answering && (
         <>
           <p className="timer" role="timer" aria-label={shared.timerLabel}>
-            {timerText(answering, elapsedMs)}
+            {timerText(answering, elapsedMs, time(answering).targetMs)}
           </p>
           {answering === "voice" ? (
             <>
               {/* Announced once, when the time aimed at is reached. */}
               <p role="status" className="status">
-                {elapsedMs >= speakingTime("voice").targetMs ? t.targetReached : shared.recording}
+                {elapsedMs >= time("voice").targetMs ? t.targetReached : shared.recording}
               </p>
               <button
                 type="button"
@@ -337,8 +344,7 @@ export function TimedTalk({
 }
 
 /** Aloud, the seconds left to the target, then those past it; in writing, the time left. */
-function timerText(mode: AnswerMode, elapsedMs: number): string {
-  const { targetMs } = speakingTime(mode);
+function timerText(mode: AnswerMode, elapsedMs: number, targetMs: number): string {
   const left = Math.ceil((targetMs - elapsedMs) / 1000);
   if (mode === "text") return t.clock(Math.max(0, left));
   return left > 0 ? t.timeLeft(left) : t.overTime(Math.floor((elapsedMs - targetMs) / 1000));

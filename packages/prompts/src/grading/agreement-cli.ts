@@ -1,23 +1,43 @@
-// pnpm grading:agreement <grader-a.json> <grader-b.json> <report.md>
+// pnpm grading:agreement <grader-a.json> <grader-b.json> <report.md> [structuration-evaluate]
 // Agreement check of the grade-anchors skill (specs/docs/content-validation.md, section 5): the two
-// blind graders' merged grades against the user's grades in repartie-evaluate/anchors.ts.
+// blind graders' merged grades against the user's grades in the prompt's anchors.ts
+// (repartie-evaluate unless named).
 // Grader files: { "<anchor id>": { "<criterion>": { "score": n, "justification": "..." } } }.
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 import { ANCHORS } from "../repartie-evaluate/anchors.ts";
-import { CRITERIA, type Grades, agreementWithUser } from "./agreement.ts";
+import { STRUCTURATION_ANCHORS } from "../structuration-evaluate/anchors.ts";
+import { STRUCTURATION_RUBRIC } from "../structuration-evaluate/rubric.ts";
+import {
+  CRITERIA as REPARTIE_CRITERIA,
+  type GradedAnchor,
+  agreementWithUser,
+} from "./agreement.ts";
 
 type GraderFile = Record<string, Partial<Record<string, { score: number; justification: string }>>>;
 
-const [pathA, pathB, reportPath] = process.argv.slice(2);
-if (!pathA || !pathB || !reportPath) {
-  console.error("Usage: pnpm grading:agreement <grader-a.json> <grader-b.json> <report.md>");
+type Grades = Partial<Record<string, number>>;
+
+const [pathA, pathB, reportPath, prompt = "repartie-evaluate"] = process.argv.slice(2);
+const sets = {
+  "repartie-evaluate": { anchors: ANCHORS, criteria: REPARTIE_CRITERIA },
+  "structuration-evaluate": {
+    anchors: STRUCTURATION_ANCHORS,
+    criteria: STRUCTURATION_RUBRIC.map((c) => c.key),
+  },
+};
+const set = sets[prompt as keyof typeof sets] as (typeof sets)[keyof typeof sets] | undefined;
+if (!pathA || !pathB || !reportPath || !set) {
+  console.error(
+    "Usage: pnpm grading:agreement <grader-a.json> <grader-b.json> <report.md> [structuration-evaluate]",
+  );
   process.exit(2);
 }
 const read = async (path: string) =>
   JSON.parse(await readFile(resolve(path), "utf8")) as GraderFile;
 const [fileA, fileB] = await Promise.all([read(pathA), read(pathB)]);
+const CRITERIA: readonly string[] = set.criteria;
 const scores = (file: GraderFile, id: string): Grades =>
   Object.fromEntries(
     CRITERIA.flatMap((c) => {
@@ -26,19 +46,19 @@ const scores = (file: GraderFile, id: string): Grades =>
     }),
   );
 
-const reference = ANCHORS.filter((a) => a.gradedBy === "user");
-const anchors = reference.map((a) => ({
+const reference = set.anchors.filter((a) => a.gradedBy === "user");
+const anchors: GradedAnchor<string>[] = reference.map((a) => ({
   id: a.id,
-  user: a.grades,
+  user: { ...a.grades },
   a: scores(fileA, a.id),
   b: scores(fileB, a.id),
 }));
-const result = agreementWithUser(anchors);
+const result = agreementWithUser(anchors, CRITERIA);
 const merged = new Map(result.merged.map((m) => [m.id, m.grades]));
-const fmt = (g: Grades, c: (typeof CRITERIA)[number]) => (g[c] === undefined ? "–" : String(g[c]));
+const fmt = (g: Grades, c: string) => (g[c] === undefined ? "–" : String(g[c]));
 
 const lines = [
-  `# Agreement check: repartie-evaluate anchors, ${new Date().toISOString().slice(0, 10)}`,
+  `# Agreement check: ${prompt} anchors, ${new Date().toISOString().slice(0, 10)}`,
   "",
   "Two blind graders (grade-anchors skill, Claude Code subagents, no API call) graded the anchors the user graded, without seeing those grades. Section 5 of specs/docs/content-validation.md.",
   "",

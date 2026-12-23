@@ -5,6 +5,8 @@ import {
   ProductionEvaluateRequest,
   ProductionEvaluation,
   RepartieEvaluation,
+  StructurationEvaluateRequest,
+  StructurationEvaluation,
 } from "./evaluation.ts";
 
 // Error codes the API returns in `{ error: code }` bodies. The web app maps them to French messages.
@@ -39,6 +41,7 @@ export const EvaluateRequest = z.discriminatedUnion("exerciseType", [
     { path: ["imposedTechniqueId"], error: "The imposed technique must be in techniques" },
   ),
   ProductionEvaluateRequest,
+  StructurationEvaluateRequest,
 ]);
 export type EvaluateRequest = z.infer<typeof EvaluateRequest>;
 
@@ -48,7 +51,11 @@ export const EvaluateDelta = z.object({ text: z.string() });
 export const EvaluateRetry = z.object({ reason: z.literal("invalid_output") });
 export const EvaluateDone = z.object({
   /** The validated evaluation; the deltas before it are only a preview. */
-  evaluation: z.discriminatedUnion("rubricVersion", [RepartieEvaluation, ProductionEvaluation]),
+  evaluation: z.discriminatedUnion("rubricVersion", [
+    RepartieEvaluation,
+    ProductionEvaluation,
+    StructurationEvaluation,
+  ]),
   promptVersion: z.string(),
   rubricVersion: z.string(),
   model: z.string(),

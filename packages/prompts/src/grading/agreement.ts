@@ -26,26 +26,26 @@ export function mergeGrades<Key extends string = Criterion>(
   return apart.length > 0 ? { kind: "escalated", criteria: apart } : { kind: "merged", grades };
 }
 
-export interface GradedAnchor {
+export interface GradedAnchor<Key extends string = Criterion> {
   id: string;
   /** The user's reference grades. */
-  user: Grades;
+  user: Partial<Record<Key, number>>;
   /** The two blind graders. */
-  a: Grades;
-  b: Grades;
+  a: Partial<Record<Key, number>>;
+  b: Partial<Record<Key, number>>;
 }
 
-export interface Agreement {
+export interface Agreement<Key extends string = Criterion> {
   /** Criteria the user graded, over all anchors. */
   compared: number;
   /** Those whose retained grade is within 1 point of the user's. */
   withinOne: number;
   rate: number;
-  offByTwo: { id: string; criterion: Criterion; user: number; merged: number }[];
+  offByTwo: { id: string; criterion: Key; user: number; merged: number }[];
   tonOrEffetOffByTwo: number;
   /** Anchors the graders disagreed on: no retained grade, so their criteria count as misses. */
-  escalated: { id: string; criteria: Criterion[] }[];
-  merged: { id: string; grades: Grades }[];
+  escalated: { id: string; criteria: Key[] }[];
+  merged: { id: string; grades: Partial<Record<Key, number>> }[];
   pass: boolean;
 }
 
@@ -53,17 +53,20 @@ export interface Agreement {
 export const MIN_AGREEMENT = 0.9;
 
 /** Agreement check: how the merged blind grades compare with the user's on the reference set. */
-export function agreementWithUser(anchors: readonly GradedAnchor[]): Agreement {
+export function agreementWithUser<Key extends string = Criterion>(
+  anchors: readonly GradedAnchor<Key>[],
+  criteria: readonly Key[] = CRITERIA as readonly string[] as readonly Key[],
+): Agreement<Key> {
   let compared = 0;
   let withinOne = 0;
-  const offByTwo: Agreement["offByTwo"] = [];
-  const escalated: Agreement["escalated"] = [];
-  const merged: Agreement["merged"] = [];
+  const offByTwo: Agreement<Key>["offByTwo"] = [];
+  const escalated: Agreement<Key>["escalated"] = [];
+  const merged: Agreement<Key>["merged"] = [];
   for (const { id, user, a, b } of anchors) {
-    const merge = mergeGrades(a, b);
+    const merge = mergeGrades(a, b, criteria);
     if (merge.kind === "escalated") escalated.push({ id, criteria: merge.criteria });
     else merged.push({ id, grades: merge.grades });
-    for (const criterion of CRITERIA) {
+    for (const criterion of criteria) {
       const expected = user[criterion];
       if (expected === undefined) continue;
       compared += 1;
@@ -76,7 +79,7 @@ export function agreementWithUser(anchors: readonly GradedAnchor[]): Agreement {
   }
   const rate = compared === 0 ? 0 : withinOne / compared;
   const tonOrEffetOffByTwo = offByTwo.filter(
-    (o) => o.criterion === "ton" || o.criterion === "effet",
+    (o) => (o.criterion as string) === "ton" || (o.criterion as string) === "effet",
   ).length;
   return {
     compared,

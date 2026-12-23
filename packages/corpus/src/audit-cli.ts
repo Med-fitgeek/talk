@@ -5,7 +5,7 @@ import { access, mkdir, writeFile } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
-import { ANCHORS, PRODUCTION_ANCHORS } from "@talk/prompts";
+import { ANCHORS, PRODUCTION_ANCHORS, STRUCTURATION_ANCHORS } from "@talk/prompts";
 import { CONTENT_KINDS } from "@talk/shared";
 
 import { buildAudit } from "./audit.ts";
@@ -42,6 +42,7 @@ const audit = await buildAudit({
   anchors: [
     ...ANCHORS.map((a) => ({ ...a, prompt: "repartie-evaluate" })),
     ...PRODUCTION_ANCHORS.map((a) => ({ ...a, prompt: "production-evaluate" })),
+    ...STRUCTURATION_ANCHORS.map((a) => ({ ...a, prompt: "structuration-evaluate" })),
   ],
 });
 if (audit.sheet === "") {

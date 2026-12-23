@@ -50,7 +50,8 @@ export interface AuditAnchor {
   id: string;
   /** Prompt the anchor belongs to, e.g. "repartie-evaluate". */
   prompt: string;
-  gradedBy: "user" | "agent-consensus" | "claude-proposal";
+  /** "awaiting-*": written, not graded yet. */
+  gradedBy: "user" | "agent-consensus" | "claude-proposal" | "awaiting-user" | "awaiting-consensus";
   gradedAt?: string;
 }
 

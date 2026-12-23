@@ -1,7 +1,13 @@
-import type { EvaluateRequest, ProductionEvaluation, RepartieEvaluation } from "@talk/shared";
+import type {
+  EvaluateRequest,
+  ProductionEvaluation,
+  RepartieEvaluation,
+  StructurationEvaluation,
+} from "@talk/shared";
 
 import { buildProductionEvaluatePrompt } from "./production-evaluate/prompt.ts";
 import { buildRepartieEvaluatePrompt } from "./repartie-evaluate/prompt.ts";
+import { buildStructurationEvaluatePrompt } from "./structuration-evaluate/prompt.ts";
 import type { BuiltPrompt } from "./types.ts";
 
 export type { BuiltPrompt } from "./types.ts";
@@ -16,11 +22,33 @@ export {
 } from "./production-evaluate/prompt.ts";
 export { PRODUCTION_RUBRIC, PRODUCTION_RUBRIC_VERSION } from "./production-evaluate/rubric.ts";
 
+export {
+  STRUCTURATION_ANCHORS,
+  type StructurationAnchor,
+  type StructurationGrades,
+} from "./structuration-evaluate/anchors.ts";
+export {
+  STRUCTURATION_EVALUATE_ID,
+  buildStructurationEvaluatePrompt,
+} from "./structuration-evaluate/prompt.ts";
+export {
+  STRUCTURATION_RUBRIC,
+  STRUCTURATION_RUBRIC_VERSION,
+} from "./structuration-evaluate/rubric.ts";
+
 /** The evaluation prompt for a request; one per exercise type. */
 export function buildEvaluatePrompt(
   request: EvaluateRequest,
-): BuiltPrompt<RepartieEvaluation> | BuiltPrompt<ProductionEvaluation> {
-  return request.exerciseType === "production"
-    ? buildProductionEvaluatePrompt(request)
-    : buildRepartieEvaluatePrompt(request);
+):
+  | BuiltPrompt<RepartieEvaluation>
+  | BuiltPrompt<ProductionEvaluation>
+  | BuiltPrompt<StructurationEvaluation> {
+  switch (request.exerciseType) {
+    case "production":
+      return buildProductionEvaluatePrompt(request);
+    case "speaking":
+      return buildStructurationEvaluatePrompt(request);
+    default:
+      return buildRepartieEvaluatePrompt(request);
+  }
 }

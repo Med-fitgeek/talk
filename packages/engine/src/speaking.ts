@@ -34,9 +34,9 @@ export interface SpeakingTime {
   stopMs: number;
 }
 
-export function speakingTime(mode: AnswerMode): SpeakingTime {
+export function speakingTime(mode: AnswerMode, spokenMs: number = SPOKEN_TARGET_MS): SpeakingTime {
   return mode === "voice"
-    ? { targetMs: SPOKEN_TARGET_MS, stopMs: SPOKEN_TARGET_MS * SPOKEN_STOP_RATIO }
+    ? { targetMs: spokenMs, stopMs: spokenMs * SPOKEN_STOP_RATIO }
     : { targetMs: WRITTEN_MS, stopMs: WRITTEN_MS };
 }
 
@@ -67,4 +67,62 @@ export function pickTopic({
     (a, b) => recentTopicIds.indexOf(b.id) - recentTopicIds.indexOf(a.id),
   );
   return oldest ?? null;
+}
+
+/**
+ * ADR 0011: the app grades the time, after Claude graded the length of what was said. Aloud only:
+ * at most 1 past the time aimed at, 0 when the recording was cut.
+ */
+export function capConcision(
+  concision: number,
+  {
+    answerMode,
+    durationMs,
+    targetMs,
+    cutAtLimit,
+  }: { answerMode: AnswerMode; durationMs: number; targetMs: number; cutAtLimit: boolean },
+): number {
+  if (answerMode === "text") return concision;
+  if (cutAtLimit) return 0;
+  return durationMs > targetMs ? Math.min(concision, 1) : concision;
+}
+
+/** The five criteria of structuration-v1, concision after its cap. */
+export interface TalkGrades {
+  cadre: number;
+  clarte: number;
+  appuis: number;
+  concision: number;
+  enchainements: number;
+}
+
+export function prepScore({ cadre, clarte, appuis, concision, enchainements }: TalkGrades): number {
+  return (cadre + clarte + appuis + concision + enchainements) / 5;
+}
+
+/** The time aimed at once the learner is at ease at 60 s. */
+const SHORT_TARGET_MS = 30_000;
+const TALKS_TO_SHORTEN = 5;
+const SCORE_TO_SHORTEN = 2;
+
+/**
+ * 60 s aloud, then 30 s once the last five evaluated talks at 60 s average 2 or more. Talks at 30 s
+ * are left out, so the step is not taken back.
+ */
+export function spokenTargetMs(
+  /** Evaluated talks, most recent first. */
+  talks: readonly { answerMode: AnswerMode; targetMs: number; score: number }[],
+): number {
+  const last = talks
+    .filter((t) => t.answerMode === "voice" && t.targetMs === SPOKEN_TARGET_MS)
+    .slice(0, TALKS_TO_SHORTEN);
+  const mean = last.reduce((sum, t) => sum + t.score, 0) / TALKS_TO_SHORTEN;
+  return last.length === TALKS_TO_SHORTEN && mean >= SCORE_TO_SHORTEN
+    ? SHORT_TARGET_MS
+    : SPOKEN_TARGET_MS;
+}
+
+/** ADR 0010 and 0011: a talk where the framework was followed counts towards acquiring it. */
+export function isValidFrameworkProduction({ cadre }: { cadre: number }): boolean {
+  return cadre >= 2;
 }

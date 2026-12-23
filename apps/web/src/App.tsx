@@ -121,6 +121,9 @@ export function App({ store = defaultStore }: { store?: Store }) {
                     onAnswerModeChange={(defaultAnswerMode) =>
                       void updateProfile({ defaultAnswerMode })
                     }
+                    onProduction={(itemId, cardType, valid, at) =>
+                      void recordItemProduction(itemId, cardType, valid, at)
+                    }
                   />
                   <ProductionScreen
                     items={reviewCatalogue(corpus, profile.levels)}

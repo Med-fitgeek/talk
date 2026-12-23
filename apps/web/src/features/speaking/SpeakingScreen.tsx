@@ -1,4 +1,11 @@
-import { pickTopic, presentedFramework, type ReviewState, speakingTime } from "@talk/engine";
+import {
+  FRAMEWORK_STEPS,
+  isValidFrameworkProduction,
+  pickTopic,
+  presentedFramework,
+  type ReviewState,
+  spokenTargetMs,
+} from "@talk/engine";
 import type { AnswerMode, CorpusEntry } from "@talk/shared";
 import { useEffect, useState } from "react";
 
@@ -6,6 +13,8 @@ import { type ApiClient, api } from "../../api/client.ts";
 import { messages } from "../../i18n/index.ts";
 import type { Store } from "../../storage/index.ts";
 import type { Framework } from "../catalogue/FrameworkSheet.tsx";
+import { type PastTalk, pastTalk, pastTalks, talkGrades } from "./grades.ts";
+import { TalkFeedback } from "./TalkFeedback.tsx";
 import { type Talk, type TalkAnswer, TimedTalk, type Topic } from "./TimedTalk.tsx";
 
 const t = messages.speaking;
@@ -20,16 +29,18 @@ export interface SpeakingScreenProps {
   answerMode: AnswerMode;
   onAnswerModeChange: (mode: AnswerMode) => void;
   /** Where talks are kept (F-03). */
-  store: Pick<Store, "addAttempt" | "listAttempts">;
-  client?: Pick<ApiClient, "transcribe">;
+  store: Pick<Store, "addAttempt" | "listAttempts" | "updateAttempt">;
+  client?: Pick<ApiClient, "transcribe" | "evaluate">;
+  /** Called once per evaluated talk with whether the framework was followed (ADR 0010). */
+  onProduction: (itemId: string, cardType: string, valid: boolean, at: Date) => void;
   random?: () => number;
   /** Monotonic clock in ms; injected by tests. */
   now?: () => number;
 }
 
-type Outcome = { kind: "saved"; answer: TalkAnswer } | { kind: "empty" } | { kind: "failed" };
+type Outcome = { kind: "answered"; talk: Talk; answer: TalkAnswer } | { kind: "empty" };
 
-/** T3.2a, F-31: one topic, the framework imposed, a chrono, an oral or written answer. */
+/** F-31: one topic, the framework imposed, a chrono, an oral or written answer, then feedback. */
 export function SpeakingScreen({
   corpus,
   frameworks,
@@ -39,12 +50,15 @@ export function SpeakingScreen({
   onAnswerModeChange,
   store,
   client = api,
+  onProduction,
   random = Math.random,
   now,
 }: SpeakingScreenProps) {
   const framework = presentedFramework(frameworks, states);
   /** Topics of past talks, most recent first; null until read. */
   const [recent, setRecent] = useState<string[] | null>(null);
+  /** Evaluated talks, most recent first: they set the time aimed at. */
+  const [history, setHistory] = useState<PastTalk[]>([]);
   // The topic is drawn for the round, and only shown once the chrono starts.
   const [draw, setDraw] = useState<{ topic: Topic | null; round: number } | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -59,6 +73,7 @@ export function SpeakingScreen({
           .filter((attempt) => attempt.exerciseType === "speaking")
           .flatMap((attempt) => attempt.itemIds.filter((id) => id.startsWith("topic.")));
         setRecent(used);
+        setHistory(pastTalks(attempts));
         setDraw({ topic: pickTopic({ corpus, level, recentTopicIds: used, random }), round: 0 });
       });
     // Read once: later talks are added to the list as they are saved.
@@ -67,20 +82,13 @@ export function SpeakingScreen({
 
   if (frameworks.length === 0) return null;
 
-  function save(talk: Talk, answer: TalkAnswer) {
+  function answered(talk: Talk, answer: TalkAnswer) {
     if (answer.answerText === "") {
       setOutcome({ kind: "empty" });
       return;
     }
-    store.addAttempt(newAttempt(talk, answer)).then(
-      () => {
-        setRecent((ids) => [talk.topic.id, ...(ids ?? [])]);
-        setOutcome({ kind: "saved", answer });
-      },
-      () => {
-        setOutcome({ kind: "failed" });
-      },
-    );
+    setRecent((ids) => [talk.topic.id, ...(ids ?? [])]);
+    setOutcome({ kind: "answered", talk, answer });
   }
 
   function next() {
@@ -105,17 +113,34 @@ export function SpeakingScreen({
     return (
       <section className="card" aria-labelledby="speaking-title">
         <h2 id="speaking-title">{t.title}</h2>
-        {outcome.kind === "saved" ? (
-          <>
-            <p role="status">{t.saved}</p>
-            <Measures answer={outcome.answer} />
-          </>
+        {outcome.kind === "answered" ? (
+          <TalkFeedback
+            talk={outcome.talk}
+            answer={outcome.answer}
+            acquired={states.some(
+              (state) =>
+                state.itemId === outcome.talk.framework.id &&
+                state.cardType === FRAMEWORK_STEPS &&
+                state.status === "acquired",
+            )}
+            client={client}
+            store={store}
+            onEvaluated={(evaluation, at) => {
+              const { talk, answer } = outcome;
+              setHistory((talks) => [pastTalk(evaluation, answer), ...talks]);
+              const valid = isValidFrameworkProduction(talkGrades(evaluation, answer));
+              onProduction(talk.framework.id, FRAMEWORK_STEPS, valid, at);
+            }}
+            onNext={next}
+          />
         ) : (
-          <p role="status">{outcome.kind === "empty" ? t.nothing : t.saveFailed}</p>
+          <>
+            <p role="status">{t.nothing}</p>
+            <button type="button" className="button" onClick={next}>
+              {t.again}
+            </button>
+          </>
         )}
-        <button type="button" className="button" onClick={next}>
-          {t.again}
-        </button>
       </section>
     );
   }
@@ -129,60 +154,12 @@ export function SpeakingScreen({
       answerMode={answerMode}
       onAnswerModeChange={onAnswerModeChange}
       onAnswered={(answer) => {
-        save(talk, answer);
+        answered(talk, answer);
       }}
       onAbandon={next}
       client={client}
+      spokenMs={spokenTargetMs(history)}
       {...(now ? { now } : {})}
     />
   );
-}
-
-function Measures({ answer }: { answer: TalkAnswer }) {
-  const { durationMs, targetMs, cutAtLimit, latencyMs, wordsPerMinute } = answer.metrics;
-  const m = messages.flashDrill;
-  return (
-    <dl className="measures">
-      <dt>{t.duration}</dt>
-      <dd>
-        {t.durationValue(Math.round(durationMs / 1000), Math.round(targetMs / 1000))}
-        {cutAtLimit && `, ${t.cut}`}
-      </dd>
-      <dt>{m.latency}</dt>
-      <dd>{latencyMs === null ? m.unmeasured : m.latencyValue(latencyMs)}</dd>
-      {answer.answerMode === "voice" && (
-        <>
-          <dt>{m.rate}</dt>
-          <dd>{wordsPerMinute === null ? m.unmeasured : m.rateValue(wordsPerMinute)}</dd>
-        </>
-      )}
-    </dl>
-  );
-}
-
-function newAttempt({ framework, topic }: Talk, answer: TalkAnswer) {
-  const { targetMs } = speakingTime(answer.answerMode);
-  return {
-    sessionId: null,
-    exerciseType: "speaking" as const,
-    itemIds: [topic.id, framework.id],
-    prompt: {
-      situation: topic.question,
-      instruction: t.objective(framework.name, answer.answerMode),
-      constraints: [
-        t.constraintFramework(framework.name),
-        targetMs === speakingTime("voice").targetMs ? t.constraintVoice : t.constraintText,
-      ],
-    },
-    answerMode: answer.answerMode,
-    answerText: answer.answerText,
-    transcript: answer.transcript,
-    metrics: answer.metrics,
-    evaluation: null,
-    selfEvaluation: null,
-    disputed: false,
-    promptVersion: null,
-    rubricVersion: null,
-    model: null,
-  };
 }

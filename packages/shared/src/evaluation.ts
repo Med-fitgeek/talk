@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { Figure, Register, Scenario, Technique, Word } from "./content.ts";
+import { Figure, Framework, Register, Scenario, Technique, Topic, Word } from "./content.ts";
 
 // Evaluator outputs (specs/content/schemas.md, "Sorties des évaluateurs").
 
@@ -161,3 +161,59 @@ export const ProductionEvaluateRequest = z.object({
   answer: z.string().min(1).max(MAX_PRODUCTION_LENGTH),
 });
 export type ProductionEvaluateRequest = z.infer<typeof ProductionEvaluateRequest>;
+
+// Timed talk on an imposed framework (T3.2b, F-31; rubric structuration-v1).
+
+export const StructurationEvaluation = z.object({
+  rubricVersion: z.literal("structuration-v1"),
+  criteria: z.object({
+    cadre: Criterion,
+    clarte: Criterion,
+    appuis: Criterion,
+    enchainements: Criterion,
+  }),
+  // "concision et temps": Claude grades the length of what was said, the app caps it on time.
+  concision: Criterion,
+  /** Framework step key -> the excerpt of the answer for that step, or null when it is missing. */
+  breakdown: z.record(z.string(), z.string().nullable()),
+  improvement: z.string().min(1),
+  /** The learner's ideas, restructured along the framework. */
+  restructured: z.string().min(1),
+  privacyFlag: z.boolean(),
+});
+export type StructurationEvaluation = z.infer<typeof StructurationEvaluation>;
+
+/** F-61: the learner's own scores on the same rubric, before seeing the evaluation. */
+export const StructurationSelfEvaluation = z.object({
+  rubricVersion: z.literal("structuration-v1"),
+  scores: z.object({
+    cadre: Score,
+    clarte: Score,
+    appuis: Score,
+    concision: Score,
+    enchainements: Score,
+  }),
+});
+export type StructurationSelfEvaluation = z.infer<typeof StructurationSelfEvaluation>;
+
+export const MAX_TALK_LENGTH = 4000;
+
+/** POST /evaluate for a timed talk. */
+export const StructurationEvaluateRequest = z.object({
+  exerciseType: z.literal("speaking"),
+  rubricVersion: z.literal("structuration-v1"),
+  framework: z.object({
+    id: Framework.shape.id,
+    name: Framework.shape.name,
+    steps: Framework.shape.steps,
+  }),
+  topic: Topic.pick({ id: true, question: true }),
+  answerMode: z.enum(["text", "voice"]),
+  answer: z.string().min(1).max(MAX_TALK_LENGTH),
+  /** Measured by the app and passed in; Claude does not grade them (prompts.md rule 5). */
+  metrics: z.object({
+    durationMs: z.number().int().nonnegative(),
+    targetMs: z.number().int().positive(),
+  }),
+});
+export type StructurationEvaluateRequest = z.infer<typeof StructurationEvaluateRequest>;
