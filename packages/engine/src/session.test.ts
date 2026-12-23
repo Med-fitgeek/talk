@@ -1,0 +1,336 @@
+import type { Attempt, CorpusEntry, Session, SessionPlan } from "@talk/shared";
+import { beforeAll, describe, expect, test } from "vitest";
+
+import type { ReviewItem } from "./review-session.ts";
+import { type ReviewState, type Reviews, createReviews, recordProduction } from "./review.ts";
+import { composeSession, dailySession, lastProductionType, summarizeSession } from "./session.ts";
+
+/** Only the fields the composition reads. */
+const entry = (id: string, module: string) =>
+  ({
+    id,
+    kind: id.split(".")[0],
+    module,
+    level: 1,
+    status: "validated",
+    register: "courant",
+    suggestedTechniques: [],
+  }) as unknown as CorpusEntry;
+
+const prep = entry("framework.prep", "structuration") as ReviewItem;
+const reformuler = entry("technique.reformuler", "repartie") as ReviewItem;
+const words = ["a", "b", "c", "d"].map((w) => entry(`word.${w}`, "vocabulaire") as ReviewItem);
+const items = [prep, reformuler, ...words];
+const scenario = entry("scenario.pique", "repartie");
+const topic = entry("topic.teletravail", "structuration");
+const corpus = [prep, reformuler, ...words, scenario, topic];
+
+const levels = { repartie: 1, structuration: 1, vocabulaire: 1, figures: 1, aisance: 1 };
+
+let reviews: Reviews;
+beforeAll(async () => {
+  reviews = await createReviews();
+});
+
+const monday = new Date("2026-12-21T08:00:00Z");
+const tuesday = new Date("2026-12-22T08:00:00Z");
+
+const seen = (itemId: string, cardType: string, at: Date = monday) =>
+  reviews.recordReview(reviews.newReviewState({ itemId, cardType, now: at }), "again", at);
+const prepSeen = () => seen("framework.prep", "framework-steps");
+const wordSeen = (slug: string) => [
+  seen(`word.${slug}`, "definition-to-word"),
+  seen(`word.${slug}`, "word-to-definition"),
+];
+
+function compose(overrides: Partial<Parameters<typeof composeSession>[0]> = {}) {
+  return composeSession({
+    minutes: 10,
+    corpus,
+    items,
+    states: [],
+    levels,
+    log: [],
+    lastProduction: null,
+    now: tuesday,
+    ...overrides,
+  });
+}
+
+const step = (plan: ReturnType<typeof compose>, kind: SessionPlan["steps"][number]["kind"]) =>
+  plan.steps.find((s) => s.kind === kind);
+
+describe("composeSession (F-50)", () => {
+  test("warm-up, production, then repartie, with nothing done yet", () => {
+    const plan = compose({ states: [prepSeen()] });
+    expect(plan.minutes).toBe(10);
+    expect(plan.steps).toEqual([
+      {
+        kind: "warmup",
+        cards: [{ itemId: "framework.prep", cardType: "framework-steps" }],
+        newItem: { itemId: "technique.reformuler", cardTypes: ["example-to-technique"] },
+        done: [],
+      },
+      { kind: "production", type: "talk", count: 1, done: 0 },
+      { kind: "repartie", count: 4, done: 0 },
+    ]);
+  });
+
+  test("6 flash drills in a 15 minute session", () => {
+    expect(step(compose({ minutes: 15 }), "repartie")).toMatchObject({ count: 6 });
+  });
+
+  test("on the first day: the new notion and the drills, no production", () => {
+    expect(compose().steps.map((s) => s.kind)).toEqual(["warmup", "repartie"]);
+  });
+
+  test("leaves out the drills without a scenario", () => {
+    const plan = compose({ corpus: corpus.filter((e) => e !== scenario) });
+    expect(step(plan, "repartie")).toBeUndefined();
+  });
+
+  test("ten cards a day: those already answered today count (pedagogy.md)", () => {
+    const states = words.flatMap((w) => wordSeen(w.id.slice("word.".length)));
+    const log = Array.from({ length: 7 }, (_, i) => ({
+      itemId: `word.x${String(i)}`,
+      cardType: "definition-to-word",
+      reviewedAt: tuesday,
+    }));
+    const warmup = step(compose({ states, log }), "warmup");
+    expect(warmup?.kind === "warmup" && warmup.cards).toHaveLength(3);
+    const yesterday = log.map((line) => ({ ...line, reviewedAt: monday }));
+    const full = step(compose({ states, log: yesterday }), "warmup");
+    expect(full?.kind === "warmup" && full.cards).toHaveLength(8);
+  });
+
+  test("leaves out the warm-up when there is no card to answer", () => {
+    expect(step(compose({ items: [] }), "warmup")).toBeUndefined();
+  });
+});
+
+describe("production step", () => {
+  const both = () => [prepSeen(), ...wordSeen("a"), ...wordSeen("b")];
+
+  test("takes the type the last one did not use", () => {
+    expect(step(compose({ states: both() }), "production")).toMatchObject({ type: "talk" });
+    expect(step(compose({ states: both(), lastProduction: "items" }), "production")).toMatchObject({
+      type: "talk",
+    });
+    expect(step(compose({ states: both(), lastProduction: "talk" }), "production")).toEqual({
+      kind: "production",
+      type: "items",
+      count: 2,
+      done: 0,
+    });
+  });
+
+  test("three productions at most", () => {
+    const states = ["a", "b", "c", "d"].flatMap(wordSeen);
+    expect(step(compose({ states }), "production")).toMatchObject({ type: "items", count: 3 });
+  });
+
+  test("the other type replaces one with nothing to offer", () => {
+    expect(
+      step(compose({ states: [prepSeen()], lastProduction: "talk" }), "production"),
+    ).toMatchObject({ type: "talk" });
+    expect(step(compose({ states: wordSeen("a") }), "production")).toMatchObject({
+      type: "items",
+      count: 1,
+    });
+  });
+
+  test("no talk without a topic, and nothing produced twice the same day", () => {
+    const produced = (state: ReviewState) => recordProduction(state, { valid: true, at: tuesday });
+    const states = [prepSeen(), ...wordSeen("a").map(produced)];
+    const plan = compose({ states, corpus: corpus.filter((e) => e !== topic) });
+    expect(step(plan, "production")).toBeUndefined();
+  });
+});
+
+const session = (changes: Partial<Session>): Session => ({
+  id: "8d3f4f3e-0c53-4c0a-9a53-0f4a4c1b2a10",
+  profileId: "8d3f4f3e-0c53-4c0a-9a53-0f4a4c1b2a11",
+  createdAt: monday,
+  updatedAt: monday,
+  kind: "daily",
+  day: "2026-12-22",
+  plan: { minutes: 10, steps: [] },
+  startedAt: tuesday,
+  endedAt: null,
+  attemptIds: [],
+  ...changes,
+});
+
+describe("dailySession: one a day, Paris time", () => {
+  test("resumes today's unfinished session", () => {
+    const today = session({});
+    expect(dailySession([today], tuesday)).toEqual({ status: "resume", session: today });
+  });
+
+  test("a finished session is not started again", () => {
+    const today = session({ endedAt: tuesday });
+    expect(dailySession([today], tuesday)).toEqual({ status: "finished", session: today });
+  });
+
+  test("abandons yesterday's plan", () => {
+    const yesterday = session({ day: "2026-12-21" });
+    expect(dailySession([yesterday], tuesday)).toEqual({ status: "new" });
+  });
+
+  test("the day changes at midnight in Paris, not in UTC", () => {
+    const today = session({});
+    expect(dailySession([today], new Date("2026-12-22T22:59:00Z")).status).toBe("resume");
+    expect(dailySession([today], new Date("2026-12-22T23:00:00Z")).status).toBe("new");
+  });
+
+  test("ignores other kinds of session", () => {
+    expect(dailySession([session({ kind: "assessment" })], tuesday)).toEqual({ status: "new" });
+  });
+});
+
+describe("lastProductionType", () => {
+  const withProduction = (type: "talk" | "items", done: number, startedAt: Date) =>
+    session({
+      startedAt,
+      plan: { minutes: 10, steps: [{ kind: "production", type, count: 1, done }] },
+    });
+
+  test("is the type of the latest session that used its production step", () => {
+    const sessions = [
+      withProduction("talk", 1, monday),
+      withProduction("items", 1, tuesday),
+      withProduction("talk", 0, new Date("2026-12-23T08:00:00Z")),
+    ];
+    expect(lastProductionType(sessions)).toBe("items");
+  });
+
+  test("is null before the first production", () => {
+    expect(lastProductionType([session({})])).toBeNull();
+  });
+});
+
+const mark = (score: number) => ({ score, justification: "J" });
+
+const drill = (
+  [pertinence, ton, concision, effet]: [number, number, number, number],
+  improvement: string,
+) => ({
+  answerMode: "text" as const,
+  metrics: { latencyMs: 1000, wordsPerMinute: null },
+  evaluation: {
+    rubricVersion: "repartie-v1",
+    criteria: {
+      pertinence: mark(pertinence),
+      ton: mark(ton),
+      concision: mark(concision),
+      effet: mark(effet),
+    },
+    detectedTechniques: [],
+    improvement,
+    modelAnswers: [
+      { technique: "technique.reformuler", text: "A" },
+      { technique: "technique.reformuler", text: "B" },
+    ],
+    privacyFlag: false,
+  },
+});
+
+const noPlan: SessionPlan = { minutes: 10, steps: [] };
+const summary = (attempts: Pick<Attempt, "answerMode" | "metrics" | "evaluation">[]) =>
+  summarizeSession(noPlan, attempts);
+
+describe("summarizeSession: the closing, computed on the device", () => {
+  test("says what was done", () => {
+    const plan: SessionPlan = {
+      minutes: 10,
+      steps: [
+        {
+          kind: "warmup",
+          cards: [],
+          newItem: null,
+          done: [{ itemId: "word.a", cardType: "definition-to-word" }],
+        },
+        { kind: "production", type: "items", count: 3, done: 2 },
+        { kind: "repartie", count: 4, done: 4 },
+      ],
+    };
+    expect(summarizeSession(plan, [])).toEqual({
+      done: { cards: 1, talks: 0, productions: 2, drills: 4 },
+      strength: null,
+      weakness: null,
+    });
+  });
+
+  test("strength and weakness are the best and worst criterion means", () => {
+    const result = summary([
+      drill([3, 2, 1, 2], "Raccourcis."),
+      drill([3, 2, 0, 2], "Coupe la justification."),
+    ]);
+    expect(result.strength).toEqual({ rubricVersion: "repartie-v1", criterion: "pertinence" });
+    expect(result.weakness).toEqual({
+      rubricVersion: "repartie-v1",
+      criterion: "concision",
+      improvement: "Coupe la justification.",
+    });
+  });
+
+  test("the advice comes from the worst graded attempt on that criterion", () => {
+    const result = summary([
+      drill([3, 3, 0, 3], "Du premier."),
+      drill([1, 1, 0, 1], "Du plus faible."),
+      drill([2, 2, 2, 2], "Du meilleur."),
+    ]);
+    expect(result.weakness).toMatchObject({
+      criterion: "concision",
+      improvement: "Du plus faible.",
+    });
+  });
+
+  test("skips attempts without an evaluation", () => {
+    const waiting = { ...drill([0, 0, 0, 0], "x"), evaluation: null };
+    expect(summary([waiting])).toMatchObject({ strength: null, weakness: null });
+  });
+
+  test("grades the time of a talk as its feedback does (ADR 0011)", () => {
+    const talk = {
+      answerMode: "voice" as const,
+      metrics: {
+        latencyMs: null,
+        wordsPerMinute: 120,
+        durationMs: 90_000,
+        targetMs: 60_000,
+        cutAtLimit: true,
+      },
+      evaluation: {
+        rubricVersion: "structuration-v1",
+        criteria: { cadre: mark(2), clarte: mark(3), appuis: mark(2), enchainements: mark(2) },
+        concision: mark(3),
+        breakdown: {},
+        improvement: "Conclus plus tôt.",
+        restructured: "R",
+        privacyFlag: false,
+      },
+    };
+    expect(summary([talk]).weakness).toEqual({
+      rubricVersion: "structuration-v1",
+      criterion: "concision",
+      improvement: "Conclus plus tôt.",
+    });
+  });
+
+  test("a production offers its correction, or else its better example", () => {
+    const production = (correction: string | null) => ({
+      answerMode: "text" as const,
+      metrics: { latencyMs: null, wordsPerMinute: null },
+      evaluation: {
+        rubricVersion: "production-v1",
+        criteria: { exactitude: mark(1), naturel: mark(2), registre: mark(3) },
+        correction,
+        betterExample: "Un meilleur exemple.",
+        privacyFlag: false,
+      },
+    });
+    expect(summary([production("La correction.")]).weakness?.improvement).toBe("La correction.");
+    expect(summary([production(null)]).weakness?.improvement).toBe("Un meilleur exemple.");
+  });
+});

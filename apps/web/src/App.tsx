@@ -6,7 +6,7 @@ import {
   recordProduction,
   unlockedTechniqueIds,
 } from "@talk/engine";
-import type { Profile, ProfileSettings } from "@talk/shared";
+import type { Profile, ProfileSettings, ReviewLogData, ReviewStateRecord } from "@talk/shared";
 import { useEffect, useState } from "react";
 import corpus from "virtual:corpus";
 import { useRegisterSW } from "virtual:pwa-register/react";
@@ -55,7 +55,15 @@ export function App({ store = defaultStore }: { store?: Store }) {
   }
 
   async function saveReviewState(state: ReviewState) {
-    const record = await store.saveReviewState(toStoredState(state));
+    keepState(await store.saveReviewState(toStoredState(state)));
+  }
+
+  /** An answer to a card also goes into the review log. */
+  async function saveCardReview(state: ReviewState, answer: ReviewLogData) {
+    keepState(await store.recordCardReview(toStoredState(state), answer));
+  }
+
+  function keepState(record: ReviewStateRecord) {
     setReviewStates((current) => upsertState(current ?? [], toEngineState(record)));
   }
 
@@ -113,7 +121,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
                     items={reviewCatalogue(corpus, profile.levels, unlocked)}
                     states={reviewStates}
                     reviews={reviews}
-                    onSave={saveReviewState}
+                    onSave={saveCardReview}
                   />
                   <SpeakingScreen
                     corpus={corpus}

@@ -24,12 +24,14 @@ export {
   isValidProduction,
   isValidTechniqueProduction,
   recordProduction,
+  reviewLogEntry,
 } from "./review.ts";
 export {
   type ProductionItem,
   type ProductionPick,
   nameCardType,
   pickProduction,
+  producibleItems,
   productionRegisters,
 } from "./production.ts";
 export { FRAMEWORK_STEPS, gradeTypedSteps } from "./framework-review.ts";
@@ -70,3 +72,13 @@ export {
   gradeTypedWord,
 } from "./word-review.ts";
 export { isTechniqueAvailable, unlockedTechniqueIds } from "./unlock.ts";
+export {
+  type ComposeSessionInput,
+  type DailySession,
+  type SessionSummary,
+  type SummaryCriterion,
+  composeSession,
+  dailySession,
+  lastProductionType,
+  summarizeSession,
+} from "./session.ts";

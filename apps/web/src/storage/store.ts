@@ -2,10 +2,15 @@ import type {
   Attempt,
   AttemptUpdate,
   NewAttempt,
+  NewSession,
   Profile,
   ProfileSettings,
   ReviewStateData,
+  ReviewLogData,
+  ReviewLogRecord,
   ReviewStateRecord,
+  Session,
+  SessionUpdate,
 } from "@talk/shared";
 
 /**
@@ -27,4 +32,14 @@ export interface Store {
   listReviewStates(): Promise<ReviewStateRecord[]>;
   /** Creates or replaces the record of this item and card type. */
   saveReviewState(state: ReviewStateData): Promise<ReviewStateRecord>;
+
+  /** One answer to a card: its new state and its line of the review log, together. */
+  recordCardReview(state: ReviewStateData, answer: ReviewLogData): Promise<ReviewStateRecord>;
+  /** Oldest first. */
+  listReviewLogs(): Promise<ReviewLogRecord[]>;
+
+  addSession(session: NewSession): Promise<Session>;
+  updateSession(id: string, changes: SessionUpdate): Promise<Session>;
+  /** Latest started first. */
+  listSessions(): Promise<Session[]>;
 }

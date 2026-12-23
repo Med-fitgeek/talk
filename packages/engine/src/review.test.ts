@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 import {
   type Reviews,
   createReviews,
+  reviewLogEntry,
   dueReviews,
   isValidProduction,
   isValidTechniqueProduction,
@@ -221,5 +222,29 @@ describe("dueReviews", () => {
       "word.a",
       "word.b",
     ]);
+  });
+});
+
+describe("reviewLogEntry (ReviewLog)", () => {
+  test("logs the answer, and whether the card was shown for the first time", async () => {
+    const reviews = await createReviews();
+    const at = new Date("2026-12-21T08:00:00Z");
+    const fresh = reviews.newReviewState({
+      itemId: "word.a",
+      cardType: "definition-to-word",
+      now: at,
+    });
+    expect(reviewLogEntry(fresh, "again", at)).toEqual({
+      itemId: "word.a",
+      cardType: "definition-to-word",
+      reviewedAt: at,
+      success: false,
+      firstPresentation: true,
+    });
+    const shown = reviews.recordReview(fresh, "again", at);
+    expect(reviewLogEntry(shown, "good", at)).toMatchObject({
+      success: true,
+      firstPresentation: false,
+    });
   });
 });

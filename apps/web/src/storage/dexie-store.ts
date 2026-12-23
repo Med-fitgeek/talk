@@ -3,10 +3,15 @@ import {
   AttemptUpdate,
   DEFAULT_PROFILE_SETTINGS,
   NewAttempt,
+  NewSession,
   Profile,
   ProfileSettings,
+  ReviewLogData,
+  ReviewLogRecord,
   ReviewStateData,
   ReviewStateRecord,
+  Session,
+  SessionUpdate,
 } from "@talk/shared";
 import { Dexie, type EntityTable } from "dexie";
 
@@ -18,6 +23,8 @@ export class TalkDatabase extends Dexie {
   profiles!: EntityTable<Profile, "id">;
   attempts!: EntityTable<Attempt, "id">;
   reviewStates!: EntityTable<ReviewStateRecord, "id">;
+  reviewLogs!: EntityTable<ReviewLogRecord, "id">;
+  sessions!: EntityTable<Session, "id">;
 
   constructor(name = DATABASE_NAME) {
     super(name);
@@ -29,6 +36,11 @@ export class TalkDatabase extends Dexie {
     // T2.2: spaced repetition state, one record per card of an item (ADR 0010).
     this.version(2).stores({
       reviewStates: "id, &[itemId+cardType]",
+    });
+    // T4.1a: one line per card answer, and the daily sessions.
+    this.version(3).stores({
+      reviewLogs: "id, [profileId+reviewedAt]",
+      sessions: "id, [profileId+startedAt]",
     });
   }
 }
@@ -125,6 +137,73 @@ export class DexieStore implements Store {
       await this.db.reviewStates.put(record);
       return record;
     });
+  }
+
+  async recordCardReview(
+    state: ReviewStateData,
+    answer: ReviewLogData,
+  ): Promise<ReviewStateRecord> {
+    const line = ReviewLogData.parse(answer);
+    const { id: profileId } = await this.getProfile();
+    const { profiles, reviewStates, reviewLogs } = this.db;
+    return this.db.transaction("rw", [profiles, reviewStates, reviewLogs], async () => {
+      const at = this.now();
+      await this.db.reviewLogs.add(
+        ReviewLogRecord.parse({
+          ...line,
+          id: this.newId(),
+          profileId,
+          createdAt: at,
+          updatedAt: at,
+        }),
+      );
+      return this.saveReviewState(state);
+    });
+  }
+
+  async listReviewLogs(): Promise<ReviewLogRecord[]> {
+    const { id } = await this.getProfile();
+    return this.db.reviewLogs
+      .where("[profileId+reviewedAt]")
+      .between([id, Dexie.minKey], [id, Dexie.maxKey])
+      .toArray();
+  }
+
+  async addSession(session: NewSession): Promise<Session> {
+    const { id: profileId } = await this.getProfile();
+    const at = this.now();
+    const record = Session.parse({
+      ...NewSession.parse(session),
+      id: this.newId(),
+      profileId,
+      createdAt: at,
+      updatedAt: at,
+    });
+    await this.db.sessions.add(record);
+    return record;
+  }
+
+  async updateSession(id: string, changes: SessionUpdate): Promise<Session> {
+    return this.db.transaction("rw", this.db.sessions, async () => {
+      const current = await this.db.sessions.get(id);
+      if (!current) throw new Error(`No session ${id}`);
+      const next = Session.parse({
+        ...current,
+        ...SessionUpdate.parse(changes),
+        updatedAt: this.now(),
+      });
+      await this.db.sessions.put(next);
+      return next;
+    });
+  }
+
+  async listSessions(): Promise<Session[]> {
+    const { id } = await this.getProfile();
+    return this.db.sessions
+      .where("[profileId+startedAt]")
+      .between([id, Dexie.minKey], [id, Dexie.maxKey])
+      .reverse()
+      .toArray();
   }
 
   async listAttempts({ limit }: { limit?: number } = {}): Promise<Attempt[]> {
