@@ -704,7 +704,7 @@ describe("POST /joute (F-21)", () => {
       data: {
         kind: "reply",
         reply: "Vous esquivez : et le prix, concrètement ?",
-        promptVersion: "joute@1",
+        promptVersion: "joute@2",
         model: "claude-sonnet-5-5",
       },
     });

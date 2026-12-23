@@ -71,6 +71,10 @@ describe("joute prompt", () => {
     expect(prompt.check({ ...debrief, turns: debrief.turns.slice(1) })).not.toEqual([]);
     const unknown = { ...debrief, bestVersion: { turn: 1, technique: "technique.x", text: "a" } };
     expect(prompt.check(unknown)).not.toEqual([]);
+    const long = { ...debrief.bestVersion, text: "Oui. Demain à onze heures. Ça te va ?" };
+    expect(prompt.check({ ...debrief, bestVersion: long })).toEqual(["better version too long"]);
+    const short = { ...long, text: "Demain à 11.30… Ça te va ?" };
+    expect(prompt.check({ ...debrief, bestVersion: short })).toEqual([]);
   });
 
   test("takes the character's line without quotes, and refuses an empty one", () => {
