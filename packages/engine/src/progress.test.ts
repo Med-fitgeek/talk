@@ -1,7 +1,7 @@
 import { ASSESSMENT_CONSTRAINT, type Attempt } from "@talk/shared";
 import { describe, expect, test } from "vitest";
 
-import { weeklyProgress, weekOf } from "./progress.ts";
+import { acquiredItems, weeklyProgress, weekOf } from "./progress.ts";
 
 const grade = (score: number) => ({ score, justification: "Note." });
 
@@ -107,7 +107,7 @@ describe("weeklyProgress (F-55)", () => {
     });
   });
 
-  test("takes the median delay of each mode and the mean speaking rate", () => {
+  test("takes the median delay of the drills of each mode and the mean speaking rate", () => {
     const at = (answerMode: "voice" | "text", latencyMs: number, wordsPerMinute: number | null) =>
       attempt({ answerMode, metrics: { latencyMs, wordsPerMinute } });
     const result = progress({
@@ -116,6 +116,11 @@ describe("weeklyProgress (F-55)", () => {
         at("voice", 2000, 140),
         at("voice", 9000, null),
         at("text", 4000, null),
+        // Not a drill: its delay does not count (PRD, section 3).
+        attempt({
+          exerciseType: "speaking",
+          metrics: { latencyMs: 60_000, wordsPerMinute: null },
+        }),
       ],
     });
     expect(result.latencyMs).toEqual({ voice: [2000], text: [4000] });
@@ -211,5 +216,20 @@ describe("weeklyProgress (F-55)", () => {
     expect(result.weeks).toEqual(["2026-12-21"]);
     expect(result.repartie.pertinence).toEqual([null]);
     expect(result.latencyMs.voice).toEqual([null]);
+  });
+});
+
+describe("acquiredItems (PRD, section 3)", () => {
+  test("counts each word and figure acquired once, whatever its cards", () => {
+    const state = (itemId: string, status: "recognized" | "acquired") => ({ itemId, status });
+    expect(
+      acquiredItems([
+        state("word.a", "acquired"),
+        state("word.a", "acquired"),
+        state("figure.b", "acquired"),
+        state("word.c", "recognized"),
+        state("technique.d", "acquired"),
+      ]),
+    ).toBe(2);
   });
 });

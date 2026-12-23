@@ -3,6 +3,7 @@
 import {
   ASSESSMENT_CONSTRAINT,
   type Attempt,
+  type ItemStatus,
   ProductionEvaluation,
   ProductionSelfEvaluation,
   RepartieEvaluation,
@@ -27,7 +28,7 @@ export interface WeeklyProgress {
   /** Mondays (YYYY-MM-DD), oldest first. */
   weeks: string[];
   repartie: Record<Criterion, Series>;
-  /** Median delay before the first word or keystroke; the two modes are not comparable. */
+  /** Median delay of the drills before the first word or keystroke, by mode (not comparable). */
   latencyMs: { voice: Series; text: Series };
   wordsPerMinute: Series;
   structure: Series;
@@ -145,7 +146,9 @@ export function weeklyProgress({
     byWeek.map((of) =>
       median(
         of.flatMap((a) =>
-          a.answerMode === mode && a.metrics.latencyMs !== null ? [a.metrics.latencyMs] : [],
+          a.exerciseType === "flash-drill" && a.answerMode === mode && a.metrics.latencyMs !== null
+            ? [a.metrics.latencyMs]
+            : [],
         ),
       ),
     );
@@ -202,4 +205,13 @@ export function weeklyProgress({
     selfGap: byWeek.map((of) => mean(of.flatMap(selfGaps))),
     sessions: weeks.map((week) => daily.filter((s) => mondayOf(s.day) === week).length),
   };
+}
+
+/** Words and figures of status "acquired": what the PRD measures as active vocabulary. */
+export function acquiredItems(states: readonly { itemId: string; status: ItemStatus }[]): number {
+  return new Set(
+    states
+      .filter((s) => s.status === "acquired" && /^(word|figure)\./.test(s.itemId))
+      .map((s) => s.itemId),
+  ).size;
 }

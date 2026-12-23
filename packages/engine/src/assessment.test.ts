@@ -184,7 +184,8 @@ describe("assessmentScores (ADR 0012)", () => {
       repartie: { pertinence: 1.5, ton: 1.5, concision: 1.5, effet: 1.5, rapidite: 1.5 },
       // Past the time aimed at, concision is capped at 1 (ADR 0011): (3 * 4 + 1) / 5.
       structure: 2.6,
-      latencyMs: 1450,
+      // Drills only (PRD, section 3): the talk's 900 ms does not count.
+      latencyMs: 2000,
       wordsPerMinute: 135,
       sentences: { correct: 1, total: 2 },
       excerpts: { correct: 1, total: 1 },

@@ -50,6 +50,7 @@ describe("ProgressScreen", () => {
   test("says what is missing before there is any data", async () => {
     render(<ProgressScreen store={store} now={NOW} />);
     await screen.findByText("Régularité");
+    expect(screen.getByText("Mots et figures acquis en production : 0")).toBeTruthy();
     expect(screen.getByText("Tes tests évalués apparaîtront ici.")).toBeTruthy();
     expect(screen.getAllByText("Pas encore de donnée.").length).toBeGreaterThan(0);
   });

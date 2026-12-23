@@ -1,6 +1,6 @@
 // F-55 and F-56, from what is stored on the device only: everything works offline.
-import { weeklyProgress } from "@talk/engine";
-import type { Assessment, Attempt, ReviewLogData, Session } from "@talk/shared";
+import { acquiredItems, weeklyProgress } from "@talk/engine";
+import type { Assessment, Attempt, ReviewLogData, ReviewStateRecord, Session } from "@talk/shared";
 import { useEffect, useState } from "react";
 
 import { messages } from "../../i18n/index.ts";
@@ -17,6 +17,7 @@ interface Data {
   attempts: Attempt[];
   logs: ReviewLogData[];
   sessions: Session[];
+  states: ReviewStateRecord[];
   assessments: Assessment[];
 }
 
@@ -24,7 +25,10 @@ export function ProgressScreen({
   store,
   now = new Date(),
 }: {
-  store: Pick<Store, "listAttempts" | "listReviewLogs" | "listSessions" | "listAssessments">;
+  store: Pick<
+    Store,
+    "listAttempts" | "listReviewLogs" | "listSessions" | "listAssessments" | "listReviewStates"
+  >;
   now?: Date;
 }) {
   const [data, setData] = useState<Data | null>(null);
@@ -37,9 +41,10 @@ export function ProgressScreen({
       store.listReviewLogs(),
       store.listSessions(),
       store.listAssessments(),
+      store.listReviewStates(),
     ])
-      .then(([attempts, logs, sessions, assessments]) => {
-        setData({ attempts, logs, sessions, assessments });
+      .then(([attempts, logs, sessions, assessments, states]) => {
+        setData({ attempts, logs, sessions, assessments, states });
       })
       .catch((error: unknown) => {
         console.error("Could not read the progress", error);
@@ -131,6 +136,7 @@ function Curves({ data, now }: { data: Data; now: Date }) {
       </section>
       <section className="card" aria-labelledby="memory-title">
         <h2 id="memory-title">{t.memory}</h2>
+        <p>{t.acquired(acquiredItems(data.states))}</p>
         <WeeklyChart
           title={t.vocabulary}
           weeks={weeks}
