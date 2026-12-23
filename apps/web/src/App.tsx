@@ -49,7 +49,6 @@ import { ReminderSettings } from "./features/reminder/ReminderSettings.tsx";
 import { SessionScreen } from "./features/session/SessionScreen.tsx";
 import { DurationSettings } from "./features/settings/DurationSettings.tsx";
 import { VoiceSettings } from "./features/settings/VoiceSettings.tsx";
-import { Streak } from "./features/streak/Streak.tsx";
 import { messages } from "./i18n/index.ts";
 import { type Store, requestPersistentStorage, store as defaultStore } from "./storage/index.ts";
 
@@ -296,15 +295,8 @@ export function App({ store = defaultStore }: { store?: Store }) {
           />
         ) : (
           <>
-            {profile.levels.repartie > (profile.seenRepartieLevel ?? 1) && (
-              <LevelOpened
-                level={profile.levels.repartie}
-                onSeen={() => void updateProfile({ seenRepartieLevel: profile.levels.repartie })}
-              />
-            )}
             {practice === "today" && reviews && reviewStates && log && (
               <div hidden={view !== "today"}>
-                {exercised && <Streak answers={[...exercised, ...log.map((l) => l.reviewedAt)]} />}
                 {test && (
                   <div hidden={!test.shown}>
                     <AssessmentScreen
@@ -318,8 +310,24 @@ export function App({ store = defaultStore }: { store?: Store }) {
                   </div>
                 )}
                 <div hidden={test?.shown === true}>
-                  {offered && <AssessmentCard proposal={offered} onOpen={openTest} />}
                   <SessionScreen
+                    answers={exercised && [...exercised, ...log.map((l) => l.reviewedAt)]}
+                    notice={
+                      profile.levels.repartie > (profile.seenRepartieLevel ?? 1) && (
+                        <LevelOpened
+                          level={profile.levels.repartie}
+                          onSeen={() =>
+                            void updateProfile({ seenRepartieLevel: profile.levels.repartie })
+                          }
+                        />
+                      )
+                    }
+                    assessment={
+                      offered && {
+                        card: <AssessmentCard proposal={offered} onOpen={openTest} />,
+                        first: offered.status !== "due",
+                      }
+                    }
                     corpus={corpus}
                     notebook={notebook}
                     items={items}

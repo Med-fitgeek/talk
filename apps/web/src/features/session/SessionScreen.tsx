@@ -8,7 +8,6 @@ import {
   composeSession,
   dailySession,
   isNotebookScenarioId,
-  isStepDone,
   lastProductionType,
   lastRepartieFormat,
   nextStep,
@@ -32,7 +31,7 @@ import type {
   SessionStep,
   SessionUpdate,
 } from "@talk/shared";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { type ApiClient, api } from "../../api/client.ts";
 import { messages } from "../../i18n/index.ts";
@@ -48,7 +47,9 @@ import {
 } from "../reviews/review-states.ts";
 import { ReviewsScreen } from "../reviews/ReviewsScreen.tsx";
 import { SpeakingScreen } from "../speaking/SpeakingScreen.tsx";
-import { Closing } from "./Closing.tsx";
+import { Closing, FinishedCard } from "./Closing.tsx";
+import { HomeHeader } from "./HomeHeader.tsx";
+import { SessionCard } from "./SessionCard.tsx";
 
 const t = messages.session;
 
@@ -77,6 +78,12 @@ export interface SessionScreenProps {
   onTechniqueProduction: (techniqueId: string, valid: boolean, at: Date) => void;
   onAnswerModeChange: (mode: AnswerMode) => void;
   onOpenPath: () => void;
+  /** The times of every answer, for the streak and the week; null until read. */
+  answers?: readonly Date[] | null;
+  /** Said on the home view only, never during an exercise. */
+  notice?: ReactNode;
+  /** The test on offer; first once it is under way or waits for its results. */
+  assessment?: { card: ReactNode; first: boolean } | null;
   client?: Pick<ApiClient, "transcribe" | "evaluate" | "joute">;
   random?: () => number;
   now?: () => Date;
@@ -109,6 +116,9 @@ export function SessionScreen({
   onTechniqueProduction,
   onAnswerModeChange,
   onOpenPath,
+  answers = null,
+  notice,
+  assessment,
   client = api,
   random = Math.random,
   now = () => new Date(),
@@ -117,7 +127,8 @@ export function SessionScreen({
   /** null until read. */
   const [sessions, setSessions] = useState<Session[] | null>(null);
   const [running, setRunning] = useState<Running | null>(null);
-  const [empty, setEmpty] = useState(false);
+  /** The closing shows once the session ends here, and again on request. */
+  const [closing, setClosing] = useState(false);
   /** Counts the evaluations that arrive. */
   const [revision, setRevision] = useState(0);
   /** The session being played, up to date before the store has written it. */
@@ -223,6 +234,8 @@ export function SessionScreen({
         setRunning(null);
         // Offline, steps may be left: they wait for the network.
         if (nextStep(session.plan, { online: true, skipped: skipped.current }) === null) {
+          setClosing(true);
+          document.documentElement.scrollTop = 0;
           await record(() => ({ endedAt: now() }));
         }
         return;
@@ -271,10 +284,7 @@ export function SessionScreen({
       keep(today.session);
     } else {
       const plan = compose(sessions);
-      if (plan.steps.length === 0) {
-        setEmpty(true);
-        return;
-      }
+      if (plan.steps.length === 0) return;
       const at = now();
       keep(
         await store.addSession({
@@ -396,58 +406,65 @@ export function SessionScreen({
   }
 
   const today = dailySession(sessions, now());
-  if (today.status === "finished") {
+  const summary = { store, revision, onOpenPath };
+  if (today.status === "finished" && closing) {
     return (
-      <Closing session={today.session} store={store} revision={revision} onOpenPath={onOpenPath} />
+      <Closing
+        session={today.session}
+        {...summary}
+        onClose={() => {
+          setClosing(false);
+        }}
+      />
     );
   }
 
-  const plan = today.status === "resume" ? today.session.plan : null;
-  // Offline, a session under way goes on only if it has reviews left.
+  const plan =
+    today.status === "new"
+      ? compose(sessions)
+      : today.status === "resume"
+        ? today.session.plan
+        : null;
+  // Offline, only reviews that are left can be done.
   const blocked = !online && plan !== null && nextStep(plan, { online }) === null;
   return (
-    <section className="card" aria-labelledby="session-title">
-      <h2 id="session-title">{t.title}</h2>
-      {plan ? (
-        <ul className="session-steps">
-          {plan.steps.map((step, i) => (
-            <li key={i} data-done={isStepDone(step)}>
-              <span>{t.steps[stepName(step)]}</span>
-              <span>
-                {step.kind === "warmup"
-                  ? t.cards(
-                      step.done.length,
-                      step.cards.length + (step.newItem?.cardTypes.length ?? 0),
-                    )
-                  : t.units(Math.min(step.done, step.count), step.count)}
-              </span>
-            </li>
-          ))}
-        </ul>
+    <>
+      <HomeHeader
+        title={today.status === "finished" ? messages.home.finished : messages.home.hello}
+        answers={answers}
+        online={online}
+        now={now()}
+      />
+      {notice}
+      {assessment?.first && assessment.card}
+      {today.status === "finished" ? (
+        <FinishedCard
+          session={today.session}
+          {...summary}
+          onOpenSummary={() => {
+            setClosing(true);
+            document.documentElement.scrollTop = 0;
+          }}
+        />
+      ) : plan && plan.steps.length > 0 ? (
+        <SessionCard
+          plan={plan}
+          resumed={today.status === "resume"}
+          minutes={profile.sessionMinutes}
+          online={online}
+          disabled={blocked}
+          onStart={() => void begin()}
+        />
       ) : (
-        <p>
-          {t.intro(
-            profile.sessionMinutes,
-            compose(sessions).steps.map((step) =>
-              step.kind === "repartie" ? (step.format ?? step.kind) : step.kind,
-            ),
-          )}
-        </p>
+        <section className="card" aria-labelledby="session-title">
+          <h2 id="session-title">{t.title}</h2>
+          <p role="status">{t.nothing}</p>
+          <button type="button" className="button button-secondary" onClick={onOpenPath}>
+            {t.toPath}
+          </button>
+        </section>
       )}
-      {!online && <p className="hint">{t.offline}</p>}
-      {empty ? (
-        <p role="status">{t.nothing}</p>
-      ) : (
-        <button type="button" className="button" disabled={blocked} onClick={() => void begin()}>
-          {plan ? t.resume : t.start}
-        </button>
-      )}
-    </section>
+      {assessment && !assessment.first && assessment.card}
+    </>
   );
-}
-
-/** The label of a step in the list of the plan. */
-function stepName(step: SessionStep) {
-  if (step.kind === "production") return step.type;
-  return step.kind === "repartie" ? (step.format ?? step.kind) : step.kind;
 }

@@ -157,7 +157,7 @@ describe("daily session (F-50)", () => {
     await warmUp();
     for (const number of [1, 2, 3, 4]) await drill(number);
 
-    expect(await screen.findByText("Session terminée.")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Session terminée" })).toBeInTheDocument();
     expect(screen.getByText("1 carte révisée")).toBeInTheDocument();
     expect(screen.getByText("4 drills éclairs")).toBeInTheDocument();
     const [session] = await store.listSessions();
@@ -179,6 +179,22 @@ describe("daily session (F-50)", () => {
     await click("Reprendre la session");
     expect(await screen.findByText("Repartie : 2 sur 4")).toBeInTheDocument();
     expect(await store.listSessions()).toHaveLength(1);
+  });
+
+  test("says when nothing is planned, without a button to start", async () => {
+    render(<Harness entries={[]} />);
+    expect(await screen.findByText(/Rien au programme/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Commencer la session" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continuer dans le parcours" })).toBeInTheDocument();
+  });
+
+  test("offline before the start, lists the reviews only", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    render(<Harness />);
+    expect(await screen.findByRole("heading", { name: "Révisions" })).toBeInTheDocument();
+    expect(screen.getByText("Échauffement")).toBeInTheDocument();
+    expect(screen.queryByText("Repartie")).not.toBeInTheDocument();
+    expect(screen.queryByText("Clôture")).not.toBeInTheDocument();
   });
 
   test("offline, only the reviews are done and the rest waits", async () => {
@@ -261,7 +277,7 @@ describe("daily session with a joute (ADR 0013)", () => {
     expect(await screen.findByText("Mieux.")).toBeInTheDocument();
     await click("Continuer");
 
-    expect(await screen.findByText("Session terminée.")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Session terminée" })).toBeInTheDocument();
     expect(screen.getByText("1 joute")).toBeInTheDocument();
     expect(screen.getByText("Conclus.")).toBeInTheDocument();
     const attempts = await store.listAttempts();

@@ -89,7 +89,7 @@ export {
   learningPaths,
 } from "./path.ts";
 export { isTechniqueAvailable, unlockedLevels, unlockedTechniqueIds } from "./unlock.ts";
-export { currentStreak } from "./streak.ts";
+export { currentStreak, currentWeek, type WeekDay } from "./streak.ts";
 export {
   type ComposeSessionInput,
   type DailySession,

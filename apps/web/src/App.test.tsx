@@ -250,7 +250,7 @@ describe("privacy notice (F-05)", () => {
     const store = new DexieStore(db);
     await store.updateProfile({ privacyAcknowledgedAt: new Date() });
     render(<App store={store} />);
-    expect(await screen.findByText(/Série : aucune/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Aucun jour d'affilée/)).toBeInTheDocument();
 
     await reviewAll();
     fireEvent.click(screen.getByRole("button", { name: "Commencer" }));
@@ -263,7 +263,7 @@ describe("privacy notice (F-05)", () => {
       expect(await store.listReviewLogs()).toHaveLength(1);
     });
     fireEvent.click(screen.getByRole("button", { name: "Aujourd'hui" }));
-    expect(await screen.findByText("Série : 1 jour")).toBeInTheDocument();
+    expect(await screen.findByText("1 jour d'affilée.")).toBeInTheDocument();
   });
 
   test("a vocabulary level opens once its words were presented, and stays open (F-43)", async () => {

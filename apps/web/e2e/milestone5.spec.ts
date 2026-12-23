@@ -65,6 +65,9 @@ test("joute, notebook, level 2 and a disputed evaluation, all in writing", async
   await page.getByRole("button", { name: "Passer" }).click();
   await page.getByRole("button", { name: "Injuste" }).click();
   const opened = page.getByRole("status").filter({ hasText: "Niveau 2 de repartie ouvert" });
+  // Said on "Aujourd'hui" only, never over an exercise.
+  await expect(opened).toBeHidden();
+  await page.getByRole("button", { name: "Aujourd'hui" }).click();
   await expect(opened).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/m5-feedback.png`, fullPage: true });
   await opened.getByRole("button", { name: "Compris" }).click();

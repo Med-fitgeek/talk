@@ -308,26 +308,52 @@ export const fr = {
     },
     items: (n: number) => `Les éléments du niveau (${String(n)})`,
   },
+  home: {
+    hello: "Salut !",
+    finished: "C'est fait pour aujourd'hui",
+    offline: "Hors-ligne",
+    days: (days: number, countedToday: boolean) => {
+      if (days === 0) {
+        return "Aucun jour d'affilée pour l'instant. Une réponse aujourd'hui lance la série.";
+      }
+      const count = `${String(days)} ${days === 1 ? "jour" : "jours"} d'affilée.`;
+      return countedToday ? count : `${count} Continue aujourd'hui.`;
+    },
+    week: "Cette semaine",
+    dayNames: ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],
+    day: (name: string, state: "counted" | "missed" | "today" | "today-counted" | "ahead") => {
+      const states = {
+        counted: "fait",
+        missed: "pas fait",
+        today: "aujourd'hui, pas encore fait",
+        "today-counted": "aujourd'hui, fait",
+        ahead: "à venir",
+      };
+      return `${name} : ${states[state]}`;
+    },
+  },
   session: {
     title: "Session du jour",
-    /** Only the steps the session will have. */
-    intro: (
-      minutes: number,
-      kinds: readonly ("warmup" | "production" | "repartie" | "joute")[],
-    ) => {
-      const names = {
-        warmup: "tes révisions",
-        production: "un temps de production",
-        repartie: "des drills",
-        joute: "une joute",
-      };
-      const parts = kinds.map((kind) => names[kind]);
-      const last = parts.pop();
-      const list = parts.length === 0 ? last : `${parts.join(", ")}, puis ${String(last)}`;
-      return list === undefined
-        ? `${String(minutes)} minutes environ.`
-        : `${String(minutes)} minutes environ : ${list}.`;
+    reviewsTitle: "Révisions",
+    duration: (minutes: number) => `Environ ${String(minutes)} minutes`,
+    progress: (done: number, total: number) =>
+      `${String(done)} ${done > 1 ? "étapes" : "étape"} sur ${String(total)} ${done > 1 ? "faites" : "faite"}`,
+    due: (n: number) => (n === 1 ? "1 carte due" : `${String(n)} cartes dues`),
+    newNotion: "1 nouvelle notion",
+    stepDone: "faite",
+    closing: "Clôture",
+    closingDetail: "Ton point fort, ton point à travailler",
+    /** Indicative, from pedagogy.md. */
+    times: {
+      warmup: "2 à 3 min",
+      production: "3 à 4 min",
+      repartie: "4 à 6 min",
+      closing: "1 min",
     },
+    close: "Terminer",
+    summary: "Résumé de la session",
+    strengthLine: (criterion: string) => `Point fort : ${criterion}`,
+    toPathDetail: "Drills, joute, carnet, révisions",
     start: "Commencer la session",
     resume: "Reprendre la session",
     steps: {
@@ -345,7 +371,7 @@ export const fr = {
     continue: "Continuer",
     offline: "Hors-ligne, seules les révisions se font. Le reste t'attend au retour du réseau.",
     nothing: "Rien au programme aujourd'hui. Le parcours reste ouvert.",
-    finished: "Session terminée.",
+    finished: "Session terminée",
     done: "Ce que tu as fait",
     doneCards: (n: number) => (n === 1 ? "1 carte révisée" : `${String(n)} cartes révisées`),
     doneTalks: (n: number) => (n === 1 ? "1 prise de parole" : `${String(n)} prises de parole`),

@@ -1,25 +1,23 @@
-import { type SummaryCriterion, summarizeSession } from "@talk/engine";
+import { type SessionSummary, type SummaryCriterion, summarizeSession } from "@talk/engine";
 import type { Attempt, Session } from "@talk/shared";
 import { useEffect, useState } from "react";
 
 import { messages } from "../../i18n/index.ts";
 import type { Store } from "../../storage/index.ts";
+import { CheckIcon } from "./CheckIcon.tsx";
 
 const t = messages.session;
 
-/** "Clôture" (pedagogy.md), computed on the device from the session's own attempts. */
-export function Closing({
-  session,
-  store,
-  revision,
-  onOpenPath,
-}: {
+interface SummaryProps {
   session: Session;
   store: Pick<Store, "listAttempts">;
   /** Changes when an evaluation arrives late, so that the summary is read again. */
   revision: number;
   onOpenPath: () => void;
-}) {
+}
+
+/** Computed on the device from the session's own attempts. */
+function useSummary({ session, store, revision }: Omit<SummaryProps, "onOpenPath">) {
   const [attempts, setAttempts] = useState<Attempt[] | null>(null);
   useEffect(() => {
     void store.listAttempts().then((all) => {
@@ -27,24 +25,38 @@ export function Closing({
     });
   }, [store, session, revision]);
 
-  if (!attempts) return null;
-  const { done, strength, weakness } = summarizeSession(session.plan, attempts);
-  const lines = [
+  return attempts && summarizeSession(session.plan, attempts);
+}
+
+function doneLines({ done }: SessionSummary): string[] {
+  return [
     done.cards > 0 && t.doneCards(done.cards),
     done.talks > 0 && t.doneTalks(done.talks),
     done.productions > 0 && t.doneProductions(done.productions),
     done.drills > 0 && t.doneDrills(done.drills),
     done.joutes > 0 && t.doneJoutes(done.joutes),
   ].filter((line) => line !== false);
+}
+
+/** "Clôture" (pedagogy.md). */
+export function Closing({ onClose, onOpenPath, ...props }: SummaryProps & { onClose: () => void }) {
+  const summary = useSummary(props);
+  if (!summary) return null;
+  const { strength, weakness } = summary;
+  const lines = doneLines(summary);
 
   return (
-    <section className="card" aria-labelledby="session-title">
-      <h2 id="session-title">{t.title}</h2>
-      <p role="status">{t.finished}</p>
+    <section className="closing" aria-labelledby="closing-title">
+      <span className="celebrate">
+        <CheckIcon />
+      </span>
+      <h1 id="closing-title" className="page-title">
+        {t.finished}
+      </h1>
       {lines.length > 0 && (
         <>
-          <h3>{t.done}</h3>
-          <ul>
+          <h2 className="visually-hidden">{t.done}</h2>
+          <ul className="done-lines">
             {lines.map((line) => (
               <li key={line}>{line}</li>
             ))}
@@ -52,21 +64,55 @@ export function Closing({
         </>
       )}
       {strength && (
-        <>
-          <h3>{t.strength}</h3>
+        <div className="tip">
+          <h2>{t.strength}</h2>
           <p>{criterionName(strength)}</p>
-        </>
+        </div>
       )}
       {weakness && (
-        <>
-          <h3>{t.weakness}</h3>
+        <div className="card">
+          <h2>{t.weakness}</h2>
           <p>{criterionName(weakness)}</p>
-          <p>{weakness.improvement}</p>
-        </>
+          <p className="hint">{weakness.improvement}</p>
+        </div>
       )}
-      <button type="button" className="button" onClick={onOpenPath}>
-        {t.toPath}
-      </button>
+      <div className="actions">
+        <button type="button" className="button" onClick={onClose}>
+          {t.close}
+        </button>
+        <button type="button" className="button button-secondary" onClick={onOpenPath}>
+          {t.toPath}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/** The card "Session du jour" once the day's session is over. */
+export function FinishedCard({
+  onOpenSummary,
+  onOpenPath,
+  ...props
+}: SummaryProps & { onOpenSummary: () => void }) {
+  const summary = useSummary(props);
+  if (!summary) return null;
+  const { strength } = summary;
+  return (
+    <section className="card" aria-labelledby="session-title">
+      <h2 id="session-title">{t.title}</h2>
+      <p role="status">{t.finished}</p>
+      <div className="rows">
+        <button type="button" onClick={onOpenSummary}>
+          <span>{t.summary}</span>
+          <small>
+            {strength ? t.strengthLine(criterionName(strength)) : doneLines(summary).join(", ")}
+          </small>
+        </button>
+        <button type="button" onClick={onOpenPath}>
+          <span>{t.toPath}</span>
+          <small>{t.toPathDetail}</small>
+        </button>
+      </div>
     </section>
   );
 }
