@@ -5,6 +5,7 @@ import { useState } from "react";
 import { type ApiClient, api } from "../../api/client.ts";
 import { messages } from "../../i18n/index.ts";
 import type { Store } from "../../storage/index.ts";
+import { StateView } from "../exercise/StateView.tsx";
 import { Feedback } from "../feedback/Feedback.tsx";
 import { type DrillAnswer, FlashDrill } from "./FlashDrill.tsx";
 
@@ -90,8 +91,13 @@ export function DrillScreen({
   if (!drill) {
     return (
       <section className="card">
-        <h2>{t.title}</h2>
-        <p>{imposeTechnique && imposableTechniqueIds.length === 0 ? t.noImposed : t.noScenario}</p>
+        <h1>{t.title}</h1>
+        <StateView
+          icon="empty"
+          message={
+            imposeTechnique && imposableTechniqueIds.length === 0 ? t.noImposed : t.noScenario
+          }
+        />
       </section>
     );
   }

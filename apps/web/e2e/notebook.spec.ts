@@ -1,7 +1,7 @@
 import { type Page, expect, test } from "@playwright/test";
 
 import { fakeNotebook } from "./fakes.ts";
-import { openFormat } from "./framework.ts";
+import { openFormat, writeAnswers } from "./framework.ts";
 
 // T5.4 (F-23) on a phone-sized screen, fictitious data only. /anonymize and /generate are answered
 // here: e2e runs must not spend API credit.
@@ -68,7 +68,7 @@ test("a fictitious situation becomes three drills, readable offline, then delete
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/notebook-entry.png`, fullPage: true });
 
   await entry.getByRole("button", { name: "S'entraîner" }).click();
-  await page.getByLabel("À l'écrit").check();
+  await writeAnswers(page);
   await page.getByRole("button", { name: "Lancer le drill" }).click();
   await expect(page.getByRole("blockquote", { name: "On te dit" })).toContainText(
     "Réplique fictive",

@@ -1,3 +1,4 @@
+import { writeAnswers } from "./framework.ts";
 import { type Page, expect, test } from "@playwright/test";
 
 // T4.1b (F-50): a whole daily session, interrupted and resumed, on a phone-sized screen.
@@ -30,7 +31,7 @@ async function noOverflow(page: Page) {
 
 async function drill(page: Page, number: number) {
   await expect(page.getByText(`Repartie : ${String(number)} sur 4`)).toBeVisible();
-  await page.getByRole("radio", { name: "À l'écrit" }).check();
+  await writeAnswers(page);
   await page.getByRole("button", { name: "Lancer le drill" }).click();
   await page.getByRole("textbox", { name: "Ta réponse" }).fill("Tu parles de quel délai ?");
   await page.getByRole("button", { name: "Valider" }).click();

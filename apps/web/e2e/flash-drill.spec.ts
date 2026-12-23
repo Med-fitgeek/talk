@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { openFormat } from "./framework.ts";
+import { openFormat, writeAnswers } from "./framework.ts";
 
 // T1.5, T1.6 and T1.7 (F-20, F-60, F-05): a written flash drill on the built app, with the embedded corpus,
 // up to the streamed feedback. /evaluate is answered here: the build points at the deployed
@@ -53,7 +53,7 @@ test("a written flash drill runs from the situation to the streamed feedback", a
   await expect(page.getByRole("heading", { name: "Avant de commencer" })).toBeVisible();
   await page.getByRole("button", { name: "J'ai compris" }).click();
   await openFormat(page, "Drill éclair");
-  await page.getByRole("radio", { name: "À l'écrit" }).check();
+  await writeAnswers(page);
   // ADR 0014: the context is read without a chrono; the line waits for the start.
   await expect(page.getByText("Contexte :")).toBeVisible();
   await expect(page.locator(".their-line")).toHaveCount(0);
@@ -72,6 +72,7 @@ test("a written flash drill runs from the situation to the streamed feedback", a
 
   await expect(page.getByRole("heading", { name: "Feedback" })).toBeVisible();
   await expect(page.getByText("Je reformule : tu parles du délai ?")).toBeVisible();
+  await page.getByText("Pourquoi ces notes").click();
   await expect(page.getByText("Ferme et courtois.")).toBeVisible();
   await expect(page.getByText("Tu parles de quel délai ?")).toBeVisible();
   await expect(page.locator("p", { hasText: "Techniques repérées" })).toContainText("Reformuler");

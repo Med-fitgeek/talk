@@ -113,6 +113,9 @@ export const fr = {
     modeLegend: "Répondre",
     modeVoice: "À l'oral",
     modeText: "À l'écrit",
+    modeSwitch: (mode: string) => `Répondre : ${mode.toLowerCase()} (changer)`,
+    hiddenLine: "La réplique s'affiche quand le chrono démarre.",
+    transcriptionFailedTitle: "Transcription impossible",
     voiceNeedsNetwork: "La réponse orale demande une connexion réseau pour la transcription.",
     voiceUnsupported: "Ce navigateur ne permet pas d'enregistrer l'audio : réponds à l'écrit.",
     micDenied:
@@ -369,6 +372,7 @@ export const fr = {
     current: (step: string, number: number, total: number) =>
       total === 1 ? step : `${step} : ${String(number)} sur ${String(total)}`,
     continue: "Continuer",
+    quit: "Quitter la session",
     offline: "Hors-ligne, seules les révisions se font. Le reste t'attend au retour du réseau.",
     nothing: "Rien au programme aujourd'hui. Le parcours reste ouvert.",
     finished: "Session terminée",
@@ -575,6 +579,7 @@ export const fr = {
     failed: "Les révisions n'ont pas pu être chargées.",
   },
   feedback: {
+    why: "Pourquoi ces notes",
     title: "Feedback",
     selfTitle: "Auto-évaluation (facultative)",
     selfIntro:
@@ -683,6 +688,7 @@ export const fr = {
       mode === "voice"
         ? `Objectif : structurer ta réponse avec ${name}, en ${String(seconds)} secondes à l'oral.`
         : `Objectif : structurer ta réponse avec ${name}, en 3 minutes à l'écrit.`,
+    hiddenTopic: "Le sujet s'affiche quand le chrono démarre.",
     constraintFramework: (name: string) => `Cadre imposé : ${name}`,
     constraintVoice: (seconds: number, stop: number) =>
       `${String(seconds)} secondes visées, arrêt à ${String(stop)} secondes`,

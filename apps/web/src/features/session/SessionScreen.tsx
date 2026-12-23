@@ -37,6 +37,7 @@ import { type ApiClient, api } from "../../api/client.ts";
 import { messages } from "../../i18n/index.ts";
 import { useOnline } from "../../network/useOnline.ts";
 import type { Store } from "../../storage/index.ts";
+import { ExerciseFrame } from "../exercise/ExerciseFrame.tsx";
 import { DrillScreen } from "../flash-drill/DrillScreen.tsx";
 import { JouteScreen } from "../joute/JouteScreen.tsx";
 import { ProductionScreen } from "../production/ProductionScreen.tsx";
@@ -305,33 +306,53 @@ export function SessionScreen({
 
   if (running) {
     const next = () => void goOn();
+    // Leaving keeps what was done: the session is resumed from the home view.
+    const quit = () => {
+      setRunning(null);
+      document.documentElement.scrollTop = 0;
+    };
     if (running.kind === "warmup") {
+      // keep() puts the session being played first.
+      const left = sessions[0]?.plan.steps.find((step) => step.kind === "warmup");
+      const total = left ? left.cards.length + (left.newItem?.cardTypes.length ?? 0) : 0;
       return (
-        <ReviewsScreen
-          key={running.key}
-          title={t.steps.warmup}
-          items={items}
-          states={states}
-          reviews={reviews}
-          planned={running.planned}
-          random={random}
-          now={now}
-          onSave={async (state, answer) => {
-            const saved = onCardAnswer(state, answer);
-            const recorded = record((session) => ({
-              plan: recordSessionCard(session.plan, answer),
-            }));
-            await Promise.all([saved, recorded]);
-          }}
-          onFinished={next}
-        />
+        <ExerciseFrame
+          quitLabel={t.quit}
+          onQuit={quit}
+          progress={{ done: left?.done.length ?? 0, total }}
+        >
+          <ReviewsScreen
+            key={running.key}
+            title={t.steps.warmup}
+            items={items}
+            states={states}
+            reviews={reviews}
+            planned={running.planned}
+            random={random}
+            now={now}
+            onSave={async (state, answer) => {
+              const saved = onCardAnswer(state, answer);
+              const recorded = record((session) => ({
+                plan: recordSessionCard(session.plan, answer),
+              }));
+              await Promise.all([saved, recorded]);
+            }}
+            onFinished={next}
+          />
+        </ExerciseFrame>
       );
     }
     return (
-      <>
-        <p className="session-progress">
-          {t.current(t.steps[running.kind], running.number, running.total)}
-        </p>
+      <ExerciseFrame
+        quitLabel={t.quit}
+        onQuit={quit}
+        progress={{
+          // In ink: what is done, not the exercise on screen.
+          done: running.number - 1,
+          total: running.total,
+          label: t.current(t.steps[running.kind], running.number, running.total),
+        }}
+      >
         {running.kind === "repartie" && (
           <DrillScreen
             key={running.key}
@@ -401,7 +422,7 @@ export function SessionScreen({
             now={now}
           />
         )}
-      </>
+      </ExerciseFrame>
     );
   }
 
@@ -426,7 +447,11 @@ export function SessionScreen({
         ? today.session.plan
         : null;
   // Offline, only reviews that are left can be done.
-  const blocked = !online && plan !== null && nextStep(plan, { online }) === null;
+  const blocked =
+    !online &&
+    plan !== null &&
+    nextStep(plan, { online }) === null &&
+    nextStep(plan, { online: true }) !== null;
   return (
     <>
       <HomeHeader

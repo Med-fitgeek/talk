@@ -13,7 +13,7 @@ export function LevelOpened({ level, onSeen }: { level: number; onSeen: () => vo
       </span>
       <h2 id="level-opened-title">{t.opened(level)}</h2>
       <p>{t.content[level]}</p>
-      <button type="button" className="button" onClick={onSeen}>
+      <button type="button" className="button button-secondary" onClick={onSeen}>
         {t.acknowledge}
       </button>
     </section>

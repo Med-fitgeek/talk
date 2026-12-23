@@ -290,7 +290,7 @@ test("the full feedback: measured Rapidité, criteria, improvement, model answer
   fireEvent.click(screen.getByRole("button", { name: "Passer" }));
   await control.finish();
 
-  expect(screen.getByText("Rapidité")).toBeInTheDocument();
+  expect(screen.getByText("Rapidité", { selector: ".criterion-name" })).toBeInTheDocument();
   expect(screen.getByText("Mesurée par l'app à partir du délai.")).toBeInTheDocument();
   expect(screen.getAllByText("3/3")).toHaveLength(3); // Rapidité, Ton, Concision
   expect(

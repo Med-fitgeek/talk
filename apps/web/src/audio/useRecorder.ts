@@ -61,6 +61,9 @@ export function useRecorder({
     onRecordedRef.current = onRecorded;
   }, [onRecorded]);
 
+  /** Set once the component that records is gone: what it recorded is dropped. */
+  const abandoned = useRef(false);
+
   const stop = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = null;
@@ -77,6 +80,10 @@ export function useRecorder({
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
       setState({ status: "denied" });
+      return null;
+    }
+    if (abandoned.current) {
+      for (const track of stream.getTracks()) track.stop();
       return null;
     }
     const mimeType = pickMimeType((type) => MediaRecorder.isTypeSupported(type));
@@ -99,6 +106,7 @@ export function useRecorder({
       for (const track of stream.getTracks()) track.stop();
       recorderRef.current = null;
       setState({ status: "idle" });
+      if (abandoned.current) return;
       // Some browsers leave mimeType empty when none was requested.
       const type = recorder.mimeType !== "" ? recorder.mimeType : (mimeType ?? "");
       onRecordedRef.current({ audio: new Blob(chunks, { type }), speechOnsetMs });
@@ -117,7 +125,13 @@ export function useRecorder({
     return startedAt;
   }, [maxDurationMs, stop]);
 
-  useEffect(() => stop, [stop]);
+  useEffect(() => {
+    abandoned.current = false;
+    return () => {
+      abandoned.current = true;
+      stop();
+    };
+  }, [stop]);
 
   return { state, start, stop };
 }

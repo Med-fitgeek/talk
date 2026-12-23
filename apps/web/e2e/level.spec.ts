@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 import { fakeEvaluate, history, importFile } from "./fakes.ts";
-import { openFormat, openPaths } from "./framework.ts";
+import { leaveExercise, openFormat, openPaths } from "./framework.ts";
 
 // T5.5b (F-24): level 2 opens by its rule. The history is imported, the last drill is played, and
 // /evaluate is answered here: e2e runs must not spend API credit.
@@ -32,6 +32,7 @@ test("level 2 opens after the tenth graded drill, and survives export and import
   const opened = page.getByRole("status").filter({ hasText: "Niveau 2 de repartie ouvert" });
   // Said on "Aujourd'hui" only, never over an exercise.
   await expect(opened).toBeHidden();
+  await leaveExercise(page);
   await page.getByRole("button", { name: "Aujourd'hui" }).click();
   await expect(opened).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/level-opened.png` });

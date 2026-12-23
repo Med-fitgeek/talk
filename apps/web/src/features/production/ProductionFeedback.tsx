@@ -8,8 +8,9 @@ import {
   type ProductionSelfEvaluation,
   productionItemCard,
 } from "@talk/shared";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import { useStartAtTop } from "../exercise/useStartAtTop.ts";
 import type { ApiClient } from "../../api/client.ts";
 import { messages } from "../../i18n/index.ts";
 import { useOnline } from "../../network/useOnline.ts";
@@ -130,13 +131,19 @@ export function ProductionFeedback({
     saveToAttempt({ selfEvaluation: value });
   }
 
-  return (
-    <>
-      <p>
-        <span className="label">{t.yourSentence} : </span>
-        {answer.answerText}
-      </p>
-      {rating ? (
+  useStartAtTop(rating);
+
+  const said = (
+    <p>
+      <span className="label">{t.yourSentence} : </span>
+      {answer.answerText}
+    </p>
+  );
+
+  if (rating) {
+    return (
+      <>
+        {said}
         <SelfRating
           criteria={CRITERIA}
           scores={selfScores}
@@ -148,26 +155,31 @@ export function ProductionFeedback({
             setRating(false);
           }}
         />
-      ) : (
-        <>
-          <EvaluationView
-            status={status}
-            selfEvaluation={selfEvaluation}
-            name={nameOf(item)}
-            acquired={acquired}
-          />
-          {status.kind === "done" && (
-            <DisputeButton
-              onChange={(disputed) => {
-                saveToAttempt({ disputed });
-              }}
-            />
-          )}
-          <button type="button" className="button" onClick={onNext}>
-            {nextLabel ?? t.another}
-          </button>
-        </>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <EvaluationView
+        status={status}
+        selfEvaluation={selfEvaluation}
+        name={nameOf(item)}
+        acquired={acquired}
+        said={said}
+      />
+      {status.kind === "done" && (
+        <DisputeButton
+          onChange={(disputed) => {
+            saveToAttempt({ disputed });
+          }}
+        />
       )}
+      <div className="foot">
+        <button type="button" className="button" onClick={onNext}>
+          {nextLabel ?? t.another}
+        </button>
+      </div>
     </>
   );
 }
@@ -177,48 +189,62 @@ function EvaluationView({
   selfEvaluation,
   name,
   acquired,
+  said,
 }: {
   status: Status;
   selfEvaluation: ProductionSelfEvaluation | null;
   name: string;
   acquired: boolean;
+  /** The sentence, shown between the verdict and the grades. */
+  said: ReactNode;
 }) {
-  if (status.kind === "offline") return <p role="status">{tf.offline}</p>;
-  if (status.kind === "failed") return <p role="alert">{status.message}</p>;
+  if (status.kind === "offline" || status.kind === "failed") {
+    return (
+      <>
+        <p role={status.kind === "offline" ? "status" : "alert"} className="notice">
+          {status.kind === "offline" ? tf.offline : status.message}
+        </p>
+        {said}
+      </>
+    );
+  }
 
   const evaluation: Partial<ProductionEvaluation> =
     status.kind === "done" ? status.evaluation : preview(status.preview);
 
   return (
     <div aria-busy={status.kind === "evaluating"}>
-      <CriteriaList<CriterionKey>
-        criteria={evaluation.criteria ?? {}}
-        self={selfEvaluation?.scores}
-      />
       {status.kind === "evaluating" && (
-        <p role="status" className="status">
+        <p role="status" className="status loading">
           {tf.evaluating}
         </p>
+      )}
+      {status.kind === "done" && (
+        <div className="tip">
+          <p role="status">
+            {isValidProduction(scoresOf(status.evaluation))
+              ? `${t.valid} ${acquired ? t.acquired(name) : t.towardsAcquired}`
+              : t.invalid}
+          </p>
+        </div>
       )}
       {/* The app drops a correction for a right use, so only the validated one is shown. */}
       {status.kind === "done" && status.evaluation.correction !== null && (
         <>
-          <h3>{t.correction}</h3>
+          <h2>{t.correction}</h2>
           <p>{status.evaluation.correction}</p>
         </>
       )}
+      {said}
+      <CriteriaList<CriterionKey>
+        criteria={evaluation.criteria ?? {}}
+        self={selfEvaluation?.scores}
+      />
       {typeof evaluation.betterExample === "string" && (
         <>
-          <h3>{t.betterExample}</h3>
+          <h2>{t.betterExample}</h2>
           <p>{evaluation.betterExample}</p>
         </>
-      )}
-      {status.kind === "done" && (
-        <p role="status">
-          {isValidProduction(scoresOf(status.evaluation))
-            ? `${t.valid} ${acquired ? t.acquired(name) : t.towardsAcquired}`
-            : t.invalid}
-        </p>
       )}
       {status.kind === "done" && status.evaluation.privacyFlag && (
         <p className="notice">{tf.privacyFlag}</p>

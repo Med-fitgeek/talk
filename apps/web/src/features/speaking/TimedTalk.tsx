@@ -6,6 +6,11 @@ import { type ApiClient, ApiError } from "../../api/client.ts";
 import { useRecorder } from "../../audio/useRecorder.ts";
 import { messages } from "../../i18n/index.ts";
 import { useOnline } from "../../network/useOnline.ts";
+import { Chrono } from "../exercise/Chrono.tsx";
+import { MicButton } from "../exercise/MicButton.tsx";
+import { ModeToggle } from "../exercise/ModeToggle.tsx";
+import { StateView } from "../exercise/StateView.tsx";
+import { useShowAboveKeyboard } from "../exercise/useShowAboveKeyboard.ts";
 import type { Framework } from "../catalogue/FrameworkSheet.tsx";
 import { FieldReminder } from "../privacy/PrivacyNotice.tsx";
 
@@ -163,6 +168,8 @@ export function TimedTalk({
 
   // The chrono starts once the topic is on screen.
   const answeringMode = phase.kind === "answering" ? phase.mode : null;
+  const card = useRef<HTMLElement>(null);
+  useShowAboveKeyboard(card, answeringMode === "text");
   useEffect(() => {
     if (answeringMode === null) return;
     topicShownAt.current = now();
@@ -191,106 +198,103 @@ export function TimedTalk({
 
   if (phase.kind === "done") return null;
 
+  const imposed = <span className="tag">{t.constraintFramework(framework.name)}</span>;
+
   if (phase.kind === "intro") {
     return (
       <section className="card" aria-labelledby="speaking-title">
-        <h2 id="speaking-title">{t.title}</h2>
+        <p className="tags">{imposed}</p>
+        <h1 id="speaking-title">{t.title}</h1>
         <p>{t.objective(framework.name, mode, spokenSeconds)}</p>
-        {fixedMode === undefined && (
-          <fieldset className="choice">
-            <legend>{shared.modeLegend}</legend>
-            {(["voice", "text"] as const).map((choice) => (
-              <label key={choice}>
-                <input
-                  type="radio"
-                  name="speaking-mode"
-                  checked={mode === choice}
-                  disabled={choice === "voice" && !voiceAvailable}
-                  onChange={() => {
-                    chooseMode(choice);
-                  }}
-                />{" "}
-                {choice === "voice" ? shared.modeVoice : shared.modeText}
-              </label>
-            ))}
-          </fieldset>
-        )}
+        <p className="hidden-line">{t.hiddenTopic}</p>
         {recorder.state.status === "unsupported" ? (
           <p className="hint">{shared.voiceUnsupported}</p>
         ) : (
           !online && <p className="hint">{shared.voiceNeedsNetwork}</p>
         )}
         {recorder.state.status === "denied" && <p role="alert">{shared.micDenied}</p>}
-        <button type="button" className="button" disabled={blocked} onClick={() => void start()}>
-          {t.start}
-        </button>
+        <div className="foot">
+          <button type="button" className="button" disabled={blocked} onClick={() => void start()}>
+            {t.start}
+          </button>
+          {fixedMode === undefined && (
+            <ModeToggle mode={mode} voiceAvailable={voiceAvailable} onChange={chooseMode} />
+          )}
+        </div>
       </section>
     );
   }
 
   const answering = phase.kind === "answering" ? phase.mode : null;
   return (
-    <section className="card" aria-labelledby="speaking-title">
-      <h2 id="speaking-title">{t.title}</h2>
-      <p className="tag">{t.constraintFramework(framework.name)}</p>
+    <section ref={card} className="card card-answering" aria-labelledby="speaking-title">
+      <h1 id="speaking-title" className="visually-hidden">
+        {t.title}
+      </h1>
+      {answering && (
+        <Chrono
+          variant={answering === "voice" ? "ring" : "bar"}
+          fraction={1 - elapsedMs / time(answering).targetMs}
+          label={shared.timerLabel}
+          text={timerText(answering, elapsedMs, time(answering).targetMs)}
+        />
+      )}
+      <p className="tags">{imposed}</p>
       <blockquote className="their-line" aria-label={t.topicLabel}>
         {topic.question}
       </blockquote>
+      {/* The framework stays in sight, step by step. */}
+      <ol className="frame-line">
+        {framework.steps.map((step) => (
+          <li key={step.key}>{step.label}</li>
+        ))}
+      </ol>
 
-      {answering && (
-        <>
-          <p className="timer" role="timer" aria-label={shared.timerLabel}>
-            {timerText(answering, elapsedMs, time(answering).targetMs)}
+      {answering === "voice" && (
+        <div className="foot">
+          {/* Announced once, when the time aimed at is reached. */}
+          <p role="status" className="status">
+            {elapsedMs >= time("voice").targetMs ? t.targetReached : shared.recording}
           </p>
-          {answering === "voice" ? (
-            <>
-              {/* Announced once, when the time aimed at is reached. */}
-              <p role="status" className="status">
-                {elapsedMs >= time("voice").targetMs ? t.targetReached : shared.recording}
-              </p>
-              <button
-                type="button"
-                className="button button-stop"
-                onClick={() => {
-                  finish("voice", false);
-                }}
-              >
-                {shared.finishVoice}
-              </button>
-            </>
-          ) : (
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                finish("text", false);
+          <MicButton
+            label={shared.finishVoice}
+            onClick={() => {
+              finish("voice", false);
+            }}
+          />
+        </div>
+      )}
+      {answering === "text" && (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            finish("text", false);
+          }}
+        >
+          <label className="field">
+            <span>{t.answerLabel}</span>
+            <textarea
+              rows={4}
+              aria-describedby="talk-privacy"
+              // The topic and the field arrive together; typing starts at once.
+              autoFocus
+              value={text}
+              onChange={(event) => {
+                firstKeystrokeAt.current ??= now();
+                textRef.current = event.target.value;
+                setText(event.target.value);
               }}
-            >
-              <label className="field">
-                <span>{t.answerLabel}</span>
-                <textarea
-                  rows={8}
-                  aria-describedby="talk-privacy"
-                  // The topic and the field arrive together; typing starts at once.
-                  autoFocus
-                  value={text}
-                  onChange={(event) => {
-                    firstKeystrokeAt.current ??= now();
-                    textRef.current = event.target.value;
-                    setText(event.target.value);
-                  }}
-                />
-              </label>
-              <FieldReminder id="talk-privacy" />
-              <button type="submit" className="button">
-                {t.save}
-              </button>
-            </form>
-          )}
-        </>
+            />
+          </label>
+          <button type="submit" className="button">
+            {t.save}
+          </button>
+          <FieldReminder id="talk-privacy" />
+        </form>
       )}
 
       {phase.kind === "transcribing" && (
-        <p role="status" className="status">
+        <p role="status" className="status loading">
           {shared.transcribing}
         </p>
       )}
@@ -327,8 +331,12 @@ export function TimedTalk({
       )}
 
       {phase.kind === "failed" && (
-        <>
-          <p role="alert">{phase.message}</p>
+        <StateView
+          icon="alert"
+          alert
+          title={shared.transcriptionFailedTitle}
+          message={phase.message}
+        >
           <div className="actions">
             <button
               type="button"
@@ -343,7 +351,7 @@ export function TimedTalk({
               {t.abandon}
             </button>
           </div>
-        </>
+        </StateView>
       )}
     </section>
   );

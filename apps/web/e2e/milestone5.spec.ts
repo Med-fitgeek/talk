@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 import { fakeEvaluate, fakeJoute, fakeNotebook, history, importFile } from "./fakes.ts";
-import { openFormat } from "./framework.ts";
+import { leaveExercise, openFormat } from "./framework.ts";
 
 test.use({ viewport: { width: 375, height: 812 } });
 
@@ -67,6 +67,7 @@ test("joute, notebook, level 2 and a disputed evaluation, all in writing", async
   const opened = page.getByRole("status").filter({ hasText: "Niveau 2 de repartie ouvert" });
   // Said on "Aujourd'hui" only, never over an exercise.
   await expect(opened).toBeHidden();
+  await leaveExercise(page);
   await page.getByRole("button", { name: "Aujourd'hui" }).click();
   await expect(opened).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/m5-feedback.png`, fullPage: true });

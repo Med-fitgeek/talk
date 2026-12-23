@@ -13,6 +13,7 @@ import {
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { messages } from "../../i18n/index.ts";
+import { ExerciseFrame } from "../exercise/ExerciseFrame.tsx";
 import { CategoryPage } from "./CategoryPage.tsx";
 import { Exercise, type ExerciseChoice, type ExerciseProps } from "./Exercise.tsx";
 import { stepName } from "./names.ts";
@@ -69,6 +70,15 @@ export function PathScreen({ visible = true, ...props }: ExerciseProps & { visib
           open({ kind: "category", category });
         }}
       />
+    );
+  }
+
+  // The notebook is a list; only its drills are exercises.
+  if (page.kind === "exercise" && page.choice.format !== "notebook") {
+    return (
+      <ExerciseFrame quitLabel={backLabel(previous, paths)} onQuit={back}>
+        <Exercise choice={page.choice} {...props} />
+      </ExerciseFrame>
     );
   }
 

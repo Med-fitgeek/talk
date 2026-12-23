@@ -14,6 +14,7 @@ import { useState } from "react";
 import { type ApiClient, api } from "../../api/client.ts";
 import { messages } from "../../i18n/index.ts";
 import type { Store } from "../../storage/index.ts";
+import { StateView } from "../exercise/StateView.tsx";
 import { productionObjective } from "./exercise.ts";
 import { type ProductionAnswer, ProductionField } from "./ProductionField.tsx";
 import { ProductionFeedback } from "./ProductionFeedback.tsx";
@@ -93,17 +94,19 @@ export function ProductionScreen({
 
   return (
     <section className="card" aria-labelledby="production-title">
-      <h2 id="production-title">{t.title}</h2>
+      <h1 id="production-title">{t.title}</h1>
       {exercise === null ? (
         pick ? (
           <>
             <p>{t.intro}</p>
-            <button type="button" className="button" onClick={start}>
-              {t.start}
-            </button>
+            <div className="foot">
+              <button type="button" className="button" onClick={start}>
+                {t.start}
+              </button>
+            </div>
           </>
         ) : (
-          <p>{t.nothing}</p>
+          <StateView icon="empty" message={t.nothing} />
         )
       ) : (
         <>

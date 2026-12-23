@@ -105,7 +105,7 @@ const store = {
 
 function renderDrill(props: Partial<DrillScreenProps> = {}) {
   const onAnswerModeChange = vi.fn();
-  render(
+  const { unmount } = render(
     <DrillScreen
       corpus={corpus}
       level={1}
@@ -118,7 +118,7 @@ function renderDrill(props: Partial<DrillScreenProps> = {}) {
       {...props}
     />,
   );
-  return { onAnswerModeChange };
+  return { onAnswerModeChange, unmount };
 }
 
 async function click(name: string) {
@@ -296,20 +296,31 @@ describe("oral answer", () => {
     expect(screen.getByRole("button", { name: "Lancer le drill" })).toBeInTheDocument();
   });
 
+  test("quitting while recording sends nothing to transcribe", async () => {
+    const transcribe = vi.fn(() => Promise.reject(new Error("unused")));
+    const { unmount } = renderDrill({
+      answerMode: "voice",
+      client: { transcribe, evaluate: pendingEvaluate },
+    });
+    await click("Lancer le drill");
+    unmount();
+    await advance(1000);
+    expect(transcribe).not.toHaveBeenCalled();
+  });
+
   test("offline, voice is unavailable and the drill falls back to writing", () => {
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     renderDrill({ answerMode: "voice" });
-    expect(screen.getByRole("radio", { name: "À l'oral" })).toBeDisabled();
-    expect(screen.getByRole("radio", { name: "À l'écrit" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Répondre : à l'écrit (changer)" })).toBeDisabled();
     expect(screen.getByText(/demande une connexion réseau/)).toBeInTheDocument();
   });
 });
 
 test("choosing a mode reports it so the profile keeps it as default (F-10)", () => {
   const { onAnswerModeChange } = renderDrill({ answerMode: "voice" });
-  fireEvent.click(screen.getByRole("radio", { name: "À l'écrit" }));
-  // Checked at once, without waiting for the profile to be saved.
-  expect(screen.getByRole("radio", { name: "À l'écrit" })).toBeChecked();
+  fireEvent.click(screen.getByRole("button", { name: "Répondre : à l'oral (changer)" }));
+  // Changed at once, without waiting for the profile to be saved.
+  expect(screen.getByRole("button", { name: "Répondre : à l'écrit (changer)" })).toBeEnabled();
   expect(onAnswerModeChange).toHaveBeenCalledWith("text");
 });
 
