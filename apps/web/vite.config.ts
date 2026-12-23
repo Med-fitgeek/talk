@@ -21,7 +21,12 @@ export default defineConfig({
       filename: "sw.ts",
       // Icons, favicon and apple-touch-icon generated at build time from public/favicon.svg.
       pwaAssets: {
-        preset: "minimal-2023",
+        // "minimal-2023" without its white margin: the icon fills the home screen tile.
+        preset: {
+          transparent: { sizes: [64, 192, 512], favicons: [[48, "favicon.ico"]], padding: 0 },
+          maskable: { sizes: [512], padding: 0, resizeOptions: { background: "#111113" } },
+          apple: { sizes: [180], padding: 0, resizeOptions: { background: "#111113" } },
+        },
         image: "public/favicon.svg",
         // It would add a single theme-color meta over the two of index.html.
         injectThemeColor: false,
