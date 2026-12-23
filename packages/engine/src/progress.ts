@@ -43,7 +43,7 @@ export interface WeeklyProgress {
 }
 
 /** The Monday of the week of a YYYY-MM-DD day; calendar arithmetic only. */
-function mondayOf(day: string): string {
+export function mondayOf(day: string): string {
   const date = new Date(`${day}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
   return date.toISOString().slice(0, 10);

@@ -30,6 +30,9 @@ test("level 2 opens after the tenth graded drill, and survives export and import
   await page.getByRole("button", { name: "Valider" }).click();
 
   const opened = page.getByRole("status").filter({ hasText: "Niveau 2 de repartie ouvert" });
+  // Said on "Aujourd'hui" only, never over an exercise.
+  await expect(opened).toBeHidden();
+  await page.getByRole("button", { name: "Aujourd'hui" }).click();
   await expect(opened).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/level-opened.png` });
   await opened.getByRole("button", { name: "Compris" }).click();

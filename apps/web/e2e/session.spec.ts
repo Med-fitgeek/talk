@@ -79,7 +79,7 @@ test("a daily session runs to its closing, and resumes after an interruption", a
   await page.getByRole("button", { name: "Reprendre la session" }).click();
   for (const number of [2, 3, 4]) await drill(page, number);
 
-  await expect(page.getByText("Session terminée.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Session terminée" })).toBeVisible();
   await expect(page.getByText("4 drills éclairs")).toBeVisible();
   await expect(page.getByText("Pertinence (repartie)")).toBeVisible();
   await expect(page.getByText("Concision (repartie)")).toBeVisible();
@@ -88,5 +88,7 @@ test("a daily session runs to its closing, and resumes after an interruption", a
 
   // One daily session a day.
   await page.reload();
-  await expect(page.getByText("Session terminée.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "C'est fait pour aujourd'hui" })).toBeVisible();
+  await page.getByRole("button", { name: /^Résumé de la session/ }).click();
+  await expect(page.getByText("4 drills éclairs")).toBeVisible();
 });

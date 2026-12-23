@@ -16,7 +16,10 @@ test.beforeEach(async ({ page }) => {
 test("the home screen of the first day announces no production time", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Commencer la session" })).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/6-accueil.png` });
-  await expect(page.getByText(/environ : tes révisions, puis des drills\./)).toBeVisible();
+  const session = page.getByRole("region", { name: "Session du jour" });
+  await expect(session.getByText("Environ 10 minutes")).toBeVisible();
+  await expect(session.getByRole("listitem").filter({ hasText: "4 drills éclairs" })).toBeVisible();
+  await expect(session.getByText(/prise de parole|productions/)).toHaveCount(0);
 });
 
 test("the Valider button of a written drill is on screen", async ({ page }) => {
