@@ -1,7 +1,10 @@
 import type { CorpusEntry } from "@talk/shared";
 
+import { isTechniqueAvailable } from "./unlock.ts";
+
 type ScenarioEntry = Extract<CorpusEntry, { kind: "scenario" }>;
 type TechniqueEntry = Extract<CorpusEntry, { kind: "technique" }>;
+type FrameworkEntry = Extract<CorpusEntry, { kind: "framework" }>;
 
 export interface FlashDrill {
   scenario: ScenarioEntry;
@@ -11,6 +14,8 @@ export interface FlashDrill {
   techniques: TechniqueEntry[];
   /** "Drill à technique imposée" (01-repartie.md); null for a plain flash drill. */
   imposedTechniqueId: string | null;
+  /** The framework the imposed technique requires (F-32): the drill then asks for a short one. */
+  imposedFramework: FrameworkEntry | null;
 }
 
 export interface PickFlashDrillInput {
@@ -21,6 +26,8 @@ export interface PickFlashDrillInput {
   recentScenarioIds: readonly string[];
   /** Techniques the learner has recognized in review (F-22, ADR 0010); none by default. */
   imposableTechniqueIds?: readonly string[];
+  /** Techniques opened by their framework (unlockedTechniqueIds); none by default. */
+  unlockedTechniqueIds?: ReadonlySet<string>;
   /** Returns a number in [0, 1), like Math.random. */
   random: () => number;
 }
@@ -31,24 +38,40 @@ export function pickFlashDrill({
   level,
   recentScenarioIds,
   imposableTechniqueIds = [],
+  unlockedTechniqueIds = new Set(),
   random,
 }: PickFlashDrillInput): FlashDrill | null {
-  const available = corpus.filter(
-    (entry) => entry.module === "repartie" && entry.status === "validated" && entry.level <= level,
+  const repartie = corpus.filter(
+    (entry) => entry.module === "repartie" && entry.status === "validated",
   );
-  const scenarios = available.filter((entry): entry is ScenarioEntry => entry.kind === "scenario");
+  const scenarios = repartie.filter(
+    (entry): entry is ScenarioEntry => entry.kind === "scenario" && entry.level <= level,
+  );
   const fresh = scenarios.filter((entry) => !recentScenarioIds.includes(entry.id));
   const pool = fresh.length > 0 ? fresh : scenarios;
   const scenario = pool[Math.floor(random() * pool.length)];
   if (!scenario) return null;
-  const techniques = available.filter(
-    (entry): entry is TechniqueEntry => entry.kind === "technique",
+  const techniques = repartie.filter(
+    (entry): entry is TechniqueEntry =>
+      entry.kind === "technique" && isTechniqueAvailable(entry, level, unlockedTechniqueIds),
   );
+  const imposedTechniqueId = pickImposedTechnique(
+    scenario,
+    techniques,
+    imposableTechniqueIds,
+    random,
+  );
+  const required = techniques.find((t) => t.id === imposedTechniqueId)?.requires;
+  const imposedFramework =
+    corpus.find(
+      (entry): entry is FrameworkEntry => entry.kind === "framework" && entry.id === required,
+    ) ?? null;
   return {
     scenario,
     timeLimitSeconds: timeLimitSeconds(level),
     techniques,
-    imposedTechniqueId: pickImposedTechnique(scenario, techniques, imposableTechniqueIds, random),
+    imposedTechniqueId,
+    imposedFramework,
   };
 }
 

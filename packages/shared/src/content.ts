@@ -51,6 +51,8 @@ export const Technique = Base.extend({
   examples: z
     .array(z.strictObject({ register: Register, theirLine: text, answer: text, comment: text }))
     .min(2),
+  // A framework id: available once that framework is recognized, whatever the level (ADR 0011).
+  requires: text.optional(),
 });
 
 export const Framework = Base.extend({

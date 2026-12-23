@@ -53,6 +53,8 @@ export const fr = {
       `Objectif : répondre à la réplique en moins de ${String(seconds)} secondes.`,
     objectiveWithTechnique: (name: string, seconds: number) =>
       `Objectif : appliquer « ${name} » en moins de ${String(seconds)} secondes.`,
+    objectiveShortFramework: (name: string, steps: string, seconds: number) =>
+      `Objectif : répondre en ${name} court (${steps}) en moins de ${String(seconds)} secondes.`,
     imposedTechnique: (name: string) => `Technique imposée : ${name}`,
     register: {
       "pro-assertif": "Pro assertif",

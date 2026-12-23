@@ -4,6 +4,7 @@ import {
   TECHNIQUE_CARD_TYPE,
   createReviews,
   recordProduction,
+  unlockedTechniqueIds,
 } from "@talk/engine";
 import type { Profile, ProfileSettings } from "@talk/shared";
 import { useEffect, useState } from "react";
@@ -71,6 +72,9 @@ export function App({ store = defaultStore }: { store?: Store }) {
     if (record) await saveReviewState(recordProduction(toEngineState(record), { valid, at }));
   }
 
+  // Techniques their framework opened (F-32).
+  const unlocked = unlockedTechniqueIds(corpus, reviewStates ?? []);
+
   return (
     <main className="app">
       <h1>{messages.app.name}</h1>
@@ -106,7 +110,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
               {reviews && reviewStates && (
                 <>
                   <ReviewsScreen
-                    items={reviewCatalogue(corpus, profile.levels)}
+                    items={reviewCatalogue(corpus, profile.levels, unlocked)}
                     states={reviewStates}
                     reviews={reviews}
                     onSave={saveReviewState}
@@ -123,7 +127,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
                     }
                   />
                   <ProductionScreen
-                    items={reviewCatalogue(corpus, profile.levels)}
+                    items={reviewCatalogue(corpus, profile.levels, unlocked)}
                     states={reviewStates}
                     store={store}
                     onProduction={(itemId, cardType, valid, at) =>
@@ -136,6 +140,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
                     answerMode={profile.defaultAnswerMode}
                     store={store}
                     imposableTechniqueIds={imposableTechniques(reviewStates)}
+                    unlockedTechniqueIds={unlocked}
                     onTechniqueProduction={recordTechniqueProduction}
                     // F-10: the mode chosen for a drill becomes the profile's default.
                     onAnswerModeChange={(defaultAnswerMode) =>
@@ -152,7 +157,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
             </div>
             {view === "techniques" && reviewStates && (
               <TechniquesPage
-                catalogue={techniqueCatalogue(corpus, profile.levels.repartie)}
+                catalogue={techniqueCatalogue(corpus, profile.levels.repartie, unlocked)}
                 frameworks={frameworkCatalogue(corpus, profile.levels.structuration)}
                 states={reviewStates}
               />

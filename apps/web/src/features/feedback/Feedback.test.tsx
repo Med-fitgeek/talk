@@ -25,6 +25,7 @@ const drill: FlashDrill = {
   },
   timeLimitSeconds: 20,
   imposedTechniqueId: null,
+  imposedFramework: null,
   techniques: [
     {
       id: "technique.reformuler",

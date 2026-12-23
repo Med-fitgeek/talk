@@ -19,6 +19,8 @@ export interface DrillScreenProps {
   onAnswerModeChange: (mode: AnswerMode) => void;
   /** Techniques recognized in review, which drills may impose (F-22, ADR 0010). */
   imposableTechniqueIds?: readonly string[];
+  /** Techniques their framework opened, whatever the level (F-32). */
+  unlockedTechniqueIds?: ReadonlySet<string>;
   /** ADR 0010 rule 3: an imposed technique was used, validly or not. */
   onTechniqueProduction?: (techniqueId: string, valid: boolean, at: Date) => void;
   /** Where attempts are kept (F-03). */
@@ -35,6 +37,7 @@ export function DrillScreen({
   answerMode,
   onAnswerModeChange,
   imposableTechniqueIds = [],
+  unlockedTechniqueIds,
   onTechniqueProduction,
   store,
   client = api,
@@ -43,7 +46,14 @@ export function DrillScreen({
 }: DrillScreenProps) {
   const [recent, setRecent] = useState<string[]>([]);
   const [drill, setDrill] = useState<Drill | null>(() =>
-    pickFlashDrill({ corpus, level, recentScenarioIds: [], imposableTechniqueIds, random }),
+    pickFlashDrill({
+      corpus,
+      level,
+      recentScenarioIds: [],
+      imposableTechniqueIds,
+      ...(unlockedTechniqueIds ? { unlockedTechniqueIds } : {}),
+      random,
+    }),
   );
   const [answer, setAnswer] = useState<DrillAnswer | null>(null);
   const [round, setRound] = useState(0);
@@ -57,6 +67,7 @@ export function DrillScreen({
         level,
         recentScenarioIds: nextRecent,
         imposableTechniqueIds,
+        ...(unlockedTechniqueIds ? { unlockedTechniqueIds } : {}),
         random,
       }),
     );

@@ -152,6 +152,18 @@ function checkLinks(entries: CorpusEntry[], sourceKeys: Set<string>, errors: Cor
     }
   }
   for (const entry of entries) {
+    if (entry.kind !== "technique" || entry.requires === undefined) continue;
+    const target = byId.get(entry.requires);
+    if (target?.kind !== "framework") {
+      errors.push({ file: fileOf(entry), message: `requires: no framework "${entry.requires}"` });
+    } else if (entry.status === "validated" && target.status !== "validated") {
+      errors.push({
+        file: fileOf(entry),
+        message: `requires: "${entry.requires}" is not validated yet`,
+      });
+    }
+  }
+  for (const entry of entries) {
     if (entry.kind !== "scenario") continue;
     for (const id of entry.suggestedTechniques) {
       const target = byId.get(id);
