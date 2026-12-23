@@ -5,8 +5,8 @@ import {
   answerSteps,
   introducePrep,
   chooseFormat,
-  openFree,
-  reloadFree,
+  openFormat,
+  reloadFormat,
 } from "./framework.ts";
 
 // T2.5 (F-02): in airplane mode, the installed app runs whole review sessions, and says what
@@ -16,7 +16,7 @@ test.use({ viewport: { width: 375, height: 812 } });
 async function openInstalled(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "J'ai compris" }).click();
-  await openFree(page);
+  await openFormat(page);
   await expect(page.getByText(/prête à fonctionner hors-ligne/)).toBeVisible();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
 }
@@ -107,14 +107,14 @@ test("whole review sessions run offline: techniques, words and figures", async (
   ];
   for (const day of days) {
     await page.clock.setFixedTime(new Date(day.at));
-    await reloadFree(page);
+    await reloadFormat(page);
     await finishReviews(page);
     await expect.poll(() => storedCards(page)).toBe(prepCards + day.cards);
   }
 
   // Weeks later everything is due.
   await page.clock.setFixedTime(new Date("2027-01-15T09:00:00Z"));
-  await reloadFree(page);
+  await reloadFormat(page);
   const seen = await finishReviews(page);
   expect([...new Set(seen)].sort()).toEqual([
     "figure-choice",
@@ -140,12 +140,12 @@ test("whole review sessions run offline: techniques, words and figures", async (
 test("offline, what needs the network says so", async ({ page, context }) => {
   await openInstalled(page);
   await context.setOffline(true);
-  await reloadFree(page);
+  await reloadFormat(page);
 
   await page.getByRole("button", { name: "Réglages" }).click();
   await expect(page.getByText("La transcription demande une connexion réseau.")).toBeVisible();
   await expect(page.getByText("Régler le rappel demande une connexion réseau.")).toBeVisible();
-  await openFree(page, "Drill éclair");
+  await openFormat(page, "Drill éclair");
   await expect(
     page.getByText("La réponse orale demande une connexion réseau pour la transcription."),
   ).toBeVisible();

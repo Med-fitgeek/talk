@@ -13,7 +13,7 @@ type Technique = Extract<CorpusEntry, { kind: "technique" }>;
  */
 export function unlockedTechniqueIds(
   corpus: readonly CorpusEntry[],
-  states: readonly ReviewState[],
+  states: readonly Pick<ReviewState, "itemId" | "cardType" | "status">[],
 ): Set<string> {
   const recognized = new Set(
     states

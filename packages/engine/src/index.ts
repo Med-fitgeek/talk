@@ -74,6 +74,18 @@ export {
   WORD_TO_DEFINITION,
   gradeTypedWord,
 } from "./word-review.ts";
+export {
+  type CategoryPath,
+  type FrameworkStep,
+  type LearningPaths,
+  type LevelStep,
+  PATH_CATEGORIES,
+  type PathCategory,
+  type PathStep,
+  type StepState,
+  type TechniqueStep,
+  learningPaths,
+} from "./path.ts";
 export { isTechniqueAvailable, unlockedLevels, unlockedTechniqueIds } from "./unlock.ts";
 export { currentStreak } from "./streak.ts";
 export {

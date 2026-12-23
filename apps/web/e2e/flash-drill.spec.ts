@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { openFree } from "./framework.ts";
+import { openFormat } from "./framework.ts";
 
 // T1.5, T1.6 and T1.7 (F-20, F-60, F-05): a written flash drill on the built app, with the embedded corpus,
 // up to the streamed feedback. /evaluate is answered here: the build points at the deployed
@@ -52,7 +52,7 @@ test("a written flash drill runs from the situation to the streamed feedback", a
   // F-05: first use opens on the privacy notice.
   await expect(page.getByRole("heading", { name: "Avant de commencer" })).toBeVisible();
   await page.getByRole("button", { name: "J'ai compris" }).click();
-  await openFree(page, "Drill éclair");
+  await openFormat(page, "Drill éclair");
   await page.getByRole("radio", { name: "À l'écrit" }).check();
   // ADR 0014: the context is read without a chrono; the line waits for the start.
   await expect(page.getByText("Contexte :")).toBeVisible();

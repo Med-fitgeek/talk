@@ -1,7 +1,7 @@
 import { type Page, expect, test } from "@playwright/test";
 
 import { fakeJoute } from "./fakes.ts";
-import { openFree } from "./framework.ts";
+import { openFormat } from "./framework.ts";
 
 // T5.2b and T5.3 (F-21, F-14) on a phone-sized screen. /joute is answered here and the voice is
 // faked: e2e runs must not spend API credit, and headless Chrome reads nothing aloud.
@@ -37,7 +37,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function start(page: Page) {
-  await openFree(page, "Joute");
+  await openFormat(page, "Joute");
   await page.getByRole("radio", { name: "À l'écrit" }).check();
   await page.getByRole("button", { name: "Lancer la joute" }).click();
 }
@@ -120,7 +120,7 @@ test("a failed debrief is asked again, on screen or from the history", async ({ 
 });
 
 test("offline, the joute says it needs the network", async ({ page, context }) => {
-  await openFree(page, "Joute");
+  await openFormat(page, "Joute");
   await context.setOffline(true);
   await expect(page.getByText("La joute demande une connexion réseau.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Lancer la joute" })).toBeDisabled();

@@ -1,0 +1,247 @@
+import {
+  isTechniqueAvailable,
+  type ReviewState,
+  type Reviews,
+  createReviews,
+  unlockedTechniqueIds,
+} from "@talk/engine";
+import type { Attempt, CorpusEntry, Profile } from "@talk/shared";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeAll, expect, test, vi } from "vitest";
+
+import { framework } from "../catalogue/framework-fixture.ts";
+import { reviewCatalogue } from "../reviews/review-states.ts";
+import { PathScreen } from "./PathScreen.tsx";
+
+type Technique = Extract<CorpusEntry, { kind: "technique" }>;
+
+function technique(slug: string, name: string, level: number, order: number): Technique {
+  return {
+    id: `technique.${slug}`,
+    kind: "technique",
+    module: "repartie",
+    level,
+    version: 1,
+    status: "validated",
+    validatedBy: "user",
+    validatedAt: "2026-12-17",
+    order,
+    sources: [],
+    name,
+    principle: `Principe de ${name}.`,
+    whenToUse: [`Quand utiliser ${name}.`],
+    whenToAvoid: [`Quand éviter ${name}.`],
+    examples: [
+      {
+        register: "pro-assertif",
+        theirLine: `Réplique pour ${name}`,
+        answer: `Réponse avec ${name}`,
+        comment: `Pourquoi ${name} marche.`,
+      },
+    ],
+    body: "\nPremier paragraphe avec `repartie-v1`.\n\nSecond paragraphe.\n",
+  };
+}
+
+const catalogue = [
+  technique("reformuler", "Reformuler", 1, 1),
+  technique("silence-assume", "Silence assumé", 1, 2),
+  technique("recadrer", "Recadrer", 2, 1),
+];
+
+let reviews: Reviews;
+beforeAll(async () => {
+  reviews = await createReviews();
+});
+
+function stateOf(itemId: string, status: ReviewState["status"]): ReviewState {
+  const at = new Date("2026-01-05T08:00:00Z");
+  return {
+    ...reviews.newReviewState({ itemId, cardType: "example-to-technique", now: at }),
+    status,
+    firstReviewedAt: at,
+  };
+}
+
+const express = { ...technique("express", "PREP express", 2, 2), requires: framework.id };
+
+const word: Extract<CorpusEntry, { kind: "word" }> = {
+  id: "word.jalon",
+  kind: "word",
+  module: "vocabulaire",
+  level: 1,
+  version: 1,
+  status: "validated",
+  validatedBy: "user",
+  validatedAt: "2026-12-17",
+  sources: [],
+  form: "jalon",
+  theme: "projet",
+  partOfSpeech: "nom",
+  register: "professionnel",
+  definition: "Une étape repérée.",
+  nuances: [],
+  examples: ["Un jalon."],
+  commonMistakes: [],
+  body: "",
+};
+
+function renderPaths({
+  corpus = [...catalogue, express, framework, word],
+  states = [],
+  level = 1,
+  vocabulaire = 1,
+}: {
+  corpus?: CorpusEntry[];
+  states?: ReviewState[];
+  level?: number;
+  vocabulaire?: number;
+} = {}) {
+  const levels = { repartie: level, structuration: 1, vocabulaire, figures: 1, aisance: 1 };
+  const unlocked = unlockedTechniqueIds(corpus, states);
+  const profile = { levels, defaultAnswerMode: "text", opponentVoice: false } as Profile;
+  render(
+    <PathScreen
+      corpus={corpus}
+      notebook={[]}
+      onNotebookAdd={vi.fn()}
+      onNotebookDelete={vi.fn()}
+      items={reviewCatalogue(corpus, levels, unlocked)}
+      profile={profile}
+      states={states}
+      unlocked={unlocked}
+      reviews={reviews}
+      log={[]}
+      store={{
+        addAttempt: vi.fn(),
+        updateAttempt: vi.fn(),
+        listAttempts: () => Promise.resolve<Attempt[]>([]),
+      }}
+      onCardAnswer={vi.fn()}
+      onProduction={vi.fn()}
+      onTechniqueProduction={vi.fn()}
+      onAnswerModeChange={vi.fn()}
+    />,
+  );
+}
+
+const open = (name: RegExp) => {
+  fireEvent.click(screen.getByRole("button", { name }));
+};
+const steps = (level: RegExp) =>
+  within(screen.getByRole("region", { name: level }))
+    .getAllByRole("button")
+    .map((row) => row.querySelector(".path-body")?.textContent);
+
+test("the home page gives each category its progress and current step", () => {
+  renderPaths({ states: [stateOf("technique.reformuler", "acquired")] });
+  const repartie = screen.getByRole("button", { name: /^Repartie/ });
+  expect(repartie).toHaveTextContent("1 sur 4");
+  expect(repartie).toHaveTextContent("À découvrir : Silence assumé");
+  expect(within(repartie).getByRole("progressbar")).toHaveAttribute("value", "1");
+  expect(screen.getByRole("button", { name: /^Vocabulaire/ })).toHaveTextContent(
+    "Niveau 1 : 0 vu, 0 acquis",
+  );
+  expect(screen.getByRole("button", { name: /^Figures de style/ })).toHaveTextContent("0 sur 0");
+});
+
+test("review all announces the cards due", () => {
+  const state = stateOf("technique.reformuler", "learning");
+  const due = { ...state, fsrs: { ...state.fsrs, reps: 1, dueAt: new Date("2026-01-01") } };
+  renderPaths({ states: [due] });
+  expect(screen.getByRole("button", { name: /Réviser tout/ })).toHaveTextContent("1 carte due");
+});
+
+test("a path lists the steps by level, the closed ones locked with their condition", async () => {
+  renderPaths({ states: [stateOf("technique.reformuler", "recognized")] });
+  open(/^Repartie/);
+
+  expect(steps(/Niveau 1 · Fondations/)).toEqual([
+    "ReformulerEn cours",
+    "Silence assuméÀ découvrir",
+  ]);
+  expect(steps(/Niveau 2 · Pression/)).toEqual([
+    "RecadrerVerrouillée",
+    "PREP expressVerrouilléeS'ouvre quand le cadre Trois temps est reconnu.",
+  ]);
+  expect(screen.getByRole("button", { name: /Recadrer/ })).toBeDisabled();
+  expect(await screen.findByText("Pour ouvrir le niveau 2")).toBeInTheDocument();
+  expect(screen.getByRole("region", { name: /Niveau 5 · Maîtrise/ })).toHaveTextContent(
+    "S'ouvre après le niveau 2.",
+  );
+  for (const name of ["Drill mélangé", "Joute", "Carnet"]) {
+    expect(screen.getByRole("button", { name })).toBeEnabled();
+  }
+});
+
+test("a technique step opens its sheet and its exercises, then leads back", () => {
+  renderPaths({ states: [stateOf("technique.reformuler", "learning")] });
+  open(/^Repartie/);
+  open(/Reformuler/);
+
+  const sheet = screen.getByRole("article", { name: "Reformuler" });
+  expect(within(sheet).getByText("En apprentissage")).toBeInTheDocument();
+  expect(within(sheet).getByText("Principe de Reformuler.")).toBeInTheDocument();
+  expect(within(sheet).getByText("Quand utiliser Reformuler.")).toBeInTheDocument();
+  expect(within(sheet).getByText("Quand éviter Reformuler.")).toBeInTheDocument();
+  expect(within(sheet).getByText("« Réponse avec Reformuler »")).toBeInTheDocument();
+  expect(within(sheet).getByText("Pourquoi Reformuler marche.")).toBeInTheDocument();
+  expect(within(sheet).getByText("Second paragraphe.")).toBeInTheDocument();
+
+  open(/Cartes des techniques/);
+  expect(screen.getByRole("heading", { name: "Révisions du jour" })).toBeInTheDocument();
+  open(/Retour : Reformuler/);
+  open(/Retour : Repartie/);
+  open(/Retour au parcours/);
+  expect(screen.getByRole("heading", { name: "Parcours" })).toBeInTheDocument();
+});
+
+test("a framework step opens its sheet; the later levels are announced (F-30)", () => {
+  renderPaths();
+  open(/^Structuration/);
+  expect(screen.getByRole("region", { name: "Niveaux 2 à 6" })).toHaveTextContent("À venir.");
+  open(/Trois temps/);
+
+  const sheet = screen.getByRole("article", { name: "Trois temps" });
+  expect(within(sheet).getByText("Nouveau")).toBeInTheDocument();
+  expect(within(sheet).getByText("Dire d'où l'on part.")).toBeInTheDocument();
+  const example = within(sheet).getByRole("list", { name: /Comment s'est passée la route/ });
+  expect(
+    within(example)
+      .getAllByRole("listitem")
+      .map((li) => li.textContent),
+  ).toEqual(["Départ : Partis tôt.", "Détour : Passés par le col.", "Arrivée : On est là."]);
+  expect(within(sheet).getByText("Une note sur Trois temps.")).toBeInTheDocument();
+  expect(within(sheet).getByRole("button", { name: "Prise de parole" })).toBeInTheDocument();
+  expect(within(sheet).getByRole("button", { name: "Carte du cadre" })).toBeInTheDocument();
+});
+
+test("a level of words shows what was seen and acquired, and each word's status", () => {
+  renderPaths({
+    states: [{ ...stateOf("word.jalon", "learning"), cardType: "definition-to-word" }],
+  });
+  open(/^Vocabulaire/);
+  open(/1 mot/);
+  const sheet = screen.getByRole("article", { name: "1 mot" });
+  expect(sheet).toHaveTextContent("1 vu sur 1, 0 acquis");
+  expect(within(sheet).getByRole("listitem")).toHaveTextContent("jalonEn apprentissage");
+  expect(within(sheet).getByRole("button", { name: "Production libre" })).toBeInTheDocument();
+});
+
+test("the next closed level says what opens it, past an empty one", () => {
+  const later = { ...word, id: "word.tard", level: 4 };
+  renderPaths({ corpus: [word, { ...word, id: "word.puis", level: 2 }, later], vocabulaire: 2 });
+  open(/^Vocabulaire/);
+  expect(screen.getByRole("region", { name: "Niveau 4" })).toHaveTextContent(
+    "S'ouvre quand tout le niveau 2 a été présenté.",
+  );
+});
+
+test("every unlocked technique has an open step", () => {
+  renderPaths({ level: 2 });
+  open(/^Repartie/);
+  const unlocked = catalogue.filter((entry) => isTechniqueAvailable(entry, 2, new Set()));
+  for (const { name } of unlocked) {
+    expect(screen.getByRole("button", { name: new RegExp(name) })).toBeEnabled();
+  }
+});

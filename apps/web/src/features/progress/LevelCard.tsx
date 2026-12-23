@@ -33,7 +33,7 @@ export function LevelCard({
           <ul>
             {conditions.map((condition) => (
               <li key={condition.kind}>
-                {describe(condition)}
+                {describeCondition(condition)}
                 {condition.met && <span className="badge">{t.met}</span>}
               </li>
             ))}
@@ -45,7 +45,7 @@ export function LevelCard({
   );
 }
 
-function describe(condition: LevelCondition): string {
+export function describeCondition(condition: LevelCondition): string {
   switch (condition.kind) {
     case "techniques":
       return t.techniques(condition.done, condition.target);

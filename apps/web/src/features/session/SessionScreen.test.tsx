@@ -114,7 +114,7 @@ function Harness({
       onProduction={vi.fn()}
       onTechniqueProduction={vi.fn()}
       onAnswerModeChange={vi.fn()}
-      onOpenFree={vi.fn()}
+      onOpenPath={vi.fn()}
       random={() => 0}
     />
   );

@@ -365,12 +365,12 @@ select:focus-visible {
   min-width: 0;
   min-height: 2.75rem;
   padding: 0 0.25rem;
-  font-size: 0.9375rem;
   border: 1px solid var(--color-accent);
   border-radius: 0.5rem;
   background: #fff;
   color: var(--color-accent);
   font: inherit;
+  font-size: 0.875rem;
 }
 
 .tab[aria-current="page"] {
@@ -588,4 +588,164 @@ input[type="file"] {
 .dispute button[aria-pressed="true"] {
   background: var(--color-accent);
   color: #fff;
+}
+
+/* The learning paths (T6.3b). */
+.page-title {
+  margin: 1.5rem 0 1rem;
+  font-size: 1.5rem;
+  color: var(--color-accent);
+}
+
+.category-row {
+  display: grid;
+  width: 100%;
+  gap: 0.5rem;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+}
+
+.category-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.category-name {
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+.path-progress {
+  width: 100%;
+  height: 0.5rem;
+  appearance: none;
+  border: 0;
+  border-radius: 0.25rem;
+  overflow: hidden;
+  background: #e4e0d7;
+}
+
+.path-progress::-webkit-progress-bar {
+  background: #e4e0d7;
+}
+
+.path-progress::-webkit-progress-value {
+  background: var(--color-accent);
+}
+
+.path-progress::-moz-progress-bar {
+  background: var(--color-accent);
+}
+
+.path-formats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.path-formats .button {
+  padding: 0.5rem 0.25rem;
+  background: #fff;
+}
+
+.path-level {
+  margin-top: 1.5rem;
+}
+
+.path-level h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.9375rem;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.path-level .hint {
+  margin: 0 0 0.5rem;
+  font-size: 0.875rem;
+}
+
+ul.hint {
+  padding-left: 1.25rem;
+}
+
+.path {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.path-step {
+  display: flex;
+  width: 100%;
+  min-height: 3.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+}
+
+.path-mark {
+  flex: none;
+  display: flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--color-accent);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.path-body {
+  flex: 1;
+  display: grid;
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.625rem;
+  background: #fff;
+}
+
+.path-name {
+  font-weight: 700;
+}
+
+.path-state {
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+
+.path-step-in-progress .path-mark {
+  background: #eef2f7;
+}
+
+.path-step-acquired .path-mark {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.path-step-locked .path-mark {
+  border-color: #c9c4b9;
+  background: #efece5;
+  color: var(--color-muted);
+}
+
+.path-step-locked .path-body {
+  background: #efece5;
+  color: var(--color-muted);
+}
+
+.path-step:focus-visible,
+.category-row:focus-visible {
+  outline: 3px solid #f0b429;
+  outline-offset: 2px;
 }

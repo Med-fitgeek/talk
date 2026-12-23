@@ -76,7 +76,7 @@ export interface SessionScreenProps {
   onProduction: (itemId: string, cardType: string, valid: boolean, at: Date) => void;
   onTechniqueProduction: (techniqueId: string, valid: boolean, at: Date) => void;
   onAnswerModeChange: (mode: AnswerMode) => void;
-  onOpenFree: () => void;
+  onOpenPath: () => void;
   client?: Pick<ApiClient, "transcribe" | "evaluate" | "joute">;
   random?: () => number;
   now?: () => Date;
@@ -108,7 +108,7 @@ export function SessionScreen({
   onProduction,
   onTechniqueProduction,
   onAnswerModeChange,
-  onOpenFree,
+  onOpenPath,
   client = api,
   random = Math.random,
   now = () => new Date(),
@@ -398,7 +398,7 @@ export function SessionScreen({
   const today = dailySession(sessions, now());
   if (today.status === "finished") {
     return (
-      <Closing session={today.session} store={store} revision={revision} onOpenFree={onOpenFree} />
+      <Closing session={today.session} store={store} revision={revision} onOpenPath={onOpenPath} />
     );
   }
 
