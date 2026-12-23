@@ -85,3 +85,13 @@ test("an answer given offline is evaluated from the history", async ({ page, con
   await expect(page.getByText("Ajoute une échéance.")).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/7-evaluee.png`, fullPage: true });
 });
+
+test("the PREP sheet addresses the learner as tu", async ({ page }) => {
+  await page.getByRole("button", { name: "Libre" }).click();
+  await page.getByRole("button", { name: "Techniques", exact: true }).click();
+  await page.getByRole("button", { name: /PREP/ }).click();
+  const guidance = page.getByText("Pourquoi tu penses cela.");
+  await expect(guidance).toBeVisible();
+  await guidance.scrollIntoViewIfNeeded();
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/4-fiche-prep.png` });
+});

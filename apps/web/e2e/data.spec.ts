@@ -7,7 +7,9 @@ test("an export survives erasing everything, then importing it", async ({ page }
   await page.goto("/");
   await page.getByRole("button", { name: "J'ai compris" }).click();
   await page.getByRole("button", { name: "Réglages" }).click();
-  await page.getByRole("radio", { name: "15 minutes" }).check();
+  // The radio is checked once the profile is stored, after the click.
+  await page.getByRole("radio", { name: "15 minutes" }).click();
+  await expect(page.getByRole("radio", { name: "15 minutes" })).toBeChecked();
 
   const downloading = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exporter mes données" }).click();
