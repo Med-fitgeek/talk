@@ -146,13 +146,26 @@ afterEach(() => {
 });
 
 describe("written answer", () => {
-  test("states the objective and register, then hides the situation until the drill starts", () => {
+  test("shows the objective, register and context, and hides the line until the start", () => {
     renderDrill();
     expect(
       screen.getByText("Objectif : répondre à la réplique en moins de 20 secondes."),
     ).toBeInTheDocument();
     expect(screen.getByText("Pro assertif")).toBeInTheDocument();
+    expect(screen.getByText("Réunion de direction sur un projet complexe.")).toBeInTheDocument();
     expect(screen.queryByText(/ton projet est en retard/)).not.toBeInTheDocument();
+  });
+
+  test("reading before the start costs no time: no chrono, and latency starts at the line", async () => {
+    renderDrill();
+    await advance(60_000);
+    expect(screen.queryByRole("timer")).not.toBeInTheDocument();
+    await click("Lancer le drill");
+    await advance(1000);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Non" } });
+    await click("Valider");
+    await click("Passer");
+    expect(screen.getByText("1,0 s")).toBeInTheDocument();
   });
 
   test("measures latency to the first keystroke and shows the answer", async () => {

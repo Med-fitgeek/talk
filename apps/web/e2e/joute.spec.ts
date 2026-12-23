@@ -96,8 +96,14 @@ test("a failed debrief is asked again, on screen or from the history", async ({ 
   const voice = page.getByRole("checkbox", { name: /Lire les répliques/ });
   await voice.click();
   await expect(voice).not.toBeChecked();
+  // Each turn waits for its reading delay, 3 to 10 s (ADR 0014).
+  test.slow();
   await start(page);
-  // The voice off: the chrono starts at once, and nothing is read.
+  // The voice off: the line is there to be read, without a chrono, and nothing is read aloud.
+  await expect(page.getByText("Lis la réplique : le chrono va partir.")).toBeVisible();
+  await expect(page.locator(".their-line")).toBeVisible();
+  await expect(page.getByRole("timer")).toHaveCount(0);
+  await expect(page.getByRole("textbox")).toHaveCount(0);
   for (const turn of [1, 2, 3, 4]) await answer(page, turn, `Ma réponse ${String(turn)}.`);
   expect(await page.evaluate(() => window.spoken.length)).toBe(0);
   await page.getByRole("button", { name: "Redemander le debrief" }).click();

@@ -51,7 +51,7 @@ export interface FlashDrillProps {
   title?: string | undefined;
   /** A turn of a joute: no start button, the chrono starts by itself once not held. */
   autoStart?: boolean;
-  /** The line is being read: the chrono waits. */
+  /** The line is being read, aloud or by the learner: the chrono waits (ADR 0014). */
   held?: boolean;
   client?: Pick<ApiClient, "transcribe">;
   /** Monotonic clock in ms; injected by tests. */
@@ -197,6 +197,12 @@ export function FlashDrill({
         <h2 id="flash-drill-title">{title}</h2>
         <p>{objective(drill)}</p>
         <p className="tag">{t.register[scenario.register]}</p>
+        {/* Read before the chrono, like the objective, which names what is imposed; only the line
+            waits for the start (ADR 0014). */}
+        <p>
+          <span className="label">{t.contextLabel} : </span>
+          {scenario.context}
+        </p>
         {fixedMode === undefined && (
           <fieldset className="choice">
             <legend>{t.modeLegend}</legend>

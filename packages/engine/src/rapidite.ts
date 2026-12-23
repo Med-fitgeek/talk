@@ -1,3 +1,9 @@
+/**
+ * ADR 0014: the day the chrono stopped counting the reading of the situation. Earlier measures
+ * include it, and the Rapidité curve says so.
+ */
+export const CHRONO_CHANGE_DAY = "2026-12-23";
+
 export interface RapiditeInput {
   /** Whether there is an answer at all. */
   answered: boolean;

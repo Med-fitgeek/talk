@@ -17,6 +17,14 @@ export function jouteTurns(level: number): number {
   return level >= 5 ? 6 : 4;
 }
 
+/**
+ * ADR 0014: when the line is not read aloud, the time left to read it before the chrono starts,
+ * one second for 15 characters, between 3 and 10 s.
+ */
+export function readingDelayMs(line: string): number {
+  return Math.min(10_000, Math.max(3000, Math.round((line.length * 1000) / 15)));
+}
+
 /** A character whose register is open, not one just met while others remain. */
 export function pickPersona({
   corpus,

@@ -1,5 +1,5 @@
 // F-55 and F-56, from what is stored on the device only: everything works offline.
-import { acquiredItems, weeklyProgress } from "@talk/engine";
+import { acquiredItems, CHRONO_CHANGE_DAY, weeklyProgress } from "@talk/engine";
 import type {
   Assessment,
   Attempt,
@@ -197,6 +197,9 @@ function Curves({ data, now }: { data: Data; now: Date }) {
             values={progress.repartie[name]}
             format={format.grade}
             max={3}
+            {...(name === "rapidite"
+              ? { change: { day: CHRONO_CHANGE_DAY, note: t.chronoChange } }
+              : {})}
           />
         ))}
       </section>

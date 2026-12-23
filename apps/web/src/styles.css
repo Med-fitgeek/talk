@@ -516,6 +516,11 @@ summary {
   stroke: #d9d6cf;
 }
 
+.chart-change {
+  stroke: var(--color-muted);
+  stroke-dasharray: 4 3;
+}
+
 .chart-line {
   fill: none;
   stroke: var(--color-accent);

@@ -1,6 +1,6 @@
 // One indicator by week, as an SVG line with its values also in text (F-55). A single series per
 // chart: no colour carries a meaning.
-import type { Series } from "@talk/engine";
+import { type Series, weekOf } from "@talk/engine";
 
 import { messages } from "../../i18n/index.ts";
 
@@ -22,6 +22,7 @@ export function WeeklyChart({
   values,
   format,
   max,
+  change,
 }: {
   title: string;
   weeks: readonly string[];
@@ -29,6 +30,8 @@ export function WeeklyChart({
   format: (value: number) => string;
   /** The top of the scale when it is fixed; the largest value otherwise. */
   max?: number;
+  /** A day (YYYY-MM-DD) the measure changed: marked on its week, and explained. */
+  change?: { day: string; note: (day: string) => string };
 }) {
   const points = values.flatMap((value, i) => (value === null ? [] : [{ value, i }]));
   const last = points.at(-1);
@@ -44,6 +47,8 @@ export function WeeklyChart({
     )
     .join(" ");
   const latest = last && t.latest(format(last.value), shortDate(weeks[last.i] ?? ""));
+  const changedAt = change ? weeks.indexOf(weekOf(new Date(`${change.day}T12:00:00Z`))) : -1;
+  const note = change && changedAt >= 0 ? change.note(shortDate(change.day)) : null;
   return (
     <figure className="chart">
       <figcaption>{title}</figcaption>
@@ -52,10 +57,11 @@ export function WeeklyChart({
       ) : (
         <>
           <p className="hint">{latest}</p>
+          {note !== null && <p className="hint">{note}</p>}
           <svg
             viewBox={`0 0 ${String(WIDTH)} ${String(HEIGHT)}`}
             role="img"
-            aria-label={`${title}. ${latest ?? ""}`}
+            aria-label={[title, latest, note].filter(Boolean).join(". ")}
           >
             <line className="chart-grid" x1={0} x2={WIDTH} y1={TOP} y2={TOP} />
             <line className="chart-axis" x1={0} x2={WIDTH} y1={BOTTOM} y2={BOTTOM} />
@@ -69,6 +75,15 @@ export function WeeklyChart({
               <text x={WIDTH} y={HEIGHT - 4} textAnchor="end">
                 {shortDate(weeks.at(-1) ?? "")}
               </text>
+            )}
+            {note !== null && (
+              <line
+                className="chart-change"
+                x1={x(changedAt)}
+                x2={x(changedAt)}
+                y1={TOP}
+                y2={BOTTOM}
+              />
             )}
             <path className="chart-line" d={path} />
             {points.map((p) => (

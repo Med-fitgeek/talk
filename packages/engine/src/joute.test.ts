@@ -8,6 +8,7 @@ import {
   isLastTurnAnswered,
   jouteTurns,
   pickPersona,
+  readingDelayMs,
   storedJoute,
   turnEvaluations,
   startJoute,
@@ -129,5 +130,17 @@ describe("the debrief of a stored joute", () => {
       privacyFlag: false,
     });
     expect(second?.betterVersion).toEqual({ technique: "technique.a", text: "Mieux." });
+  });
+});
+
+describe("readingDelayMs (ADR 0014)", () => {
+  test("gives one second for 15 characters of the line", () => {
+    expect(readingDelayMs("a".repeat(90))).toBe(6000);
+    expect(readingDelayMs("a".repeat(100))).toBe(6667);
+  });
+
+  test("stays between 3 and 10 seconds", () => {
+    expect(readingDelayMs("Et alors ?")).toBe(3000);
+    expect(readingDelayMs("a".repeat(600))).toBe(10_000);
   });
 });
