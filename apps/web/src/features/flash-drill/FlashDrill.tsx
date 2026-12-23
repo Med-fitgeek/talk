@@ -11,6 +11,11 @@ import { type ApiClient, ApiError, api } from "../../api/client.ts";
 import { useRecorder } from "../../audio/useRecorder.ts";
 import { messages } from "../../i18n/index.ts";
 import { useOnline } from "../../network/useOnline.ts";
+import { Chrono } from "../exercise/Chrono.tsx";
+import { MicButton } from "../exercise/MicButton.tsx";
+import { ModeToggle } from "../exercise/ModeToggle.tsx";
+import { StateView } from "../exercise/StateView.tsx";
+import { useShowAboveKeyboard } from "../exercise/useShowAboveKeyboard.ts";
 import { FieldReminder } from "../privacy/PrivacyNotice.tsx";
 import { objective } from "./objective.ts";
 
@@ -147,16 +152,10 @@ export function FlashDrill({
   // The chrono starts once the situation is on screen (F-13: latency runs from there).
   const answeringMode = phase.kind === "answering" ? phase.mode : null;
   const card = useRef<HTMLElement>(null);
+  useShowAboveKeyboard(card, answeringMode !== null);
   useEffect(() => {
     if (answeringMode === null) return;
     situationShownAt.current = now();
-    // The header of the app would push "Valider" below a phone's screen, more so once the
-    // keyboard opens. jsdom has neither scrolling nor a visual viewport.
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-    const showCard = () => card.current?.scrollIntoView?.({ block: "start" });
-    const viewport = window.visualViewport as VisualViewport | null | undefined;
-    showCard();
-    viewport?.addEventListener("resize", showCard);
     const end = setTimeout(() => {
       finish(answeringMode);
     }, limitMs);
@@ -167,7 +166,6 @@ export function FlashDrill({
     return () => {
       clearTimeout(end);
       clearInterval(tick);
-      viewport?.removeEventListener("resize", showCard);
     };
     // `now` and `finish` are stable for one answer; restarting the chrono on their identity is wrong.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -191,55 +189,40 @@ export function FlashDrill({
     setPhase({ kind: "answering", mode: chosen });
   }
 
+  // A turn of a joute sits under the joute's own title.
+  const Title = autoStart ? "h2" : "h1";
+  const register = <span className="tag">{t.register[scenario.register]}</span>;
+  const context = (
+    <p>
+      <span className="label">{t.contextLabel} : </span>
+      {scenario.context}
+    </p>
+  );
+
   if (phase.kind === "intro" && !autoStart) {
     return (
       <section className="card" aria-labelledby="flash-drill-title">
-        <h2 id="flash-drill-title">{title}</h2>
+        <p className="tags">{register}</p>
+        <Title id="flash-drill-title">{title}</Title>
         <p>{objective(drill)}</p>
-        <p className="tag">{t.register[scenario.register]}</p>
         {/* Read before the chrono, like the objective, which names what is imposed; only the line
             waits for the start (ADR 0014). */}
-        <p>
-          <span className="label">{t.contextLabel} : </span>
-          {scenario.context}
-        </p>
-        {fixedMode === undefined && (
-          <fieldset className="choice">
-            <legend>{t.modeLegend}</legend>
-            <label>
-              <input
-                type="radio"
-                name="answer-mode"
-                checked={mode === "voice"}
-                disabled={!voiceAvailable}
-                onChange={() => {
-                  chooseMode("voice");
-                }}
-              />{" "}
-              {t.modeVoice}
-            </label>
-            <label>
-              <input
-                type="radio"
-                name="answer-mode"
-                checked={mode === "text"}
-                onChange={() => {
-                  chooseMode("text");
-                }}
-              />{" "}
-              {t.modeText}
-            </label>
-          </fieldset>
-        )}
+        {context}
+        <p className="hidden-line">{t.hiddenLine}</p>
         {recorder.state.status === "unsupported" ? (
           <p className="hint">{t.voiceUnsupported}</p>
         ) : (
           !online && <p className="hint">{t.voiceNeedsNetwork}</p>
         )}
         {recorder.state.status === "denied" && <p role="alert">{t.micDenied}</p>}
-        <button type="button" className="button" disabled={blocked} onClick={() => void start()}>
-          {t.start}
-        </button>
+        <div className="foot">
+          <button type="button" className="button" disabled={blocked} onClick={() => void start()}>
+            {t.start}
+          </button>
+          {fixedMode === undefined && (
+            <ModeToggle mode={mode} voiceAvailable={voiceAvailable} onChange={chooseMode} />
+          )}
+        </div>
       </section>
     );
   }
@@ -250,50 +233,53 @@ export function FlashDrill({
       className={phase.kind === "answering" ? "card card-answering" : "card"}
       aria-labelledby="flash-drill-title"
     >
-      <div className="drill-head">
-        <h2 id="flash-drill-title">{title}</h2>
-        {phase.kind === "answering" && (
-          <p className="timer" role="timer" aria-label={t.timerLabel}>
-            {t.secondsLeft(secondsLeft)}
-          </p>
-        )}
-      </div>
-      <p className="tag">{t.register[scenario.register]}</p>
-      {imposedName && <p className="imposed">{t.imposedTechnique(imposedName)}</p>}
-      <p>
-        <span className="label">{t.contextLabel} : </span>
-        {scenario.context}
+      {/* While answering, the chrono and the line matter more than the title. */}
+      <Title
+        id="flash-drill-title"
+        className={phase.kind === "answering" && !autoStart ? "visually-hidden" : undefined}
+      >
+        {title}
+      </Title>
+      {phase.kind === "answering" && (
+        <Chrono
+          // Aloud, a ring; with the keyboard open, or in a joute, a bar.
+          variant={phase.mode === "voice" && !autoStart ? "ring" : "bar"}
+          fraction={secondsLeft / timeLimitSeconds}
+          label={t.timerLabel}
+          text={t.secondsLeft(secondsLeft)}
+        />
+      )}
+      <p className="tags">
+        {register}
+        {imposedName && <span className="imposed">{t.imposedTechnique(imposedName)}</span>}
       </p>
+      {context}
       <blockquote className="their-line" aria-label={t.theirLineLabel}>
         {scenario.theirLine}
       </blockquote>
 
       {phase.kind === "intro" && recorder.state.status === "denied" && (
-        <>
-          <p role="alert">{t.micDenied}</p>
+        <StateView icon="mic" alert message={t.micDenied}>
           <button type="button" className="button" onClick={() => void start("text")}>
             {t.modeText}
           </button>
-        </>
+        </StateView>
       )}
 
       {phase.kind === "answering" && (
         <>
           {phase.mode === "voice" ? (
-            <>
+            <div className="foot">
               <p role="status" className="status">
                 {t.recording}
               </p>
-              <button
-                type="button"
-                className="button button-stop"
+              <MicButton
+                label={t.finishVoice}
                 onClick={() => {
                   finish("voice");
                 }}
-              >
-                {t.finishVoice}
-              </button>
-            </>
+              />
+            </div>
           ) : (
             <>
               <label className="field">
@@ -327,7 +313,7 @@ export function FlashDrill({
       )}
 
       {phase.kind === "transcribing" && (
-        <p role="status" className="status">
+        <p role="status" className="status loading">
           {t.transcribing}
         </p>
       )}
@@ -337,7 +323,7 @@ export function FlashDrill({
           <label className="field">
             <span>{t.transcriptLabel}</span>
             <textarea
-              rows={3}
+              rows={4}
               aria-describedby="transcript-privacy"
               value={text}
               onChange={(event) => {
@@ -346,30 +332,31 @@ export function FlashDrill({
             />
           </label>
           <FieldReminder id="transcript-privacy" />
-          <button
-            type="button"
-            className="button"
-            onClick={() => {
-              onAnswered({
-                answerMode: "voice",
-                answerText: text.trim(),
-                transcript: phase.transcript,
-                metrics: phase.metrics,
-              });
-            }}
-          >
-            {t.confirm}
-          </button>
+          <div className="foot">
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                onAnswered({
+                  answerMode: "voice",
+                  answerText: text.trim(),
+                  transcript: phase.transcript,
+                  metrics: phase.metrics,
+                });
+              }}
+            >
+              {t.confirm}
+            </button>
+          </div>
         </>
       )}
 
       {phase.kind === "failed" && (
-        <>
-          <p role="alert">{phase.message}</p>
+        <StateView icon="alert" alert title={t.transcriptionFailedTitle} message={phase.message}>
           <button type="button" className="button" onClick={onSkip}>
             {skipLabel ?? t.next}
           </button>
-        </>
+        </StateView>
       )}
     </section>
   );

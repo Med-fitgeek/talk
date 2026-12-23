@@ -7,8 +7,9 @@ import {
   type StructurationEvaluation,
   type StructurationSelfEvaluation,
 } from "@talk/shared";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import { useStartAtTop } from "../exercise/useStartAtTop.ts";
 import type { ApiClient } from "../../api/client.ts";
 import { messages } from "../../i18n/index.ts";
 import { useOnline } from "../../network/useOnline.ts";
@@ -139,15 +140,24 @@ export function TalkFeedback({
     saveToAttempt({ selfEvaluation: value });
   }
 
-  return (
+  useStartAtTop(rating);
+
+  const said = (
     <>
-      {saved !== null && <p>{saved ? t.saved : t.saveFailed}</p>}
       <Measures answer={answer} />
       <p>
         <span className="label">{t.yourTalk} : </span>
         {answer.answerText}
       </p>
-      {rating ? (
+    </>
+  );
+  const kept = saved !== null && <p className="hint">{saved ? t.saved : t.saveFailed}</p>;
+
+  if (rating) {
+    return (
+      <>
+        {kept}
+        {said}
         <SelfRating
           criteria={TALK_CRITERIA}
           scores={selfScores}
@@ -159,27 +169,33 @@ export function TalkFeedback({
             setRating(false);
           }}
         />
-      ) : (
-        <>
-          <EvaluationView
-            status={status}
-            selfEvaluation={selfEvaluation}
-            talk={talk}
-            answer={answer}
-            acquired={acquired}
-          />
-          {status.kind === "done" && (
-            <DisputeButton
-              onChange={(disputed) => {
-                saveToAttempt({ disputed });
-              }}
-            />
-          )}
-          <button type="button" className="button" onClick={onNext}>
-            {nextLabel ?? t.again}
-          </button>
-        </>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <EvaluationView
+        status={status}
+        selfEvaluation={selfEvaluation}
+        talk={talk}
+        answer={answer}
+        acquired={acquired}
+        said={said}
+      />
+      {kept}
+      {status.kind === "done" && (
+        <DisputeButton
+          onChange={(disputed) => {
+            saveToAttempt({ disputed });
+          }}
+        />
       )}
+      <div className="foot">
+        <button type="button" className="button" onClick={onNext}>
+          {nextLabel ?? t.again}
+        </button>
+      </div>
     </>
   );
 }
@@ -190,15 +206,26 @@ function EvaluationView({
   talk: { framework },
   answer,
   acquired,
+  said,
 }: {
+  /** The answer and its measures, shown between the advice and the grades. */
+  said: ReactNode;
   status: Status;
   selfEvaluation: StructurationSelfEvaluation | null;
   talk: Talk;
   answer: TalkAnswer;
   acquired: boolean;
 }) {
-  if (status.kind === "offline") return <p role="status">{tf.offline}</p>;
-  if (status.kind === "failed") return <p role="alert">{status.message}</p>;
+  if (status.kind === "offline" || status.kind === "failed") {
+    return (
+      <>
+        <p role={status.kind === "offline" ? "status" : "alert"} className="notice">
+          {status.kind === "offline" ? tf.offline : status.message}
+        </p>
+        {said}
+      </>
+    );
+  }
 
   const evaluation: Partial<StructurationEvaluation> =
     status.kind === "done" ? status.evaluation : preview(status.preview);
@@ -207,6 +234,18 @@ function EvaluationView({
 
   return (
     <div aria-busy={status.kind === "evaluating"}>
+      {status.kind === "evaluating" && (
+        <p role="status" className="status loading">
+          {tf.evaluating}
+        </p>
+      )}
+      {typeof evaluation.improvement === "string" && (
+        <div className="tip">
+          <h2>{tf.improvement}</h2>
+          <p>{evaluation.improvement}</p>
+        </div>
+      )}
+      {said}
       {/* Grades only once complete: the time cap needs them all. */}
       {done && (
         <CriteriaList<TalkCriterion>
@@ -214,14 +253,9 @@ function EvaluationView({
           self={selfEvaluation?.scores}
         />
       )}
-      {status.kind === "evaluating" && (
-        <p role="status" className="status">
-          {tf.evaluating}
-        </p>
-      )}
       {breakdown && (
-        <>
-          <h3>{t.breakdown(framework.name)}</h3>
+        <details>
+          <summary>{t.breakdown(framework.name)}</summary>
           <dl className="breakdown">
             {framework.steps.map(({ key, label }) => {
               const part = breakdown[key];
@@ -234,19 +268,13 @@ function EvaluationView({
               );
             })}
           </dl>
-        </>
-      )}
-      {typeof evaluation.improvement === "string" && (
-        <>
-          <h3>{tf.improvement}</h3>
-          <p>{evaluation.improvement}</p>
-        </>
+        </details>
       )}
       {typeof evaluation.restructured === "string" && (
-        <>
-          <h3>{t.restructured}</h3>
+        <details>
+          <summary>{t.restructured}</summary>
           <p>{evaluation.restructured}</p>
-        </>
+        </details>
       )}
       {done && (
         <p role="status">

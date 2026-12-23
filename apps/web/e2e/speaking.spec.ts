@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { introducePrep, chooseFormat, openFormat, openPaths } from "./framework.ts";
+import { chooseFormat, introducePrep, openFormat, openPaths, writeAnswers } from "./framework.ts";
 
 // T3.2a (F-31): the speaking exercise opens once PREP was presented, and a written talk runs
 // without network. Recording aloud needs /transcribe, covered by the unit tests.
@@ -89,13 +89,13 @@ test("a talk gets its feedback step by step", async ({ page }) => {
 
   await chooseFormat(page, "Prise de parole");
   const speaking = page.getByRole("region", { name: "Prise de parole" });
-  await speaking.getByRole("radio", { name: /écrit/i }).check();
+  await writeAnswers(page);
   await speaking.getByRole("button", { name: "Lancer la prise de parole" }).click();
   await speaking.getByRole("textbox", { name: "Ta prise de parole" }).fill("Oui. Parce que.");
   await speaking.getByRole("button", { name: "Valider" }).click();
   await speaking.getByRole("button", { name: "Passer" }).click();
 
-  await expect(speaking.getByText("Ta réponse selon PREP")).toBeVisible();
+  await speaking.getByText("Ta réponse selon PREP").click();
   await expect(speaking.getByText("« Parce que. »")).toBeVisible();
   await expect(speaking.getByText("Absente")).toHaveCount(2);
   await expect(speaking.getByText("Ajoute un exemple.")).toBeVisible();

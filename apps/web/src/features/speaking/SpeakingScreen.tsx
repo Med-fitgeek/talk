@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { type ApiClient, api } from "../../api/client.ts";
 import { messages } from "../../i18n/index.ts";
 import type { Store } from "../../storage/index.ts";
+import { StateView } from "../exercise/StateView.tsx";
 import type { Framework } from "../catalogue/FrameworkSheet.tsx";
 import { type PastTalk, pastTalk, pastTalks, talkGrades } from "./grades.ts";
 import { TalkFeedback } from "./TalkFeedback.tsx";
@@ -106,8 +107,8 @@ export function SpeakingScreen({
 
   const message = (text: string) => (
     <section className="card" aria-labelledby="speaking-title">
-      <h2 id="speaking-title">{t.title}</h2>
-      <p className="hint">{text}</p>
+      <h1 id="speaking-title">{t.title}</h1>
+      <StateView icon="empty" message={text} />
     </section>
   );
 
@@ -117,7 +118,7 @@ export function SpeakingScreen({
   if (outcome) {
     return (
       <section className="card" aria-labelledby="speaking-title">
-        <h2 id="speaking-title">{t.title}</h2>
+        <h1 id="speaking-title">{t.title}</h1>
         {outcome.kind === "answered" ? (
           <TalkFeedback
             talk={outcome.talk}
@@ -140,12 +141,13 @@ export function SpeakingScreen({
             nextLabel={nextLabel}
           />
         ) : (
-          <>
-            <p role="status">{t.nothing}</p>
-            <button type="button" className="button" onClick={next}>
-              {t.again}
-            </button>
-          </>
+          <div role="status">
+            <StateView icon="empty" message={t.nothing}>
+              <button type="button" className="button" onClick={next}>
+                {t.again}
+              </button>
+            </StateView>
+          </div>
         )}
       </section>
     );

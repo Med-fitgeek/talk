@@ -8,6 +8,7 @@ import type {
 } from "@talk/shared";
 import { useEffect, useRef, useState } from "react";
 
+import { useStartAtTop } from "../exercise/useStartAtTop.ts";
 import type { ApiClient } from "../../api/client.ts";
 import { messages } from "../../i18n/index.ts";
 import { useOnline } from "../../network/useOnline.ts";
@@ -142,9 +143,18 @@ export function Feedback({
     timeLimitSeconds: drill.timeLimitSeconds,
   });
 
-  return (
-    <section className="card" aria-labelledby="feedback-title">
-      <h2 id="feedback-title">{t.title}</h2>
+  useStartAtTop(selfStep);
+
+  const evaluation: Partial<RepartieEvaluation> =
+    status.kind === "done"
+      ? status.evaluation
+      : status.kind === "evaluating"
+        ? preview(status.preview)
+        : {};
+  const techniqueName = (id: string) => drill.techniques.find((x) => x.id === id)?.name ?? id;
+
+  const said = (
+    <>
       <blockquote className="their-line">{drill.scenario.theirLine}</blockquote>
       {answered ? (
         <p>
@@ -154,21 +164,52 @@ export function Feedback({
       ) : (
         <p>{t.noAnswer}</p>
       )}
+    </>
+  );
+
+  return (
+    <section className="card" aria-labelledby="feedback-title">
+      <h1 id="feedback-title">{t.title}</h1>
 
       {selfStep === "rating" ? (
-        <SelfRating
-          criteria={selfCriteria}
-          scores={selfScores}
-          onChange={(key, score) => {
-            setSelfScores((current) => ({ ...current, [key]: score }));
-          }}
-          onSubmit={submitSelfEvaluation}
-          onSkip={() => {
-            setSelfStep("done");
-          }}
-        />
-      ) : (
         <>
+          {said}
+          <SelfRating
+            criteria={selfCriteria}
+            scores={selfScores}
+            onChange={(key, score) => {
+              setSelfScores((current) => ({ ...current, [key]: score }));
+            }}
+            onSubmit={submitSelfEvaluation}
+            onSkip={() => {
+              setSelfStep("done");
+            }}
+          />
+        </>
+      ) : (
+        <div aria-busy={status.kind === "evaluating"}>
+          {status.kind === "evaluating" && (
+            <p role="status" className="status loading">
+              {t.evaluating}
+            </p>
+          )}
+          {status.kind === "offline" && (
+            <p role="status" className="notice">
+              {t.offline}
+            </p>
+          )}
+          {status.kind === "failed" && (
+            <p role="alert" className="notice">
+              {status.message}
+            </p>
+          )}
+          {typeof evaluation.improvement === "string" && (
+            <div className="tip">
+              <h2>{t.improvement}</h2>
+              <p>{evaluation.improvement}</p>
+            </div>
+          )}
+          {said}
           <dl className="metrics">
             <dt>{td.latency}</dt>
             <dd>
@@ -187,18 +228,44 @@ export function Feedback({
               </>
             )}
           </dl>
-          <ol className="criteria">
-            <li>
-              <span className="criterion-name">{t.criteria.rapidite}</span>
-              <span className="criterion-score">
-                {rapidite === null ? td.unmeasured : t.score(rapidite)}
-              </span>
-              <p className="criterion-why">
-                {rapidite === null ? t.rapiditeUnmeasured : t.rapiditeMeasured}
-              </p>
-            </li>
-          </ol>
-          <EvaluationView status={status} drill={drill} selfEvaluation={selfEvaluation} />
+          <CriteriaList<CriterionKey | "rapidite">
+            criteria={{
+              rapidite: {
+                score: rapidite,
+                justification: rapidite === null ? t.rapiditeUnmeasured : t.rapiditeMeasured,
+              },
+              ...evaluation.criteria,
+            }}
+            self={selfEvaluation?.scores}
+          />
+          {Array.isArray(evaluation.modelAnswers) && evaluation.modelAnswers.length > 0 && (
+            <>
+              <h2>{t.modelAnswers}</h2>
+              <ul className="model-answers">
+                {evaluation.modelAnswers.map((model, index) =>
+                  typeof model.text === "string" ? (
+                    <li key={index}>
+                      {typeof model.technique === "string" && (
+                        <span className="tag">{techniqueName(model.technique)}</span>
+                      )}
+                      <p>{model.text}</p>
+                    </li>
+                  ) : null,
+                )}
+              </ul>
+            </>
+          )}
+          {status.kind === "done" && (
+            <p>
+              <span className="label">{t.detected} : </span>
+              {status.evaluation.detectedTechniques.length === 0
+                ? t.noneDetected
+                : status.evaluation.detectedTechniques.map(techniqueName).join(", ")}
+            </p>
+          )}
+          {status.kind === "done" && status.evaluation.privacyFlag && (
+            <p className="notice">{t.privacyFlag}</p>
+          )}
           {status.kind === "done" && (
             <DisputeButton
               onChange={(disputed) => {
@@ -206,81 +273,17 @@ export function Feedback({
               }}
             />
           )}
-        </>
+        </div>
       )}
 
       {selfStep === "done" && (
-        <button type="button" className="button" onClick={onNext}>
-          {nextLabel ?? td.next}
-        </button>
+        <div className="foot">
+          <button type="button" className="button" onClick={onNext}>
+            {nextLabel ?? td.next}
+          </button>
+        </div>
       )}
     </section>
-  );
-}
-
-function EvaluationView({
-  status,
-  drill,
-  selfEvaluation,
-}: {
-  status: Status;
-  drill: FlashDrill;
-  selfEvaluation: RepartieSelfEvaluation | null;
-}) {
-  if (status.kind === "no-answer") return null;
-  if (status.kind === "offline") return <p role="status">{t.offline}</p>;
-  if (status.kind === "failed") return <p role="alert">{status.message}</p>;
-
-  const evaluation: Partial<RepartieEvaluation> =
-    status.kind === "done" ? status.evaluation : preview(status.preview);
-  const techniqueName = (id: string) => drill.techniques.find((x) => x.id === id)?.name ?? id;
-
-  return (
-    <div aria-busy={status.kind === "evaluating"}>
-      <CriteriaList<CriterionKey>
-        criteria={evaluation.criteria ?? {}}
-        self={selfEvaluation?.scores}
-      />
-      {status.kind === "evaluating" && (
-        <p role="status" className="status">
-          {t.evaluating}
-        </p>
-      )}
-      {typeof evaluation.improvement === "string" && (
-        <>
-          <h3>{t.improvement}</h3>
-          <p>{evaluation.improvement}</p>
-        </>
-      )}
-      {Array.isArray(evaluation.modelAnswers) && evaluation.modelAnswers.length > 0 && (
-        <>
-          <h3>{t.modelAnswers}</h3>
-          <ul className="model-answers">
-            {evaluation.modelAnswers.map((model, index) =>
-              typeof model.text === "string" ? (
-                <li key={index}>
-                  {typeof model.technique === "string" && (
-                    <span className="tag">{techniqueName(model.technique)}</span>
-                  )}
-                  <p>{model.text}</p>
-                </li>
-              ) : null,
-            )}
-          </ul>
-        </>
-      )}
-      {status.kind === "done" && (
-        <p>
-          <span className="label">{t.detected} : </span>
-          {status.evaluation.detectedTechniques.length === 0
-            ? t.noneDetected
-            : status.evaluation.detectedTechniques.map(techniqueName).join(", ")}
-        </p>
-      )}
-      {status.kind === "done" && status.evaluation.privacyFlag && (
-        <p className="notice">{t.privacyFlag}</p>
-      )}
-    </div>
   );
 }
 

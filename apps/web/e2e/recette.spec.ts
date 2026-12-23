@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { openFormat, openPaths } from "./framework.ts";
+import { leaveExercise, openFormat, openPaths, writeAnswers } from "./framework.ts";
 
 // T5.0: the defects of the milestone 4 acceptance run, on a phone-sized screen.
 test.use({ viewport: { width: 375, height: 812 } });
@@ -24,7 +24,7 @@ test("the home screen of the first day announces no production time", async ({ p
 
 test("the Valider button of a written drill is on screen", async ({ page }) => {
   await openFormat(page, "Drill éclair");
-  await page.getByRole("radio", { name: "À l'écrit" }).check();
+  await writeAnswers(page);
   await page.getByRole("button", { name: "Lancer le drill" }).click();
   await expect(page.getByRole("textbox", { name: "Ta réponse" })).toBeFocused();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/2-drill.png` });
@@ -36,14 +36,17 @@ test("the Valider button of a written drill is on screen", async ({ page }) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/2-drill-clavier.png` });
 });
 
-test("the Parcours tab leads back to its home page", async ({ page }) => {
+test("an exercise has no tabs, and its cross leads back", async ({ page }) => {
   await openFormat(page, "Drill éclair");
   await expect(page.getByRole("button", { name: "Lancer le drill" })).toBeVisible();
-  // A look at another view keeps the exercise.
+  await expect(page.getByRole("button", { name: "Réglages" })).toHaveCount(0);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/3-exercice.png` });
+  await page.getByRole("button", { name: "Retour : Repartie" }).click();
+  // A look at another view keeps the page of the paths; a second tap leads to its home page.
   await page.getByRole("button", { name: "Réglages" }).click();
-  await page.getByRole("button", { name: "Parcours" }).click();
-  await expect(page.getByRole("button", { name: "Lancer le drill" })).toBeVisible();
-  await page.getByRole("button", { name: "Parcours" }).click();
+  await page.getByRole("button", { name: "Parcours", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Drill mélangé" })).toBeVisible();
+  await page.getByRole("button", { name: "Parcours", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Parcours" })).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/3-parcours.png` });
 });
@@ -78,6 +81,7 @@ test("an answer given offline is evaluated from the history", async ({ page, con
   await page.getByRole("textbox", { name: "Ta réponse" }).fill("Tu parles de quel délai ?");
   await page.getByRole("button", { name: "Valider" }).click();
   await context.setOffline(false);
+  await leaveExercise(page);
   await page.getByRole("button", { name: "Progression" }).click();
   await page.getByRole("button", { name: "Historique" }).click();
   await page.locator("summary").first().click();

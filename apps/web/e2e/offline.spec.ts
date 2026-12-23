@@ -3,8 +3,9 @@ import { type Page, expect, test } from "@playwright/test";
 import {
   PREP_SHIPPED,
   answerSteps,
-  introducePrep,
   chooseFormat,
+  introducePrep,
+  leaveExercise,
   openFormat,
   reloadFormat,
 } from "./framework.ts";
@@ -142,6 +143,7 @@ test("offline, what needs the network says so", async ({ page, context }) => {
   await context.setOffline(true);
   await reloadFormat(page);
 
+  await leaveExercise(page);
   await page.getByRole("button", { name: "Réglages" }).click();
   await expect(page.getByText("La transcription demande une connexion réseau.")).toBeVisible();
   await expect(page.getByText("Régler le rappel demande une connexion réseau.")).toBeVisible();

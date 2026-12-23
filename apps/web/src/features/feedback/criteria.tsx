@@ -1,5 +1,4 @@
 // The rubric as the learner sees it, shared by the exercises graded by Claude (F-60, F-61).
-import type { Criterion } from "@talk/shared";
 import { useId } from "react";
 
 import { messages } from "../../i18n/index.ts";
@@ -47,7 +46,7 @@ export function SelfRating<Key extends CriterionLabel>({
           ))}
         </fieldset>
       ))}
-      <div className="actions">
+      <div className="actions foot">
         <button type="button" className="button" disabled={!complete} onClick={onSubmit}>
           {t.selfSubmit}
         </button>
@@ -64,24 +63,55 @@ export function CriteriaList<Key extends CriterionLabel>({
   criteria,
   self,
 }: {
-  criteria: Partial<Record<Key, Partial<Criterion> | undefined>>;
+  /** A null score is one the app could not measure. */
+  criteria: Partial<Record<Key, ShownCriterion | undefined>>;
   self?: Partial<Record<Key, number | undefined>> | undefined;
 }) {
-  const entries = Object.entries(criteria) as [Key, Partial<Criterion> | undefined][];
+  const entries = (Object.entries(criteria) as [Key, ShownCriterion | undefined][]).flatMap(
+    ([key, criterion]) =>
+      criterion?.score === null || typeof criterion?.score === "number"
+        ? [{ key, score: criterion.score, justification: criterion.justification }]
+        : [],
+  );
+  const justified = entries.filter((entry) => entry.justification);
   return (
-    <ol className="criteria">
-      {entries.map(([key, criterion]) =>
-        typeof criterion?.score === "number" ? (
+    <>
+      <ol className="criteria">
+        {entries.map(({ key, score }) => (
           <li key={key}>
             <span className="criterion-name">{t.criteria[key]}</span>
-            <span className="criterion-score">{t.score(criterion.score)}</span>
+            <span className="dots" aria-hidden="true">
+              {[1, 2, 3].map((n) => (
+                <i key={n} data-on={score !== null && n <= score} />
+              ))}
+            </span>
+            <span className="criterion-score">
+              {score === null ? messages.flashDrill.unmeasured : t.score(score)}
+            </span>
             {self?.[key] !== undefined && (
               <span className="criterion-self">{t.yourScore(self[key])}</span>
             )}
-            {criterion.justification && <p className="criterion-why">{criterion.justification}</p>}
           </li>
-        ) : null,
+        ))}
+      </ol>
+      {justified.length > 0 && (
+        <details>
+          <summary>{t.why}</summary>
+          <dl className="justifications">
+            {justified.map(({ key, justification }) => (
+              <div key={key}>
+                <dt>{t.criteria[key]}</dt>
+                <dd>{justification}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
       )}
-    </ol>
+    </>
   );
+}
+
+export interface ShownCriterion {
+  score?: number | null | undefined;
+  justification?: string | undefined;
 }

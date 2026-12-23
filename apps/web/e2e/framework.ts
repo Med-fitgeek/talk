@@ -26,10 +26,26 @@ const ROUTES = {
 
 export type Format = keyof typeof ROUTES;
 
+/** An exercise has no tab bar: its cross leads out of it. */
+export async function leaveExercise(page: Page) {
+  const cross = page.locator(".quit:visible");
+  if ((await cross.count()) > 0) await cross.click();
+}
+
+/** Switches a drill or a talk to writing, from its intro. */
+export async function writeAnswers(page: Page) {
+  const spoken = page.getByRole("button", { name: "Répondre : à l'oral (changer)" });
+  const written = page.getByRole("button", { name: "Répondre : à l'écrit (changer)" });
+  await expect(spoken.or(written)).toBeVisible();
+  if (await spoken.isVisible()) await spoken.click();
+  await expect(written).toBeVisible();
+}
+
 /** The home page of the paths, from anywhere. */
 export async function openPaths(page: Page) {
   const tab = page.getByRole("button", { name: "Parcours", exact: true });
   const home = page.getByRole("heading", { name: "Parcours" });
+  await leaveExercise(page);
   // The first tap shows the tab as it was left; a second one leads back to its home page.
   await tab.click();
   if (!(await home.isVisible())) await tab.click();

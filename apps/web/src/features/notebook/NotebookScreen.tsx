@@ -17,6 +17,7 @@ import { type ApiClient, ApiError, api } from "../../api/client.ts";
 import { messages } from "../../i18n/index.ts";
 import { useOnline } from "../../network/useOnline.ts";
 import type { Store } from "../../storage/index.ts";
+import { ExerciseFrame } from "../exercise/ExerciseFrame.tsx";
 import { DrillScreen } from "../flash-drill/DrillScreen.tsx";
 import { FieldReminder } from "../privacy/PrivacyNotice.tsx";
 
@@ -151,10 +152,7 @@ export function NotebookScreen({
 
   if (step.kind === "play") {
     return (
-      <>
-        <button type="button" className="button button-secondary" onClick={cancel}>
-          {t.backToList}
-        </button>
+      <ExerciseFrame quitLabel={t.backToList} onQuit={cancel}>
         <DrillScreen
           // Only the variants of this entry.
           corpus={corpus.filter((entry) => entry.kind !== "scenario")}
@@ -165,7 +163,7 @@ export function NotebookScreen({
           store={store}
           client={client}
         />
-      </>
+      </ExerciseFrame>
     );
   }
 

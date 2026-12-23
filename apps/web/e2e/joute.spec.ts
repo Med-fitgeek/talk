@@ -1,7 +1,7 @@
 import { type Page, expect, test } from "@playwright/test";
 
 import { fakeJoute } from "./fakes.ts";
-import { openFormat } from "./framework.ts";
+import { leaveExercise, openFormat } from "./framework.ts";
 
 // T5.2b and T5.3 (F-21, F-14) on a phone-sized screen. /joute is answered here and the voice is
 // faked: e2e runs must not spend API credit, and headless Chrome reads nothing aloud.
@@ -83,6 +83,7 @@ test("a joute of 4 turns: the line is read before the chrono, then one debrief",
     Array(4).fill("fr-FR"),
   );
 
+  await leaveExercise(page);
   await page.getByRole("button", { name: "Progression" }).click();
   await page.getByRole("button", { name: "Historique" }).click();
   await page.locator("summary").first().click();
@@ -109,13 +110,14 @@ test("a failed debrief is asked again, on screen or from the history", async ({ 
   await page.getByRole("button", { name: "Redemander le debrief" }).click();
   await expect(page.getByRole("button", { name: "Redemander le debrief" })).toBeVisible();
 
+  await leaveExercise(page);
   await page.getByRole("button", { name: "Progression" }).click();
   await page.getByRole("button", { name: "Historique" }).click();
   await page.locator("summary").first().click();
   await page.getByRole("button", { name: "Demander le debrief de la joute" }).click();
   await expect(page.locator("details[open]").getByText("Termine sur une question.")).toBeVisible();
   // Every turn got its grades at once.
-  await page.locator("summary").nth(3).click();
+  await page.locator("summary").filter({ hasNotText: "Pourquoi ces notes" }).nth(3).click();
   await expect(page.getByRole("button", { name: /debrief/ })).toHaveCount(0);
 });
 

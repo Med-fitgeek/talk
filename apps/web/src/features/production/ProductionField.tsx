@@ -102,14 +102,7 @@ export function ProductionField({
           {recording ? messages.flashDrill.recording : messages.flashDrill.transcribing}
         </p>
       )}
-      <div className="actions">
-        <button
-          type="submit"
-          className="button"
-          disabled={recording || transcribing || text.trim() === ""}
-        >
-          {t.submit}
-        </button>
+      <div className="actions foot">
         {recorder.state.status !== "unsupported" && (online || recording) && (
           <button
             type="button"
@@ -127,6 +120,13 @@ export function ProductionField({
             {recording ? t.stop : t.dictate}
           </button>
         )}
+        <button
+          type="submit"
+          className="button"
+          disabled={recording || transcribing || text.trim() === ""}
+        >
+          {t.submit}
+        </button>
       </div>
     </form>
   );
