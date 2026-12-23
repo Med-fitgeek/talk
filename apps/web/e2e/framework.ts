@@ -12,13 +12,13 @@ export const PREP_STEPS = ["Point", "Raison", "Exemple", "Point"];
 
 /** How each format is reached from the home page of the paths. */
 const ROUTES = {
-  "Toutes les révisions": [/^Réviser tout/],
-  "Drill éclair": [/^Repartie/, "Drill mélangé"],
-  Joute: [/^Repartie/, "Joute"],
-  Carnet: [/^Repartie/, "Carnet"],
-  "Prise de parole": [/^Structuration/, /PREP/, "Prise de parole"],
+  "Toutes les révisions": ["Repartie", /^Réviser tout/],
+  "Drill éclair": ["Repartie", "Drill mélangé"],
+  Joute: ["Repartie", "Joute"],
+  Carnet: ["Repartie", "Carnet"],
+  "Prise de parole": ["Structuration", /PREP/, "Prise de parole"],
   "Production libre": [
-    /^Vocabulaire/,
+    "Vocabulaire",
     /mots et expressions (En cours|À découvrir|Acquise)/,
     "Production libre",
   ],
@@ -41,15 +41,18 @@ export async function writeAnswers(page: Page) {
   await expect(written).toBeVisible();
 }
 
-/** The home page of the paths, from anywhere. */
+/** The paths, from anywhere, on whatever category was last consulted. */
 export async function openPaths(page: Page) {
-  const tab = page.getByRole("button", { name: "Parcours", exact: true });
-  const home = page.getByRole("heading", { name: "Parcours" });
   await leaveExercise(page);
-  // The first tap shows the tab as it was left; a second one leads back to its home page.
-  await tab.click();
-  if (!(await home.isVisible())) await tab.click();
-  await expect(home).toBeVisible();
+  const panel = page.getByRole("dialog");
+  if (await panel.isVisible()) await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Parcours", exact: true }).click();
+  const categories = page.getByRole("navigation", { name: "Catégories" });
+  const back = page.locator(".back:visible");
+  // The notebook covers the categories.
+  await expect(categories.or(back)).toBeVisible();
+  if (await back.isVisible()) await back.click();
+  await expect(categories).toBeVisible();
 }
 
 export async function chooseFormat(page: Page, format: Format) {

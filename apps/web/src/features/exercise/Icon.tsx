@@ -10,6 +10,24 @@ const PATHS = {
   ),
   alert: <path d="M12 4l9 16H3zM12 10v4M12 17h.01" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  bolt: <path d="M13 3L5 14h6l-1 7 8-11h-6z" />,
+  route: (
+    <>
+      <circle cx="6" cy="19" r="2.5" />
+      <circle cx="18" cy="5" r="2.5" />
+      <path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </>
+  ),
+  frame: <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />,
+  quill: <path d="M4 20c2-8 8-14 16-16-1 8-7 13-13 13M4 20l7-7" />,
+  book: <path d="M5 4h14v16H7a2 2 0 0 1-2-2zM9 9h6M9 13h4" />,
+  duel: <path d="M4 5h10v7H8l-4 3zM16 9h4v9l-3-2h-6v-2" />,
   empty: <path d="M5 12h14" />,
 } satisfies Record<string, ReactNode>;
 

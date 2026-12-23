@@ -217,7 +217,11 @@ export const fr = {
     backToList: "Retour au carnet",
   },
   path: {
-    title: "Parcours",
+    categoriesLabel: "Catégories",
+    close: "Fermer",
+    show: "Voir",
+    hide: "Masquer",
+    levelAcquired: (n: number) => `${String(n)} sur ${String(n)} acquises`,
     reviewAll: (due: number) =>
       due === 0
         ? "Réviser tout (aucune carte due)"
@@ -230,7 +234,8 @@ export const fr = {
       vocabulaire: "Vocabulaire",
       figures: "Figures de style",
     },
-    count: (acquired: number, total: number) => `${String(acquired)} sur ${String(total)}`,
+    count: (acquired: number, total: number) =>
+      `${String(acquired)} sur ${String(total)} ${total > 1 ? "étapes acquises" : "étape acquise"}`,
     progressLabel: (category: string) => `Étapes acquises : ${category}`,
     currentStep: (name: string) => `En cours : ${name}`,
     nextStep: (name: string) => `À découvrir : ${name}`,
@@ -246,7 +251,6 @@ export const fr = {
     },
     allAcquired: "Toutes les étapes sont acquises.",
     noCurrent: "Aucune étape en cours.",
-    home: "Retour au parcours",
     back: (name: string) => `Retour : ${name}`,
     level: (n: number) => `Niveau ${String(n)}`,
     repartieLevels: {
@@ -268,7 +272,6 @@ export const fr = {
       "in-progress": "En cours",
       acquired: "Acquise",
     },
-    acquiredMark: "OK",
     levelName: {
       vocabulaire: (n: number) => `${String(n)} ${n > 1 ? "mots et expressions" : "mot"}`,
       figures: (n: number) => `${String(n)} ${n > 1 ? "figures" : "figure"}`,

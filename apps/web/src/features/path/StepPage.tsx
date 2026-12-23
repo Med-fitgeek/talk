@@ -14,6 +14,7 @@ import {
 import type { ReviewLogData } from "@talk/shared";
 
 import { messages } from "../../i18n/index.ts";
+import { Icon } from "../exercise/Icon.tsx";
 import { FrameworkSheet } from "../catalogue/FrameworkSheet.tsx";
 import { TechniqueSheet } from "../catalogue/TechniqueSheet.tsx";
 import { imposableTechniques } from "../reviews/review-states.ts";
@@ -30,6 +31,9 @@ interface StepPageProps {
   items: readonly ReviewItem[];
   log: readonly ReviewLogData[];
   onTrain: (choice: ExerciseChoice) => void;
+  onClose: () => void;
+  /** What opens a locked step. */
+  condition: string;
 }
 
 /** A step: what to understand, then the exercises limited to it (T6.3c). */
@@ -39,30 +43,42 @@ export function StepPage(props: StepPageProps) {
     states.find((s) => s.itemId === id && s.cardType === cardType)?.status ?? "new";
 
   return (
-    <article className="card" aria-labelledby="step-title">
+    <article aria-labelledby="step-title">
+      <div className="panel-head">
+        <span className="tag">{t.states[step.state]}</span>
+        <button type="button" className="quit" aria-label={t.close} onClick={props.onClose}>
+          <Icon name="close" />
+        </button>
+      </div>
       <h2 id="step-title">{stepName(step, category)}</h2>
-      <p className="tag">{t.states[step.state]}</p>
-      {step.kind === "technique" && (
+      {step.state === "locked" ? <p>{props.condition}</p> : <Training {...props} />}
+      {step.state !== "locked" && (
         <>
-          <Status
-            labels={messages.catalogue.status}
-            status={statusOf(step.id, TECHNIQUE_CARD_TYPE)}
-          />
-          <h3>{t.understand}</h3>
-          <TechniqueSheet technique={step.item} />
+          {step.kind === "technique" && (
+            <>
+              <Status
+                labels={messages.catalogue.status}
+                status={statusOf(step.id, TECHNIQUE_CARD_TYPE)}
+              />
+              <h3>{t.understand}</h3>
+              <TechniqueSheet technique={step.item} folded />
+            </>
+          )}
+          {step.kind === "framework" && (
+            <>
+              <Status
+                labels={messages.frameworks.status}
+                status={statusOf(step.id, FRAMEWORK_STEPS)}
+              />
+              <h3>{t.understand}</h3>
+              <FrameworkSheet framework={step.item} folded />
+            </>
+          )}
+          {step.kind === "level" && (
+            <Elements step={step} module={category === "figures" ? "figures" : "vocabulaire"} />
+          )}
         </>
       )}
-      {step.kind === "framework" && (
-        <>
-          <Status labels={messages.frameworks.status} status={statusOf(step.id, FRAMEWORK_STEPS)} />
-          <h3>{t.understand}</h3>
-          <FrameworkSheet framework={step.item} />
-        </>
-      )}
-      {step.kind === "level" && (
-        <Elements step={step} module={category === "figures" ? "figures" : "vocabulaire"} />
-      )}
-      <Training {...props} />
     </article>
   );
 }
@@ -106,9 +122,23 @@ function Training({ step, category, states, items, log, onTrain }: StepPageProps
         <p className="hint">{t.afterRecognition}</p>
       )}
       <div className="actions">
+        {next?.kind === "today" && (
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              onTrain({ format: "discover", itemId: next.itemId });
+            }}
+          >
+            {fresh || step.kind !== "level"
+              ? t.discover
+              : t.discoverMore[category === "figures" ? "figures" : "vocabulaire"]}
+          </button>
+        )}
         <button
           type="button"
-          className="button button-secondary"
+          // One primary action: the discovery when it is offered for a step not presented yet.
+          className={fresh && next?.kind === "today" ? "button button-secondary" : "button"}
           disabled={fresh || main.closed}
           onClick={() => {
             onTrain(main.choice);
@@ -125,19 +155,6 @@ function Training({ step, category, states, items, log, onTrain }: StepPageProps
             }}
           >
             {t.dueCards(t.cards[category], due)}
-          </button>
-        )}
-        {next?.kind === "today" && (
-          <button
-            type="button"
-            className="button"
-            onClick={() => {
-              onTrain({ format: "discover", itemId: next.itemId });
-            }}
-          >
-            {fresh || step.kind !== "level"
-              ? t.discover
-              : t.discoverMore[category === "figures" ? "figures" : "vocabulaire"]}
           </button>
         )}
       </div>

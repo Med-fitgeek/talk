@@ -42,12 +42,15 @@ test("an exercise has no tabs, and its cross leads back", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Réglages" })).toHaveCount(0);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/3-exercice.png` });
   await page.getByRole("button", { name: "Retour : Repartie" }).click();
-  // A look at another view keeps the page of the paths; a second tap leads to its home page.
+  // A look at another view keeps the category; a second tap changes nothing (ADR 0015).
   await page.getByRole("button", { name: "Réglages" }).click();
   await page.getByRole("button", { name: "Parcours", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Drill mélangé" })).toBeVisible();
+  await page.getByRole("button", { name: "Structuration" }).click();
   await page.getByRole("button", { name: "Parcours", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Parcours" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Structuration" })).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Parcours", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Structuration" })).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/3-parcours.png` });
 });
 
@@ -95,7 +98,7 @@ test("an answer given offline is evaluated from the history", async ({ page, con
 
 test("the PREP sheet addresses the learner as tu", async ({ page }) => {
   await openPaths(page);
-  await page.getByRole("button", { name: /^Structuration/ }).click();
+  await page.getByRole("button", { name: "Structuration" }).click();
   await page.getByRole("button", { name: /PREP/ }).click();
   const guidance = page.getByText("Pourquoi tu penses cela.");
   await expect(guidance).toBeVisible();
