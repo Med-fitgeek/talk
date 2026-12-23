@@ -1,5 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 
+import { fakeNotebook } from "./fakes.ts";
 import { openFree } from "./framework.ts";
 
 // T5.4 (F-23) on a phone-sized screen, fictitious data only. /anonymize and /generate are answered
@@ -7,44 +8,6 @@ import { openFree } from "./framework.ts";
 test.use({ viewport: { width: 375, height: 812 } });
 
 const SHOTS = process.env["SHOTS_DIR"];
-
-const sse = (data: unknown) => ({
-  status: 200,
-  headers: { "Content-Type": "text/event-stream", "Access-Control-Allow-Origin": "*" },
-  body: `event: done\ndata: ${JSON.stringify(data)}\n\n`,
-});
-
-async function fakeNotebook(page: Page) {
-  await page.route("**/anonymize", async (route) => {
-    if (route.request().method() !== "POST") return route.fallback();
-    return route.fulfill(
-      sse({
-        anonymization: {
-          context: "Point d'équipe avec un collègue, sur le suivi d'un dossier.",
-          theirLine: "Tu as encore oublié de prévenir le client ?",
-          myLine: "Euh, je crois pas.",
-          wishedLine: null,
-          privacyFlag: false,
-        },
-        promptVersion: "anonymize@1",
-        model: "claude-haiku-5-5",
-      }),
-    );
-  });
-  await page.route("**/generate", async (route) => {
-    if (route.request().method() !== "POST") return route.fallback();
-    return route.fulfill(
-      sse({
-        variants: [1, 2, 3].map((n) => ({
-          context: `Scène fictive ${String(n)}.`,
-          theirLine: `Réplique fictive ${String(n)} ?`,
-        })),
-        promptVersion: "notebook-variants@1",
-        model: "claude-haiku-5-5",
-      }),
-    );
-  });
-}
 
 /** Everything IndexedDB holds, as text. */
 function stored(page: Page) {

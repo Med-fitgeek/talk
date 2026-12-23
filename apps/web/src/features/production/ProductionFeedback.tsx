@@ -15,6 +15,7 @@ import { messages } from "../../i18n/index.ts";
 import { useOnline } from "../../network/useOnline.ts";
 import type { Store } from "../../storage/index.ts";
 import { CriteriaList, SelfRating } from "../feedback/criteria.tsx";
+import { DisputeButton } from "../feedback/DisputeButton.tsx";
 import { evaluationFailureMessage } from "../feedback/failure.ts";
 import { parsePartialJson } from "../feedback/partial-json.ts";
 import type { ProductionAnswer } from "./ProductionField.tsx";
@@ -155,6 +156,13 @@ export function ProductionFeedback({
             name={nameOf(item)}
             acquired={acquired}
           />
+          {status.kind === "done" && (
+            <DisputeButton
+              onChange={(disputed) => {
+                saveToAttempt({ disputed });
+              }}
+            />
+          )}
           <button type="button" className="button" onClick={onNext}>
             {nextLabel ?? t.another}
           </button>

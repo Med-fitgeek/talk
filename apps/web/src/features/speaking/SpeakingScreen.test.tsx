@@ -306,6 +306,17 @@ describe("feedback (F-60, F-61)", () => {
     );
   });
 
+  test("the evaluation can be marked unfair and unmarked (F-62)", async () => {
+    const { updates } = await answerAloud(10_000);
+    await click("Passer");
+    await click("Injuste");
+    await click("Injuste");
+    expect(updates.filter((u) => "disputed" in u)).toEqual([
+      { disputed: true },
+      { disputed: false },
+    ]);
+  });
+
   test("caps concision when the time aimed at is passed, and keeps Claude's grade", async () => {
     const { updates } = await answerAloud(70_000);
     await click("Passer");

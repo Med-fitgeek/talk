@@ -14,6 +14,7 @@ import { messages } from "../../i18n/index.ts";
 import { useOnline } from "../../network/useOnline.ts";
 import type { Store } from "../../storage/index.ts";
 import { CriteriaList, SelfRating } from "../feedback/criteria.tsx";
+import { DisputeButton } from "../feedback/DisputeButton.tsx";
 import { evaluationFailureMessage } from "../feedback/failure.ts";
 import { parsePartialJson } from "../feedback/partial-json.ts";
 import { TALK_CRITERIA, type TalkCriterion, talkGrades } from "./grades.ts";
@@ -167,6 +168,13 @@ export function TalkFeedback({
             answer={answer}
             acquired={acquired}
           />
+          {status.kind === "done" && (
+            <DisputeButton
+              onChange={(disputed) => {
+                saveToAttempt({ disputed });
+              }}
+            />
+          )}
           <button type="button" className="button" onClick={onNext}>
             {nextLabel ?? t.again}
           </button>

@@ -1,5 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 
+import { fakeJoute } from "./fakes.ts";
 import { openFree } from "./framework.ts";
 
 // T5.2b and T5.3 (F-21, F-14) on a phone-sized screen. /joute is answered here and the voice is
@@ -7,63 +8,6 @@ import { openFree } from "./framework.ts";
 test.use({ viewport: { width: 375, height: 812 } });
 
 const SHOTS = process.env["SHOTS_DIR"];
-
-const grade = { score: 2, justification: "Note de test." };
-const debrief = {
-  rubricVersion: "repartie-v1",
-  turns: [1, 2, 3, 4].map((turn) => ({
-    turn,
-    criteria: { pertinence: grade, ton: grade, concision: grade, effet: grade },
-    detectedTechniques: [],
-  })),
-  bestVersion: { turn: 2, technique: "technique.reformuler", text: "Une version plus nette." },
-  tip: "Termine sur une question.",
-  privacyFlag: false,
-};
-
-const sse = (data: unknown) => ({
-  status: 200,
-  headers: { "Content-Type": "text/event-stream", "Access-Control-Allow-Origin": "*" },
-  body: `event: done\ndata: ${JSON.stringify(data)}\n\n`,
-});
-
-/** Answers /joute; the first `failures` debriefs end in an error. */
-async function fakeJoute(page: Page, failures = 0) {
-  let left = failures;
-  await page.route("**/joute", async (route) => {
-    if (route.request().method() !== "POST") return route.fallback();
-    const { exchanges, turns } = route.request().postDataJSON() as {
-      exchanges: unknown[];
-      turns: number;
-    };
-    if (exchanges.length < turns) {
-      return route.fulfill(
-        sse({
-          kind: "reply",
-          reply: `Réplique ${String(exchanges.length + 1)} : et alors ?`,
-          promptVersion: "joute@1",
-          model: "claude-sonnet-5-5",
-        }),
-      );
-    }
-    if (left-- > 0) {
-      return route.fulfill({
-        status: 200,
-        headers: { "Content-Type": "text/event-stream", "Access-Control-Allow-Origin": "*" },
-        body: `event: error\ndata: {"error":"evaluation_failed"}\n\n`,
-      });
-    }
-    return route.fulfill(
-      sse({
-        kind: "debrief",
-        debrief,
-        promptVersion: "joute@1",
-        rubricVersion: "repartie-v1",
-        model: "claude-sonnet-5-5",
-      }),
-    );
-  });
-}
 
 declare global {
   interface Window {
