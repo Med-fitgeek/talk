@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { auditSampleSize, buildAudit, drawSample, seededRandom } from "./audit.ts";
+import { sheets, version } from "./version-fixture.ts";
 
 // specs/docs/content-validation.md: items 10 % (at least 3), anchors 20 % (at least 2).
 describe("auditSampleSize", () => {
@@ -176,5 +177,32 @@ theme: test
     expect(audit.items).toEqual({ total: 1, sample: ["topic.essai"] });
     expect(audit.anchors.total).toBe(0);
     expect(audit.sheet).toContain("# Fiche d'audit : lot du 2026-12-21 (topic)");
+  });
+});
+
+describe("buildAudit of the test items (ADR 0012)", () => {
+  test("draws only the items reserved for the tests, and no anchors", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "talk-audit-"));
+    const files = {
+      "SOURCES.md": "| Clé | Source |\n|---|---|\n| `redaction-interne` | R |\n",
+      ...sheets,
+      ...version(),
+    };
+    for (const [path, text] of Object.entries(files)) {
+      await mkdir(join(dir, path, ".."), { recursive: true });
+      await writeFile(join(dir, path), text);
+    }
+    const audit = await buildAudit({
+      contentDir: dir,
+      date: "2026-12-23",
+      seed: 1,
+      testItems: true,
+      anchors: [{ id: "x", prompt: "p", gradedBy: "agent-consensus", gradedAt: "2026-12-23" }],
+    });
+    // 5 scenarios, 2 topics, 10 sentences and 10 excerpts; the figure sheets are left out.
+    expect(audit.items.total).toBe(27);
+    expect(audit.items.sample).toHaveLength(3);
+    expect(audit.anchors.total).toBe(0);
+    expect(audit.sheet).toContain("versions de test");
   });
 });
