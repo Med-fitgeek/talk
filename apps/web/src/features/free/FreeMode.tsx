@@ -12,15 +12,20 @@ import { type ReactNode, useState } from "react";
 import { messages } from "../../i18n/index.ts";
 import type { Store } from "../../storage/index.ts";
 import { DrillScreen } from "../flash-drill/DrillScreen.tsx";
+import { JouteScreen } from "../joute/JouteScreen.tsx";
 import { ProductionScreen } from "../production/ProductionScreen.tsx";
-import { frameworkCatalogue, imposableTechniques } from "../reviews/review-states.ts";
+import {
+  frameworkCatalogue,
+  imposableTechniques,
+  techniqueCatalogue,
+} from "../reviews/review-states.ts";
 import { ReviewsScreen } from "../reviews/ReviewsScreen.tsx";
 import { SpeakingScreen } from "../speaking/SpeakingScreen.tsx";
 
 const t = messages.free;
 
 const FORMATS = {
-  repartie: ["drill", "imposed", "cards"],
+  repartie: ["drill", "imposed", "joute", "cards"],
   structuration: ["talk", "cards"],
   vocabulaire: ["cards", "production"],
   figures: ["cards", "production"],
@@ -164,6 +169,18 @@ function Exercise({
           states={states}
           store={store}
           onProduction={onProduction}
+        />
+      );
+    case "joute":
+      return (
+        <JouteScreen
+          corpus={corpus}
+          level={profile.levels.repartie}
+          techniques={techniqueCatalogue(corpus, profile.levels.repartie, unlocked)}
+          answerMode={profile.defaultAnswerMode}
+          onAnswerModeChange={onAnswerModeChange}
+          opponentVoice={profile.opponentVoice}
+          store={store}
         />
       );
     case "drill":

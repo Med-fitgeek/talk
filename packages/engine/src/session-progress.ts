@@ -77,16 +77,27 @@ export function recordSessionCard(plan: SessionPlan, card: CardRef): SessionPlan
 }
 
 /** An exercise of the session was answered. */
-export function recordSessionAttempt(plan: SessionPlan, exerciseType: ExerciseType): SessionPlan {
+export function recordSessionAttempt(
+  plan: SessionPlan,
+  exerciseType: ExerciseType,
+  /** Set on a turn of a joute. */
+  joute?: { turn: number; turns: number },
+): SessionPlan {
+  // A joute counts once, when its last turn is answered (ADR 0013).
+  const jouteDone = joute !== undefined && joute.turn === joute.turns;
   return {
     ...plan,
     steps: plan.steps.map((step) => {
+      if (step.kind === "warmup") return step;
       const counts =
-        exerciseType === "flash-drill"
-          ? step.kind === "repartie"
-          : step.kind === "production" &&
-            step.type === (exerciseType === "speaking" ? "talk" : "items");
-      return counts && step.kind !== "warmup" ? { ...step, done: step.done + 1 } : step;
+        step.kind === "repartie"
+          ? step.format === "joute"
+            ? exerciseType === "joute" && jouteDone
+            : exerciseType === "flash-drill"
+          : step.type === "talk"
+            ? exerciseType === "speaking"
+            : exerciseType === "production";
+      return counts ? { ...step, done: step.done + 1 } : step;
     }),
   };
 }

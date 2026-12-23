@@ -73,6 +73,17 @@ export const JouteDebrief = z.object({
 });
 export type JouteDebrief = z.infer<typeof JouteDebrief>;
 
+/** What one turn's attempt keeps of the debrief (ADR 0013). */
+export const JouteTurnEvaluation = JouteTurnGrade.omit({ turn: true }).extend({
+  rubricVersion: z.literal("repartie-v1"),
+  /** The debrief's one tip, on every turn. */
+  tip: z.string().min(1),
+  /** On the weakest turn only. */
+  betterVersion: z.object({ technique: z.string(), text: z.string().min(1) }).optional(),
+  privacyFlag: z.boolean(),
+});
+export type JouteTurnEvaluation = z.infer<typeof JouteTurnEvaluation>;
+
 // The end of the server-sent events of POST /joute; "delta" and "retry" are those of /evaluate.
 // The deltas of a reply are the character's line itself; those of a debrief are only a preview.
 export const JouteDone = z.discriminatedUnion("kind", [

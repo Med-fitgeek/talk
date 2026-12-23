@@ -46,6 +46,7 @@ import { ProgressScreen } from "./features/progress/ProgressScreen.tsx";
 import { ReminderSettings } from "./features/reminder/ReminderSettings.tsx";
 import { SessionScreen } from "./features/session/SessionScreen.tsx";
 import { DurationSettings } from "./features/settings/DurationSettings.tsx";
+import { VoiceSettings } from "./features/settings/VoiceSettings.tsx";
 import { Streak } from "./features/streak/Streak.tsx";
 import { messages } from "./i18n/index.ts";
 import { type Store, requestPersistentStorage, store as defaultStore } from "./storage/index.ts";
@@ -348,6 +349,10 @@ export function App({ store = defaultStore }: { store?: Store }) {
                 <DurationSettings
                   minutes={profile.sessionMinutes}
                   onChange={(sessionMinutes) => void updateProfile({ sessionMinutes })}
+                />
+                <VoiceSettings
+                  opponentVoice={profile.opponentVoice}
+                  onChange={(opponentVoice) => void updateProfile({ opponentVoice })}
                 />
                 <ReminderSettings
                   reminderTime={profile.reminderTime}

@@ -2,6 +2,7 @@
 // answers, when it has been evaluated.
 import {
   type Attempt,
+  JouteTurnEvaluation,
   ProductionEvaluation,
   ProductionSelfEvaluation,
   RepartieEvaluation,
@@ -20,9 +21,11 @@ export function AttemptDetail({ attempt }: { attempt: Attempt }) {
   const drill = RepartieEvaluation.safeParse(attempt.evaluation).data;
   const talk = StructurationEvaluation.safeParse(attempt.evaluation).data;
   const production = ProductionEvaluation.safeParse(attempt.evaluation).data;
+  const turn = JouteTurnEvaluation.safeParse(attempt.evaluation).data;
   const self = attempt.selfEvaluation;
   return (
     <>
+      {attempt.joute && <p className="hint">{t.turn(attempt.joute.turn, attempt.joute.turns)}</p>}
       <p>
         <span className="label">{t.yourAnswer} : </span>
         {attempt.answerText === "" ? t.noAnswer : attempt.answerText}
@@ -32,6 +35,19 @@ export function AttemptDetail({ attempt }: { attempt: Attempt }) {
           criteria={drill.criteria}
           self={RepartieSelfEvaluation.safeParse(self).data?.scores}
         />
+      )}
+      {turn && <CriteriaList criteria={turn.criteria} />}
+      {turn && (
+        <>
+          <h4>{tf.improvement}</h4>
+          <p>{turn.tip}</p>
+          {turn.betterVersion && (
+            <>
+              <h4>{messages.joute.betterVersion}</h4>
+              <p>{turn.betterVersion.text}</p>
+            </>
+          )}
+        </>
       )}
       {talk && (
         <CriteriaList

@@ -88,6 +88,34 @@ describe("weeklyProgress (F-55)", () => {
     expect(progress({ attempts: [silent] }).repartie.rapidite).toEqual([0]);
   });
 
+  test("plots the turns of a debriefed joute with the drills, a silent one counting 0", () => {
+    const { detectedTechniques, criteria, rubricVersion, privacyFlag } = drill([3, 3, 3, 3]);
+    const graded = { rubricVersion, criteria, detectedTechniques, tip: "Une piste.", privacyFlag };
+    const zero = drill([0, 0, 0, 0]).criteria;
+    const joute = (over: Partial<Attempt>) =>
+      attempt({
+        exerciseType: "joute",
+        prompt: { situation: "", instruction: "", constraints: ["timeLimitSeconds:20"] },
+        metrics: { latencyMs: 2000, wordsPerMinute: null },
+        ...over,
+      });
+    const { repartie, latencyMs } = progress({
+      attempts: [
+        joute({ evaluation: graded }),
+        joute({
+          answerText: "",
+          metrics: { latencyMs: null, wordsPerMinute: null },
+          evaluation: { ...graded, criteria: zero },
+        }),
+        // A joute left before its end: never debriefed, not plotted.
+        joute({ answerText: "", metrics: { latencyMs: null, wordsPerMinute: null } }),
+      ],
+    });
+    expect(repartie.ton).toEqual([1.5]);
+    expect(repartie.rapidite).toEqual([1.5]);
+    expect(latencyMs.voice).toEqual([2000]);
+  });
+
   test("runs from the first week with data to the current one, at most 12", () => {
     expect(progress({}).weeks).toEqual(["2026-12-21"]);
     expect(progress({ attempts: [attempt({ createdAt: LAST_WEEK })] }).weeks).toEqual([

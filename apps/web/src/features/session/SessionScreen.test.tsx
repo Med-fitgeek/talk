@@ -44,10 +44,24 @@ const scenario: CorpusEntry = {
   suggestedTechniques: ["technique.reformuler"],
 };
 const corpus = [technique, scenario];
+const persona: CorpusEntry = {
+  ...base,
+  id: "persona.client",
+  kind: "persona",
+  module: "repartie",
+  register: "pro-assertif",
+  name: "Le client",
+  role: "Client fictif.",
+  hiddenGoal: "Une remise.",
+  style: "Froid.",
+  aggressiveness: 2,
+  openingLines: ["C'est cher.", "Trop cher."],
+};
 
 const client = {
   transcribe: () => Promise.reject(new Error("no audio here")),
   evaluate: () => Promise.reject(new Error("no evaluation here")),
+  joute: () => Promise.reject(new Error("no joute here")),
 };
 
 let reviews: Reviews;
@@ -71,20 +85,26 @@ afterEach(async () => {
 });
 
 /** The screen with the state the app keeps for it. */
-function Harness() {
+function Harness({
+  entries = corpus,
+  api = client,
+}: {
+  entries?: CorpusEntry[];
+  api?: typeof client | NonNullable<Parameters<typeof SessionScreen>[0]["client"]>;
+}) {
   const [states, setStates] = useState<ReviewState[]>([]);
   const [log, setLog] = useState<ReviewLogData[]>([]);
   return (
     <SessionScreen
-      corpus={corpus}
-      items={reviewCatalogue(corpus, profile.levels, new Set())}
+      corpus={entries}
+      items={reviewCatalogue(entries, profile.levels, new Set())}
       profile={profile}
       states={states}
       unlocked={new Set()}
       reviews={reviews}
       log={log}
       store={store}
-      client={client}
+      client={api}
       onCardAnswer={async (state, answer) => {
         await store.recordCardReview(toStoredState(state), answer);
         setStates((current) => upsertState(current, state));
@@ -177,5 +197,61 @@ describe("daily session (F-50)", () => {
     });
     await click("Reprendre la session");
     expect(await screen.findByText("Repartie : 1 sur 4")).toBeInTheDocument();
+  });
+});
+
+describe("daily session with a joute (ADR 0013)", () => {
+  test("at level 2, the repartie step is a joute, counted once its debrief is reached", async () => {
+    profile = await store.updateProfile({
+      levels: { ...profile.levels, repartie: 2 },
+      opponentVoice: false,
+    });
+    const grade = { score: 2, justification: "Note." };
+    const api: Parameters<typeof SessionScreen>[0]["client"] = {
+      ...client,
+      joute: ({ exchanges, turns }) =>
+        Promise.resolve(
+          exchanges.length < turns
+            ? { kind: "reply", reply: "Et alors ?", promptVersion: "joute@1", model: "m" }
+            : {
+                kind: "debrief",
+                promptVersion: "joute@1",
+                rubricVersion: "repartie-v1",
+                model: "m",
+                debrief: {
+                  rubricVersion: "repartie-v1",
+                  turns: exchanges.map((_, i) => ({
+                    turn: i + 1,
+                    criteria: { pertinence: grade, ton: grade, concision: grade, effet: grade },
+                    detectedTechniques: [],
+                  })),
+                  bestVersion: { turn: 1, technique: technique.id, text: "Mieux." },
+                  tip: "Conclus.",
+                  privacyFlag: false,
+                },
+              },
+        ),
+    };
+    render(<Harness entries={[...corpus, persona]} api={api} />);
+    await click("Commencer la session");
+    await warmUp();
+    await click("Lancer la joute");
+    for (const turn of [1, 2, 3, 4]) {
+      await screen.findByRole("heading", { name: `Tour ${String(turn)} sur 4` });
+      fireEvent.change(await screen.findByRole("textbox", { name: "Ta réponse" }), {
+        target: { value: `Réponse ${String(turn)}` },
+      });
+      await click("Valider");
+    }
+    expect(await screen.findByText("Mieux.")).toBeInTheDocument();
+    await click("Continuer");
+
+    expect(await screen.findByText("Session terminée.")).toBeInTheDocument();
+    expect(screen.getByText("1 joute")).toBeInTheDocument();
+    expect(screen.getByText("Conclus.")).toBeInTheDocument();
+    const attempts = await store.listAttempts();
+    expect(attempts.map((a) => [a.joute?.turn, a.evaluation !== null]).sort()).toEqual(
+      [1, 2, 3, 4].map((turn) => [turn, true]),
+    );
   });
 });

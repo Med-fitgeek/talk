@@ -8,7 +8,12 @@ const t = messages.flashDrill;
  * Pedagogy rule 1: the drill names its objective, with the imposed technique if any. A technique
  * built on a framework asks explicitly for a short answer along its steps (F-32).
  */
-export function objective(drill: FlashDrill): string {
+export function objective(
+  drill: Pick<
+    FlashDrill,
+    "techniques" | "imposedTechniqueId" | "imposedFramework" | "timeLimitSeconds"
+  >,
+): string {
   const imposed = drill.techniques.find((x) => x.id === drill.imposedTechniqueId);
   const framework = drill.imposedFramework;
   if (framework) {

@@ -3,7 +3,13 @@ import { beforeAll, describe, expect, test } from "vitest";
 
 import type { ReviewItem } from "./review-session.ts";
 import { type ReviewState, type Reviews, createReviews, recordProduction } from "./review.ts";
-import { composeSession, dailySession, lastProductionType, summarizeSession } from "./session.ts";
+import {
+  composeSession,
+  dailySession,
+  lastProductionType,
+  lastRepartieFormat,
+  summarizeSession,
+} from "./session.ts";
 
 /** Only the fields the composition reads. */
 const entry = (id: string, module: string) =>
@@ -52,6 +58,7 @@ function compose(overrides: Partial<Parameters<typeof composeSession>[0]> = {}) 
     levels,
     log: [],
     lastProduction: null,
+    lastRepartie: null,
     now: tuesday,
     ...overrides,
   });
@@ -255,7 +262,7 @@ describe("summarizeSession: the closing, computed on the device", () => {
       ],
     };
     expect(summarizeSession(plan, [])).toEqual({
-      done: { cards: 1, talks: 0, productions: 2, drills: 4 },
+      done: { cards: 1, talks: 0, productions: 2, drills: 4, joutes: 0 },
       strength: null,
       weakness: null,
     });
@@ -340,5 +347,74 @@ describe("composeSession and the test versions (ADR 0012)", () => {
     const reserved = corpus.map((e) => (e === scenario || e === topic ? { ...e, form: 1 } : e));
     const plan = compose({ corpus: reserved as CorpusEntry[], states: [prepSeen()] });
     expect(plan.steps.map((s) => s.kind)).toEqual(["warmup"]);
+  });
+});
+
+describe("repartie step with the joute (ADR 0013)", () => {
+  const persona = {
+    ...entry("persona.client", "repartie"),
+    register: "pro-assertif",
+  } as CorpusEntry;
+  const withPersona = [...corpus, persona];
+  const level2 = { ...levels, repartie: 2 };
+  const repartie = (overrides: Partial<Parameters<typeof composeSession>[0]>) =>
+    step(compose({ corpus: withPersona, levels: level2, ...overrides }), "repartie");
+
+  test("is made of drills at level 1", () => {
+    expect(repartie({ levels })).toEqual({ kind: "repartie", count: 4, done: 0 });
+  });
+
+  test("alternates between a joute and drills from level 2", () => {
+    const joute = { kind: "repartie", format: "joute", count: 1, done: 0 };
+    expect(repartie({})).toEqual(joute);
+    expect(repartie({ lastRepartie: "drills" })).toEqual(joute);
+    expect(repartie({ lastRepartie: "joute" })).toEqual({ kind: "repartie", count: 4, done: 0 });
+  });
+
+  test("takes the one that has something to offer", () => {
+    expect(repartie({ corpus })).toEqual({ kind: "repartie", count: 4, done: 0 });
+    expect(
+      repartie({ corpus: withPersona.filter((e) => e !== scenario), lastRepartie: "joute" }),
+    ).toMatchObject({ format: "joute" });
+  });
+
+  test("remembers the format last played", () => {
+    const at = (day: string, format: "joute" | undefined, done: number) => ({
+      startedAt: new Date(`${day}T08:00:00Z`),
+      plan: {
+        minutes: 10 as const,
+        steps: [{ kind: "repartie" as const, ...(format ? { format } : {}), count: 4, done }],
+      },
+    });
+    expect(lastRepartieFormat([])).toBeNull();
+    expect(lastRepartieFormat([at("2026-12-20", "joute", 1), at("2026-12-21", undefined, 2)])).toBe(
+      "drills",
+    );
+    // A joute left before its end was not played.
+    expect(lastRepartieFormat([at("2026-12-21", "joute", 0), at("2026-12-20", "joute", 1)])).toBe(
+      "joute",
+    );
+  });
+
+  test("counts the joute in the closing, with its tip as the way forward", () => {
+    const attempt = {
+      answerMode: "text" as const,
+      metrics: { latencyMs: 1000, wordsPerMinute: null },
+      evaluation: {
+        rubricVersion: "repartie-v1",
+        criteria: { pertinence: mark(3), ton: mark(2), concision: mark(1), effet: mark(2) },
+        detectedTechniques: [],
+        tip: "Conclus par une question.",
+        privacyFlag: false,
+      },
+    };
+    const plan: SessionPlan = {
+      minutes: 10,
+      steps: [{ kind: "repartie", format: "joute", count: 1, done: 1 }],
+    };
+    expect(summarizeSession(plan, [attempt])).toMatchObject({
+      done: { joutes: 1, drills: 0 },
+      weakness: { criterion: "concision", improvement: "Conclus par une question." },
+    });
   });
 });
