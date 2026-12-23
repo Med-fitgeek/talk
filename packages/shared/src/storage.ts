@@ -38,6 +38,8 @@ export const Profile = Record.extend({
   opponentVoice: z.boolean(),
   /** Current level per module. */
   levels: z.record(ModuleId, z.number().int().min(1)),
+  /** The last repartie level whose opening the learner has seen (F-24); 1 when absent. */
+  seenRepartieLevel: z.number().int().min(1).optional(),
   privacyAcknowledgedAt: z.date().nullable(),
 });
 export type Profile = z.infer<typeof Profile>;

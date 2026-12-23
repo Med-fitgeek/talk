@@ -571,3 +571,7 @@ td {
 input[type="file"] {
   max-width: 100%;
 }
+
+.level-opened {
+  margin-bottom: 1rem;
+}

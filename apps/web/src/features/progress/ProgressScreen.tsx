@@ -19,6 +19,7 @@ import { techniqueCatalogue } from "../reviews/review-states.ts";
 import { Streak } from "../streak/Streak.tsx";
 import { format } from "./formats.ts";
 import { History } from "./History.tsx";
+import { LevelCard } from "./LevelCard.tsx";
 import { TestComparison } from "./TestComparison.tsx";
 import { WeeklyChart } from "./WeeklyChart.tsx";
 
@@ -140,7 +141,10 @@ export function ProgressScreen({
       {tab === "history" ? (
         <History attempts={data.attempts} onEvaluate={evaluate} />
       ) : (
-        <Curves data={data} now={now} />
+        <>
+          <LevelCard corpus={corpus} level={level} attempts={data.attempts} states={data.states} />
+          <Curves data={data} now={now} />
+        </>
       )}
     </>
   );

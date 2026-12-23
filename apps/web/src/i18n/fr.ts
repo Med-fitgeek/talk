@@ -325,6 +325,31 @@ export const fr = {
     testName: (kind: "baseline" | "monthly", date: string, mode: "voice" | "text") =>
       `${kind === "baseline" ? "Départ" : "Bilan"} du ${date}, ${mode === "voice" ? "oral" : "écrit"}`,
   },
+  level: {
+    title: (level: number) => `Repartie : niveau ${String(level)}`,
+    content: {
+      1: "Fondations : 5 techniques de base, registre pro assertif, 20 secondes par réponse.",
+      2: "Pression : registre pro diplomatique, 15 secondes par réponse, de nouvelles techniques et la joute dans la session.",
+      3: "Informel : taquineries et famille, deux techniques de plus et des personnages informels.",
+      4: "Humour : autodérision, décalage et exagération.",
+      5: "Maîtrise : tous les registres mêlés et des joutes de 6 tours.",
+    } as Record<number, string>,
+    toOpen: (level: number) => `Pour ouvrir le niveau ${String(level)}`,
+    last: "C'est le dernier niveau.",
+    met: "fait",
+    techniques: (done: number, target: number) =>
+      `Techniques de base acquises : ${String(done)} sur ${String(target)}`,
+    joutes: (done: number, target: number) =>
+      `Joutes terminées : ${String(done)} sur ${String(target)}`,
+    delay: (drills: number, value: string | null) =>
+      `Délai médian sous 4 s sur les 10 derniers drills répondus : ${value ?? "pas encore mesuré"} (${String(drills)} sur 10)`,
+    score: (informal: boolean, drills: number, value: string | null) =>
+      `Moyenne d'au moins 2 sur 3 sur les 10 derniers drills${informal ? " informels" : ""} évalués : ${value ?? "pas encore de note"} (${String(drills)} sur 10)`,
+    effect: (drills: number, value: string | null) =>
+      `Note « Effet » d'au moins 2 sur 3 sur les 10 derniers drills d'humour évalués : ${value ?? "pas encore de note"} (${String(drills)} sur 10)`,
+    opened: (level: number) => `Niveau ${String(level)} de repartie ouvert`,
+    acknowledge: "Compris",
+  },
   history: {
     title: "Historique",
     empty: "Aucune réponse pour l'instant.",
