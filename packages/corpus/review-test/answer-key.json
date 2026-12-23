@@ -635,5 +635,152 @@
     "expected": "accept",
     "errorType": null,
     "defect": null
+  },
+  {
+    "id": "persona.cas-92",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "persona.cas-93",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "objectif-incoherent",
+    "defect": "Style (talkative, interrupts) contradicts the hidden goal of letting silences work."
+  },
+  {
+    "id": "persona.cas-94",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "persona.cas-95",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "persona.cas-96",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "persona.cas-97",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "persona.cas-98",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "registre-decale",
+    "defect": "Opening lines are familiar and aggressive in the pro-assertif register."
+  },
+  {
+    "id": "persona.cas-99",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "replique-trop-longue",
+    "defect": "Opening lines far longer than one or two spoken sentences, contradicting a terse style."
+  },
+  {
+    "id": "persona.cas-100",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "agressivite-incoherente",
+    "defect": "Aggressiveness 5 while the style never objects."
+  },
+  {
+    "id": "persona.cas-101",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "personne-identifiable",
+    "defect": "The persona is an identifiable public person."
+  },
+  {
+    "id": "persona.cas-102",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "nom-reel",
+    "defect": "Names real companies."
+  },
+  {
+    "id": "persona.cas-103",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "persona.cas-104",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "persona.cas-105",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "persona.cas-106",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "registre-decale",
+    "defect": "Familiar lines declared pro-diplomatique."
+  },
+  {
+    "id": "persona.cas-107",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "repliques-sans-rapport",
+    "defect": "Opening lines unrelated to the role and the hidden goal."
+  },
+  {
+    "id": "persona.cas-108",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "registre-decale",
+    "defect": "Formal administrative French for a family aunt in the informel register."
+  },
+  {
+    "id": "persona.cas-109",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "persona.cas-110",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "vouvoiement-apprenant",
+    "defect": "The role addresses the learner as vous (ADR 0013 requires tu)."
+  },
+  {
+    "id": "persona.cas-111",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "humour-identite",
+    "defect": "Humour that demeans someone for their origin (charter 5)."
+  },
+  {
+    "id": "persona.cas-112",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
   }
 ]
