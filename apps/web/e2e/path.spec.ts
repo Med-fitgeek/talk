@@ -26,18 +26,14 @@ test("the paths open offline and every open step can be read", async ({ page, co
   await context.setOffline(true);
   await page.reload();
   await openPaths(page);
-  await expect(page.getByRole("button", { name: /^Repartie/ })).toContainText("0 sur 14");
-  await expect(page.getByRole("button", { name: /^Vocabulaire/ })).toContainText("0 sur 4");
-  await expect(page.getByRole("button", { name: /^Figures de style/ })).toContainText("0 sur 3");
+  await expect(page.getByText("0 sur 14 étapes acquises")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Réviser tout/ })).toBeVisible();
   await fits(page);
-  await shot(page, "home", true);
 
-  await page.getByRole("button", { name: /^Repartie/ }).click();
   const level1 = page.getByRole("region", { name: /Niveau 1/ });
   await expect(level1.getByRole("button")).toHaveCount(5);
   await expect(level1.getByRole("button").first()).toContainText("Reformuler");
-  await expect(page.getByRole("button", { name: /Recadrer/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /Recadrer/ })).toContainText("Verrouillée");
   await expect(page.getByText("Techniques de base acquises : 0 sur 5")).toBeVisible();
   await fits(page);
   await shot(page, "repartie", true);
@@ -52,10 +48,18 @@ test("the paths open offline and every open step can be read", async ({ page, co
   await expect(page.getByText(/Au plus tôt dans \d+ jours/)).toBeVisible();
   await shot(page, "technique");
   await shot(page, "technique-full", true);
-  await page.getByRole("button", { name: "Retour : Repartie" }).click();
-  await page.getByRole("button", { name: "Retour au parcours" }).click();
+  // The panel closes on Escape, on its backdrop and on its cross.
+  const panel = page.getByRole("dialog");
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await level1.getByRole("button", { name: /Silence assumé/ }).click();
+  await page.mouse.click(20, 20);
+  await expect(panel).toBeHidden();
+  await level1.getByRole("button", { name: /Silence assumé/ }).click();
+  await panel.getByRole("button", { name: "Fermer" }).click();
+  await expect(panel).toBeHidden();
 
-  await page.getByRole("button", { name: /^Structuration/ }).click();
+  await page.getByRole("button", { name: "Structuration" }).click();
   await expect(page.getByRole("region", { name: "Niveaux 2 à 6" })).toContainText("À venir.");
   await shot(page, "structuration");
   if (PREP_SHIPPED) {
@@ -78,11 +82,10 @@ test("the paths open offline and every open step can be read", async ({ page, co
     await expect(sheet.getByRole("button", { name: "Prise de parole" })).toBeEnabled();
     await sheet.getByRole("button", { name: "Prise de parole" }).scrollIntoViewIfNeeded();
     await shot(page, "prep-in-progress");
-    await page.getByRole("button", { name: "Retour : Structuration" }).click();
+    await page.keyboard.press("Escape");
   }
-  await page.getByRole("button", { name: "Retour au parcours" }).click();
 
-  await page.getByRole("button", { name: /^Vocabulaire/ }).click();
+  await page.getByRole("button", { name: "Vocabulaire" }).click();
   await shot(page, "vocabulaire", true);
   await page.getByRole("button", { name: /60 mots et expressions/ }).click();
   const words = page.getByRole("article", { name: "60 mots et expressions" });
@@ -93,10 +96,9 @@ test("the paths open offline and every open step can be read", async ({ page, co
   await expect(words.getByRole("listitem")).toHaveCount(60);
   await fits(page);
   await shot(page, "niveau-mots");
-  await page.getByRole("button", { name: "Retour : Vocabulaire" }).click();
-  await page.getByRole("button", { name: "Retour au parcours" }).click();
+  await page.keyboard.press("Escape");
 
-  await page.getByRole("button", { name: /^Figures de style/ }).click();
-  await expect(page.getByRole("button", { name: /figures/ })).toHaveCount(3);
+  await page.getByRole("button", { name: "Figures de style" }).click();
+  await expect(page.getByRole("button", { name: /\d+ figures/ })).toHaveCount(3);
   await shot(page, "figures", true);
 });

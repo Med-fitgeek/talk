@@ -34,16 +34,17 @@ describe("privacy notice (F-05)", () => {
   let counter = 0;
   beforeEach(() => {
     db = new TalkDatabase(`app-test-${String(counter++)}`);
+    localStorage.clear();
   });
   afterEach(async () => {
     db.close();
     await db.delete();
   });
 
-  /** The home page of the paths, then the buttons that lead to a page or an exercise. */
+  /** The paths, then the buttons that lead to a page or an exercise. */
   async function openPath(...names: (string | RegExp)[]) {
     fireEvent.click(await screen.findByRole("button", { name: "Parcours" }));
-    await screen.findByRole("heading", { name: "Parcours" });
+    await screen.findByRole("navigation", { name: "Catégories" });
     for (const name of names) fireEvent.click(screen.getByRole("button", { name }));
   }
   const reviewAll = () => openPath(/^Réviser tout/);
@@ -121,9 +122,9 @@ describe("privacy notice (F-05)", () => {
     expect(screen.getByRole("heading", { name: "Drill éclair", hidden: true })).not.toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Parcours" }));
     expect(screen.getByRole("heading", { name: "Drill éclair" })).toBeVisible();
-    // A second tap leads back to the home page.
+    // A second tap changes nothing (ADR 0015).
     fireEvent.click(screen.getByRole("button", { name: "Parcours" }));
-    expect(screen.getByRole("heading", { name: "Parcours" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Drill éclair" })).toBeVisible();
   });
 
   test("a framework is introduced first, and listed with its status (F-30)", async () => {
@@ -142,7 +143,7 @@ describe("privacy notice (F-05)", () => {
         expect(await store.listReviewStates()).toHaveLength(1);
       });
 
-      fireEvent.click(screen.getByRole("button", { name: "Parcours" }));
+      fireEvent.click(screen.getByRole("button", { name: "Retour : Repartie" }));
       await openPath(/^Structuration/, /Trois temps/);
       expect(screen.getByRole("article", { name: "Trois temps" })).toHaveTextContent(
         "En apprentissage",

@@ -1,9 +1,18 @@
+import { Section } from "./Section.tsx";
+
 /** The long explanation of a corpus item. */
-export function Notes({ title, body }: { title: string; body: string }) {
+export function Notes({
+  title,
+  body,
+  folded = false,
+}: {
+  title: string;
+  body: string;
+  folded?: boolean;
+}) {
   if (body.trim() === "") return null;
   return (
-    <>
-      <h3>{title}</h3>
+    <Section title={title} folded={folded}>
       {body
         .split(/\n\s*\n/)
         .map((paragraph) => paragraph.trim())
@@ -12,6 +21,6 @@ export function Notes({ title, body }: { title: string; body: string }) {
           // The body is Markdown; inline code marks are dropped for reading.
           <p key={paragraph}>{paragraph.replaceAll("`", "")}</p>
         ))}
-    </>
+    </Section>
   );
 }

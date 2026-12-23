@@ -1,203 +1,162 @@
-// T6.3b: the "Parcours" tab (specs/docs/parcours.md): the four categories, the path of each one,
-// and a page for each step, from which the exercises are reached.
+// T6.3b, T7.5: the "Parcours" tab (specs/docs/parcours.md): one page per category, the last one
+// consulted first; a step opens a panel over its path, from which its exercises are reached.
 import {
-  cardsLeftToday,
   type CategoryPath,
   learningPaths,
-  type LearningPaths,
   PATH_CATEGORIES,
   type PathCategory,
   type PathStep,
-  planReviews,
 } from "@talk/engine";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { messages } from "../../i18n/index.ts";
 import { ExerciseFrame } from "../exercise/ExerciseFrame.tsx";
+import { Icon, type IconName } from "../exercise/Icon.tsx";
 import { CategoryPage } from "./CategoryPage.tsx";
 import { Exercise, type ExerciseChoice, type ExerciseProps } from "./Exercise.tsx";
 import { stepName } from "./names.ts";
 import { StepPage } from "./StepPage.tsx";
+import { StepPanel } from "./StepPanel.tsx";
 
 const t = messages.path;
 
-type Page =
-  | { kind: "home" }
-  | { kind: "category"; category: PathCategory }
-  | { kind: "step"; category: PathCategory; stepId: string }
-  | { kind: "exercise"; choice: ExerciseChoice };
+const ICONS: Record<PathCategory, IconName> = {
+  repartie: "bolt",
+  structuration: "frame",
+  vocabulaire: "book",
+  figures: "quill",
+};
+
+/** A preference of this device: not part of the learner's data. */
+const LAST_CATEGORY = "talk.path.category";
+
+function lastCategory(): PathCategory {
+  const stored = localStorage.getItem(LAST_CATEGORY);
+  return PATH_CATEGORIES.find((category) => category === stored) ?? "repartie";
+}
+
+/** What opens a locked step: its framework, or the level before its own. */
+function lockedCondition(step: PathStep, path: CategoryPath, props: ExerciseProps): string {
+  const requires = step.kind === "technique" ? step.item.requires : undefined;
+  const framework = props.corpus.find((entry) => entry.id === requires);
+  if (framework?.kind === "framework") return t.requires(framework.name);
+  const previous = Math.max(1, ...path.steps.map((s) => s.level).filter((l) => l < step.level));
+  return t.opensAfter(previous);
+}
 
 export function PathScreen({ visible = true, ...props }: ExerciseProps & { visible?: boolean }) {
-  // The pages opened from the home page, each with the scroll position of the one it left.
-  const [trail, setTrail] = useState<{ page: Page; from: number }[]>([]);
+  const [category, setCategory] = useState(lastCategory);
+  const [stepId, setStepId] = useState<string | null>(null);
+  const [choice, setChoice] = useState<ExerciseChoice | null>(null);
+  /** Where the path was when an exercise was opened from it. */
   const scroll = useRef(0);
-  const page: Page = trail.at(-1)?.page ?? { kind: "home" };
-  const previous: Page = trail.at(-2)?.page ?? { kind: "home" };
   const paths = learningPaths({
     corpus: props.corpus,
     states: props.states,
     levels: props.profile.levels,
   });
+  const step = paths[category].steps.find((s) => s.id === stepId);
+
+  // The category in view may be past the edge of the row.
+  const row = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const pressed = row.current?.querySelector('[aria-pressed="true"]');
+    // jsdom has no scrolling.
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    pressed?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
+  }, [category, choice]);
 
   useLayoutEffect(() => {
-    window.scrollTo(0, scroll.current);
-  }, [trail.length]);
+    window.scrollTo(0, choice ? 0 : scroll.current);
+  }, [choice]);
 
-  function open(next: Page) {
-    const from = window.scrollY;
-    scroll.current = 0;
-    setTrail((current) => [...current, { page: next, from }]);
+  function train(next: ExerciseChoice) {
+    scroll.current = window.scrollY;
+    setChoice(next);
   }
 
   function back() {
-    scroll.current = trail.at(-1)?.from ?? 0;
-    setTrail((current) => current.slice(0, -1));
+    setChoice(null);
   }
 
-  const train = (choice: ExerciseChoice) => {
-    open({ kind: "exercise", choice });
-  };
-
-  if (page.kind === "home") {
-    return (
-      <Home
-        {...props}
-        paths={paths}
-        onReviewAll={() => {
-          train({ format: "cards" });
-        }}
-        onOpen={(category) => {
-          open({ kind: "category", category });
-        }}
-      />
-    );
+  function show(next: PathCategory) {
+    localStorage.setItem(LAST_CATEGORY, next);
+    setCategory(next);
+    window.scrollTo(0, 0);
   }
 
-  // The notebook is a list; only its drills are exercises.
-  if (page.kind === "exercise" && page.choice.format !== "notebook") {
+  if (choice) {
+    const label = t.back(step ? stepName(step, category) : t.categories[category]);
+    // The notebook is a list; only its drills are exercises.
+    if (choice.format !== "notebook") {
+      return (
+        <ExerciseFrame quitLabel={label} onQuit={back}>
+          <Exercise choice={choice} {...props} />
+        </ExerciseFrame>
+      );
+    }
     return (
-      <ExerciseFrame quitLabel={backLabel(previous, paths)} onQuit={back}>
-        <Exercise choice={page.choice} {...props} />
-      </ExerciseFrame>
+      <>
+        <button type="button" className="button button-secondary back" onClick={back}>
+          {label}
+        </button>
+        <Exercise choice={choice} {...props} />
+      </>
     );
   }
 
   return (
     <>
-      <button type="button" className="button button-secondary back" onClick={back}>
-        {backLabel(previous, paths)}
-      </button>
-      {page.kind === "exercise" && <Exercise choice={page.choice} {...props} />}
-      {page.kind === "category" && (
-        <CategoryPage
-          category={page.category}
-          path={paths[page.category]}
-          corpus={props.corpus}
-          profile={props.profile}
-          states={props.states}
-          store={props.store}
-          visible={visible}
-          onOpen={(stepId) => {
-            open({ kind: "step", category: page.category, stepId });
-          }}
-          onTrain={train}
-        />
-      )}
-      {page.kind === "step" && (
-        <Step
-          step={paths[page.category].steps.find((s) => s.id === page.stepId)}
-          category={page.category}
-          states={props.states}
-          items={props.items}
-          log={props.log}
-          onTrain={train}
-        />
-      )}
-    </>
-  );
-}
-
-function Step({
-  step,
-  ...rest
-}: Omit<Parameters<typeof StepPage>[0], "step"> & { step: PathStep | undefined }) {
-  return step ? <StepPage step={step} {...rest} /> : null;
-}
-
-/** An exercise is opened from a category or a step page: the way back names it. */
-function backLabel(previous: Page, paths: LearningPaths): string {
-  if (previous.kind === "category") return t.back(t.categories[previous.category]);
-  if (previous.kind === "step") {
-    const step = paths[previous.category].steps.find((s) => s.id === previous.stepId);
-    if (step) return t.back(stepName(step, previous.category));
-  }
-  return t.home;
-}
-
-/** The step in progress, or what comes next, in one line. */
-function currentLine(path: CategoryPath, category: PathCategory): string {
-  const { current } = path;
-  if (!current) return path.acquired === path.total ? t.allAcquired : t.noCurrent;
-  if (current.kind === "level") {
-    const module = category === "figures" ? "figures" : "vocabulaire";
-    return t.currentLevel(
-      current.level,
-      t.seen[module](current.seen),
-      t.acquired[module](current.acquired),
-    );
-  }
-  const name = stepName(current, category);
-  return current.state === "in-progress" ? t.currentStep(name) : t.nextStep(name);
-}
-
-function Home({
-  paths,
-  items,
-  states,
-  log,
-  onReviewAll,
-  onOpen,
-}: ExerciseProps & {
-  paths: LearningPaths;
-  onReviewAll: () => void;
-  onOpen: (category: PathCategory) => void;
-}) {
-  const now = new Date();
-  const due = planReviews({ items, states, now, limit: cardsLeftToday(log, now) }).cards.length;
-  return (
-    <section aria-labelledby="path-title">
-      <h2 id="path-title" className="page-title">
-        {t.title}
-      </h2>
-      <button type="button" className="button" onClick={onReviewAll}>
-        {t.reviewAll(due)}
-      </button>
-      {PATH_CATEGORIES.map((category) => {
-        const path: CategoryPath = paths[category];
-        const name = t.categories[category];
-        return (
+      <nav ref={row} className="categories" aria-label={t.categoriesLabel}>
+        {PATH_CATEGORIES.map((other) => (
           <button
-            key={category}
+            key={other}
             type="button"
-            className="card category-row"
+            aria-pressed={other === category}
             onClick={() => {
-              onOpen(category);
+              show(other);
             }}
           >
-            <span className="category-head">
-              <span className="category-name">{name}</span>
-              <span className="hint">{t.count(path.acquired, path.total)}</span>
-            </span>
-            <progress
-              className="path-progress"
-              aria-label={t.progressLabel(name)}
-              value={path.acquired}
-              max={Math.max(path.total, 1)}
-            />
-            <span className="hint">{currentLine(path, category)}</span>
+            <Icon name={ICONS[other]} />
+            {t.categories[other]}
           </button>
-        );
-      })}
-    </section>
+        ))}
+      </nav>
+      <CategoryPage
+        key={category}
+        category={category}
+        path={paths[category]}
+        corpus={props.corpus}
+        profile={props.profile}
+        states={props.states}
+        items={props.items}
+        log={props.log}
+        store={props.store}
+        visible={visible}
+        onOpen={setStepId}
+        onTrain={train}
+      />
+      {step && (
+        <StepPanel
+          labelledBy="step-title"
+          onClose={() => {
+            setStepId(null);
+          }}
+        >
+          <StepPage
+            step={step}
+            condition={lockedCondition(step, paths[category], props)}
+            category={category}
+            states={props.states}
+            items={props.items}
+            log={props.log}
+            onTrain={train}
+            onClose={() => {
+              setStepId(null);
+            }}
+          />
+        </StepPanel>
+      )}
+    </>
   );
 }

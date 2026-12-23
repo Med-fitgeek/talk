@@ -16,7 +16,7 @@ test("a written talk is recorded once PREP was presented, offline", async ({ pag
 
   // T6.3c: the step's talk waits for the framework to be discovered.
   await openPaths(page);
-  await page.getByRole("button", { name: /^Structuration/ }).click();
+  await page.getByRole("button", { name: "Structuration" }).click();
   await page.getByRole("button", { name: /PREP/ }).click();
   await expect(page.getByRole("button", { name: "Prise de parole" })).toBeDisabled();
   const speaking = page.getByRole("region", { name: "Prise de parole" });

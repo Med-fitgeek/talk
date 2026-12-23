@@ -75,8 +75,6 @@ export function App({ store = defaultStore }: { store?: Store }) {
   // The last of "today" and "path" seen stays mounted under the other views, so that an exercise
   // in progress survives a look elsewhere. The two are never mounted together.
   const [practice, setPractice] = useState<"today" | "path">("today");
-  /** Counts the returns to the home page of the paths. */
-  const [pathHome, setPathHome] = useState(0);
 
   useEffect(() => {
     void store.getProfile().then(setProfile);
@@ -226,8 +224,6 @@ export function App({ store = defaultStore }: { store?: Store }) {
   }
 
   function open(target: View) {
-    // A second tap on "Parcours" leads back to its home page; coming from another view does not.
-    if (target === "path" && view === "path") setPathHome((n) => n + 1);
     setView(target);
     // The tabs are reachable from anywhere in a view; the next one starts at its top.
     document.documentElement.scrollTop = 0;
@@ -352,7 +348,6 @@ export function App({ store = defaultStore }: { store?: Store }) {
               <div hidden={view !== "path"}>
                 <PathScreen
                   visible={view === "path"}
-                  key={pathHome}
                   corpus={corpus}
                   notebook={notebook}
                   onNotebookAdd={addToNotebook}
