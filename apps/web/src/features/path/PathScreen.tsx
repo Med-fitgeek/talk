@@ -10,6 +10,7 @@ import {
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { messages } from "../../i18n/index.ts";
+import { showWhole } from "../nav/show-whole.ts";
 import { ExerciseFrame } from "../exercise/ExerciseFrame.tsx";
 import { Icon, type IconName } from "../exercise/Icon.tsx";
 import { CategoryPage } from "./CategoryPage.tsx";
@@ -113,6 +114,7 @@ export function PathScreen({ visible = true, ...props }: ExerciseProps & { visib
             key={other}
             type="button"
             aria-pressed={other === category}
+            onFocus={showWhole}
             onClick={() => {
               show(other);
             }}

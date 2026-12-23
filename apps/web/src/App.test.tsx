@@ -203,6 +203,7 @@ describe("privacy notice (F-05)", () => {
     });
     expect(screen.getByRole("heading", { name: "Test du micro" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Rappel quotidien" })).toBeInTheDocument();
+    expect(screen.getByText(/écran d'accueil depuis le menu/)).toBeInTheDocument();
   });
 
   test("a step trains on itself once discovered (T6.3c)", async () => {

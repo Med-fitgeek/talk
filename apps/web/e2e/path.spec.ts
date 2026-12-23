@@ -52,6 +52,8 @@ test("the paths open offline and every open step can be read", async ({ page, co
   const panel = page.getByRole("dialog");
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
+  // Focus goes back to the step that opened the panel.
+  await expect(level1.getByRole("button", { name: /Silence assumé/ })).toBeFocused();
   await level1.getByRole("button", { name: /Silence assumé/ }).click();
   await page.mouse.click(20, 20);
   await expect(panel).toBeHidden();
