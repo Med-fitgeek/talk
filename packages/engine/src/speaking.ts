@@ -59,7 +59,11 @@ export function pickTopic({
 }): Topic | null {
   const topics = corpus.filter(
     (entry): entry is Topic =>
-      entry.kind === "topic" && entry.status === "validated" && entry.level <= level,
+      entry.kind === "topic" &&
+      entry.status === "validated" &&
+      entry.level <= level &&
+      // Reserved for a test (ADR 0012).
+      entry.form === undefined,
   );
   const unused = topics.filter((topic) => !recentTopicIds.includes(topic.id));
   if (unused.length > 0) return unused[Math.floor(random() * unused.length)] ?? null;

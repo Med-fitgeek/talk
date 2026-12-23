@@ -334,3 +334,11 @@ describe("summarizeSession: the closing, computed on the device", () => {
     expect(summary([production(null)]).weakness?.improvement).toBe("Un meilleur exemple.");
   });
 });
+
+describe("composeSession and the test versions (ADR 0012)", () => {
+  test("counts neither a reserved scenario nor a reserved topic", () => {
+    const reserved = corpus.map((e) => (e === scenario || e === topic ? { ...e, form: 1 } : e));
+    const plan = compose({ corpus: reserved as CorpusEntry[], states: [prepSeen()] });
+    expect(plan.steps.map((s) => s.kind)).toEqual(["warmup"]);
+  });
+});

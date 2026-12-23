@@ -21,6 +21,8 @@ export const CONTENT_KINDS = [
   "persona",
   "scenario",
   "topic",
+  "sentence",
+  "excerpt",
 ] as const;
 export type ContentKind = (typeof CONTENT_KINDS)[number];
 
@@ -40,6 +42,18 @@ const Base = z.strictObject({
   order: z.number().int().min(1).optional(),
   sources: z.array(z.string()).default([]), // keys of content/SOURCES.md
 });
+
+/**
+ * A test version (ADR 0012). An item carrying a form is reserved for the start test and the
+ * check-ups: training never offers it.
+ */
+export const Form = z.union([z.literal(1), z.literal(2), z.literal(3)]);
+export type Form = z.infer<typeof Form>;
+
+const oneBracket = text.regex(
+  /^[^[\]]*\[[^[\]]+\][^[\]]*$/,
+  "exactly one vague word between brackets",
+);
 
 export const Technique = Base.extend({
   kind: z.literal("technique"),
@@ -106,9 +120,7 @@ export const Word = Base.extend({
   theme: text,
   frequency: z.number().nonnegative().optional(), // per million, open lexical database
   // "Mot plus précis" card (F-40): a sentence whose vague word, between brackets, this word replaces.
-  vagueSentence: text
-    .regex(/^[^[\]]*\[[^[\]]+\][^[\]]*$/, "exactly one vague word between brackets")
-    .optional(),
+  vagueSentence: oneBracket.optional(),
 });
 
 export type Word = z.infer<typeof Word>;
@@ -153,6 +165,7 @@ export const Scenario = Base.extend({
   context: text,
   theirLine: text,
   suggestedTechniques: z.array(z.string()), // technique ids
+  form: Form.optional(),
 });
 
 /** A question to speak on (ADR 0011), in the structuration module. */
@@ -160,10 +173,38 @@ export const Topic = Base.extend({
   kind: z.literal("topic"),
   question: text,
   theme: text,
+  form: Form.optional(),
+});
+
+/** A vague sentence to make precise, in a test (ADR 0012). */
+export const Sentence = Base.extend({
+  kind: z.literal("sentence"),
+  form: Form,
+  sentence: oneBracket,
+  partOfSpeech: text,
+  accepted: z.array(text).min(3), // dictionary forms
+});
+
+/** A passage whose figure the learner names, in a test (ADR 0012). */
+export const Excerpt = Base.extend({
+  kind: z.literal("excerpt"),
+  form: Form,
+  text,
+  figure: text, // id of a validated figure
 });
 
 export const ContentItem = z
-  .discriminatedUnion("kind", [Technique, Framework, Word, Figure, Persona, Scenario, Topic])
+  .discriminatedUnion("kind", [
+    Technique,
+    Framework,
+    Word,
+    Figure,
+    Persona,
+    Scenario,
+    Topic,
+    Sentence,
+    Excerpt,
+  ])
   .check((ctx) => {
     // A validation trace exists exactly when the item is validated: an item sent back to draft
     // after an audit must not keep a misleading one.

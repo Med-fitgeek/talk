@@ -48,7 +48,9 @@ export function pickFlashDrill({
     (entry) => entry.module === "repartie" && entry.status === "validated",
   );
   const scenarios = repartie.filter(
-    (entry): entry is ScenarioEntry => entry.kind === "scenario" && entry.level <= level,
+    (entry): entry is ScenarioEntry =>
+      // A scenario with a form is reserved for a test (ADR 0012).
+      entry.kind === "scenario" && entry.level <= level && entry.form === undefined,
   );
   const techniques = repartie.filter(
     (entry): entry is TechniqueEntry =>

@@ -1,5 +1,5 @@
 // pnpm review:score <report.md> [kind] — scores a review-content report against the reviewer test set
-// (TC.3). Exits 1 when the reviewer misses the section 5 thresholds.
+// (TC.3). `from=<n>` in place of the kind scores the cases numbered n and above. Exits 1 when the reviewer misses the section 5 thresholds.
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
@@ -13,7 +13,11 @@ if (!reportPath) {
 const keyPath = resolve(import.meta.dirname, "../review-test/answer-key.json");
 const kind = process.argv[3];
 const all = JSON.parse(await readFile(keyPath, "utf8")) as KeyEntry[];
-const key = kind ? all.filter((entry) => entry.id.startsWith(`${kind}.`)) : all;
+const from = /^from=(\d+)$/.exec(kind ?? "")?.[1];
+const key = all.filter((entry) => {
+  if (from !== undefined) return Number(entry.id.split("cas-")[1]) >= Number(from);
+  return kind === undefined || entry.id.startsWith(`${kind}.`);
+});
 if (key.length === 0) {
   console.error(`No test case for kind "${kind ?? ""}"`);
   process.exit(2);

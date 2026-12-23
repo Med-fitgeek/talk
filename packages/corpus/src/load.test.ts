@@ -5,6 +5,7 @@ import { basename, join, resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 
 import { loadCorpus, validatedEntries, validationCounts } from "./load.ts";
+import { figures, head, sheets, version } from "./version-fixture.ts";
 
 const SPECS_CONTENT = resolve(import.meta.dirname, "../../../specs/content");
 const SOURCES = "| Clé | Source |\n|---|---|\n| `redaction-interne` | Rédaction originale |\n";
@@ -292,5 +293,104 @@ describe("rejects", () => {
         expect.stringContaining("Unknown kind folder"),
       ]),
     );
+  });
+});
+
+describe("excerpts (ADR 0012)", () => {
+  const excerpt = (status: string) => `---
+id: excerpt.mer
+kind: excerpt
+module: figures
+level: 1
+version: 1
+status: ${status}
+${status === "validated" ? "validatedBy: agent\nvalidatedAt: 2026-12-23\n" : ""}form: 1
+text: Ce dossier est un marécage.
+figure: figure.metaphore
+---
+`;
+  const figure = (status: string) => `---
+id: figure.metaphore
+kind: figure
+module: figures
+level: 1
+version: 1
+status: ${status}
+${status === "validated" ? "validatedBy: user\nvalidatedAt: 2026-12-17\n" : ""}name: Métaphore
+family: analogie
+definition: Désigner une chose par une autre.
+effect: Image.
+oralUse: En réunion.
+classicExamples: [un, deux]
+conversationExamples: [un, deux]
+---
+`;
+
+  test("names a figure that exists, validated when the excerpt is", async () => {
+    const missing = await loadCorpus(await corpusDir({ "excerpt/mer.md": excerpt("draft") }));
+    expect(missing.errors.map((e) => e.message)).toEqual(['figure: no figure "figure.metaphore"']);
+
+    const early = await loadCorpus(
+      await corpusDir({
+        "excerpt/mer.md": excerpt("validated"),
+        "figure/metaphore.md": figure("draft"),
+      }),
+    );
+    expect(early.errors.filter((e) => e.file.startsWith("excerpt")).map((e) => e.message)).toEqual([
+      'figure: "figure.metaphore" is not validated yet',
+    ]);
+
+    const fine = await loadCorpus(
+      await corpusDir({
+        "excerpt/mer.md": excerpt("validated"),
+        "figure/metaphore.md": figure("validated"),
+      }),
+    );
+    // One validated excerpt alone is not a full version: only its own file is looked at here.
+    expect(fine.errors.filter((e) => e.file.startsWith("excerpt"))).toEqual([]);
+  });
+});
+
+describe("test version counts (ADR 0012)", () => {
+  const errorsOf = async (files: Record<string, string>) =>
+    (await loadCorpus(await corpusDir({ ...sheets, ...files }))).errors.map(
+      (e) => `${e.file}: ${e.message}`,
+    );
+
+  test("accepts complete versions, and none at all", async () => {
+    expect(await errorsOf({})).toEqual([]);
+    expect(await errorsOf({ ...version(1), ...version(2) })).toEqual([]);
+  });
+
+  test("counts the validated items of a version once one of them is validated", async () => {
+    const files = version();
+    delete files["topic/t1-0.md"];
+    files["sentence/p1-0.md"] = `${head("sentence", "p1-0", "vocabulaire", "draft")}form: 1
+sentence: Il faut [faire] ça.
+partOfSpeech: verbe
+accepted: [a, b, c]
+---
+`;
+    expect(await errorsOf(files)).toEqual([
+      "test version 1: 1 topic, expected 2",
+      "test version 1: 9 sentence, expected 10",
+    ]);
+  });
+
+  test("requires the four registers and ten different figures", async () => {
+    const files = version();
+    files["scenario/s1-2.md"] = (files["scenario/s1-2.md"] ?? "").replace("informel", "humour");
+    files["excerpt/e1-f9.md"] = (files["excerpt/e1-f9.md"] ?? "").replace("figure.f9", "figure.f8");
+    expect(await errorsOf(files)).toEqual([
+      "test version 1: no scenario in the informel register",
+      "test version 1: excerpts must show 10 different figures",
+    ]);
+  });
+
+  test("requires the same figures in every version", async () => {
+    const other = [...figures.slice(0, 9), "f10"];
+    expect(await errorsOf({ ...version(1), ...version(2, other) })).toEqual([
+      "test version 2: excerpts must show the same figures as version 1",
+    ]);
   });
 });

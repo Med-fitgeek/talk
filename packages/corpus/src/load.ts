@@ -6,6 +6,8 @@ import {
   ContentItem,
   type ContentKind,
   type CorpusEntry,
+  Form,
+  Register,
   type ValidatedBy,
 } from "@talk/shared";
 import { parse as parseYaml } from "yaml";
@@ -62,6 +64,7 @@ export async function loadCorpus(contentDir: string): Promise<Corpus> {
 
   checkLinks(entries, sourceKeys, errors);
   checkOrders(entries, errors);
+  checkTestVersions(entries, errors);
   return { entries, errors };
 }
 
@@ -152,6 +155,18 @@ function checkLinks(entries: CorpusEntry[], sourceKeys: Set<string>, errors: Cor
     }
   }
   for (const entry of entries) {
+    if (entry.kind !== "excerpt") continue;
+    const target = byId.get(entry.figure);
+    if (target?.kind !== "figure") {
+      errors.push({ file: fileOf(entry), message: `figure: no figure "${entry.figure}"` });
+    } else if (entry.status === "validated" && target.status !== "validated") {
+      errors.push({
+        file: fileOf(entry),
+        message: `figure: "${entry.figure}" is not validated yet`,
+      });
+    }
+  }
+  for (const entry of entries) {
     if (entry.kind !== "technique" || entry.requires === undefined) continue;
     const target = byId.get(entry.requires);
     if (target?.kind !== "framework") {
@@ -214,6 +229,44 @@ function checkOrders(entries: CorpusEntry[], errors: CorpusError[]) {
       });
     } else {
       seen.set(key, entry.id);
+    }
+  }
+}
+
+/** How many validated items of each kind a test version holds (ADR 0012). */
+const VERSION_COUNTS = { scenario: 5, topic: 2, sentence: 10, excerpt: 10 } as const;
+
+/** A version is checked as soon as one of its items is validated. */
+function checkTestVersions(entries: CorpusEntry[], errors: CorpusError[]) {
+  let reference: { form: Form; figures: string } | null = null;
+  for (const form of Form.options.map((option) => option.value)) {
+    const items = entries.filter(
+      (entry) => entry.status === "validated" && "form" in entry && entry.form === form,
+    );
+    if (items.length === 0) continue;
+    const report = (message: string) => {
+      errors.push({ file: `test version ${String(form)}`, message });
+    };
+    for (const [kind, expected] of Object.entries(VERSION_COUNTS)) {
+      const found = items.filter((entry) => entry.kind === kind).length;
+      if (found !== expected) report(`${String(found)} ${kind}, expected ${String(expected)}`);
+    }
+    for (const register of Register.options) {
+      if (!items.some((entry) => entry.kind === "scenario" && entry.register === register)) {
+        report(`no scenario in the ${register} register`);
+      }
+    }
+    const figures = items.flatMap((entry) => (entry.kind === "excerpt" ? [entry.figure] : []));
+    // A missing excerpt is already reported by the count.
+    if (figures.length !== VERSION_COUNTS.excerpt) continue;
+    if (new Set(figures).size !== figures.length) {
+      report(`excerpts must show ${String(VERSION_COUNTS.excerpt)} different figures`);
+      continue;
+    }
+    const set = figures.sort().join();
+    reference ??= { form, figures: set };
+    if (set !== reference.figures) {
+      report(`excerpts must show the same figures as version ${String(reference.form)}`);
     }
   }
 }

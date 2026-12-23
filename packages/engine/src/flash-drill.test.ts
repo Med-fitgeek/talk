@@ -185,3 +185,24 @@ describe("drill à technique imposée, asked for in free mode (F-51)", () => {
     expect(pickFlashDrill({ ...input, imposeTechnique: true })).toBeNull();
   });
 });
+
+describe("pickFlashDrill and the test versions (ADR 0012)", () => {
+  const scenario = (slug: string, form?: number) =>
+    ({
+      id: `scenario.${slug}`,
+      kind: "scenario",
+      module: "repartie",
+      level: 1,
+      status: "validated",
+      suggestedTechniques: [],
+      ...(form === undefined ? {} : { form }),
+    }) as unknown as CorpusEntry;
+
+  test("never offers a scenario reserved for a test", () => {
+    const pick = (corpus: CorpusEntry[]) =>
+      pickFlashDrill({ corpus, level: 1, recentScenarioIds: [], random: () => 0 })?.scenario.id ??
+      null;
+    expect(pick([scenario("reserve", 2)])).toBeNull();
+    expect(pick([scenario("reserve", 2), scenario("libre")])).toBe("scenario.libre");
+  });
+});
