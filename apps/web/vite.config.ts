@@ -5,8 +5,8 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
 
-const THEME_COLOR = "#1f3a5f";
-const BACKGROUND_COLOR = "#f7f5f0";
+// A manifest holds one colour: the light background. index.html gives the browser both themes.
+const BACKGROUND_COLOR = "#fafafa";
 
 export default defineConfig({
   plugins: [
@@ -20,7 +20,12 @@ export default defineConfig({
       srcDir: "src-sw",
       filename: "sw.ts",
       // Icons, favicon and apple-touch-icon generated at build time from public/favicon.svg.
-      pwaAssets: { preset: "minimal-2023", image: "public/favicon.svg" },
+      pwaAssets: {
+        preset: "minimal-2023",
+        image: "public/favicon.svg",
+        // It would add a single theme-color meta over the two of index.html.
+        injectThemeColor: false,
+      },
       manifest: {
         id: "/",
         name: "Talk",
@@ -31,7 +36,7 @@ export default defineConfig({
         start_url: "/",
         scope: "/",
         display: "standalone",
-        theme_color: THEME_COLOR,
+        theme_color: BACKGROUND_COLOR,
         background_color: BACKGROUND_COLOR,
       },
       injectManifest: {

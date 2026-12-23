@@ -42,6 +42,7 @@ import {
   toStoredState,
   upsertState,
 } from "./features/reviews/review-states.ts";
+import { TabBar, type View } from "./features/nav/TabBar.tsx";
 import { LevelOpened } from "./features/progress/LevelOpened.tsx";
 import { ProgressScreen } from "./features/progress/ProgressScreen.tsx";
 import { ReminderSettings } from "./features/reminder/ReminderSettings.tsx";
@@ -51,9 +52,6 @@ import { VoiceSettings } from "./features/settings/VoiceSettings.tsx";
 import { Streak } from "./features/streak/Streak.tsx";
 import { messages } from "./i18n/index.ts";
 import { type Store, requestPersistentStorage, store as defaultStore } from "./storage/index.ts";
-
-const VIEWS = ["today", "path", "progress", "settings"] as const;
-type View = (typeof VIEWS)[number];
 
 export function App({ store = defaultStore }: { store?: Store }) {
   const {
@@ -232,6 +230,8 @@ export function App({ store = defaultStore }: { store?: Store }) {
     // A second tap on "Parcours" leads back to its home page; coming from another view does not.
     if (target === "path" && view === "path") setPathHome((n) => n + 1);
     setView(target);
+    // The tabs are reachable from anywhere in a view; the next one starts at its top.
+    document.documentElement.scrollTop = 0;
     if (target === "today" || target === "path") setPractice(target);
   }
 
@@ -286,10 +286,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
 
   return (
     <main className="app">
-      <h1>{messages.app.name}</h1>
-      <p className="tagline">{messages.app.tagline}</p>
-      <p className="hint">{messages.status.install}</p>
-      <p role="status" className="status">
+      <p role="status" className="status app-status">
         {offlineReady ? messages.status.offlineReady : ""}
       </p>
       {profile &&
@@ -299,21 +296,6 @@ export function App({ store = defaultStore }: { store?: Store }) {
           />
         ) : (
           <>
-            <nav className="tabs" aria-label={messages.nav.label}>
-              {VIEWS.map((target) => (
-                <button
-                  key={target}
-                  type="button"
-                  className="tab"
-                  aria-current={view === target ? "page" : undefined}
-                  onClick={() => {
-                    open(target);
-                  }}
-                >
-                  {messages.nav[target]}
-                </button>
-              ))}
-            </nav>
             {profile.levels.repartie > (profile.seenRepartieLevel ?? 1) && (
               <LevelOpened
                 level={profile.levels.repartie}
@@ -409,6 +391,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
                 <DataSettings store={store} />
               </>
             )}
+            <TabBar view={view} onOpen={open} />
           </>
         ))}
     </main>

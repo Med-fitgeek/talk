@@ -11,13 +11,8 @@ function frenchDate(isoDay: string): string {
   return dateFormatter.format(new Date(`${isoDay}T00:00:00Z`));
 }
 export const fr = {
-  app: {
-    name: "Talk",
-    tagline: "Repartie, structure, vocabulaire : quelques minutes par jour.",
-  },
   status: {
     offlineReady: "L'app est prête à fonctionner hors-ligne.",
-    install: "Pour l'installer, ajoute-la à l'écran d'accueil depuis le menu du navigateur.",
   },
   privacy: {
     title: "Avant de commencer",
