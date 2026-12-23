@@ -1,10 +1,22 @@
+/* "Atelier" tokens (specs/docs/design.md, section 3). The theme follows the device. */
 :root {
-  --color-text: #1b1b1b;
-  --color-muted: #4a4a4a;
-  --color-bg: #f7f5f0;
-  --color-accent: #1f3a5f;
-  color-scheme: light;
+  --bg: #fafafa;
+  --card: #fff;
+  --ink: #111113;
+  --muted: #5c5c63;
+  --line: #e4e4e7;
+  --line-strong: #c4c4ca;
+  --soft: #f0f0f2;
+  --accent: #46258f;
+  --on-accent: #fff;
+  --danger: #b42318;
+  --good: #1f7a3d;
+  --radius-card: 1.375rem;
+  --radius-field: 0.875rem;
+  color-scheme: light dark;
   font-family:
+    ui-rounded,
+    "SF Pro Rounded",
     system-ui,
     -apple-system,
     "Segoe UI",
@@ -12,8 +24,27 @@
     sans-serif;
   font-size: 100%;
   line-height: 1.5;
-  color: var(--color-text);
-  background: var(--color-bg);
+  color: var(--ink);
+  background: var(--bg);
+  accent-color: var(--accent);
+  /* A focused element scrolls above the tab bar, not under it. */
+  scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b0b0c;
+    --card: #17171a;
+    --ink: #f4f4f5;
+    --muted: #a1a1aa;
+    --line: #2a2a2f;
+    --line-strong: #48484f;
+    --soft: #222227;
+    --accent: #b8a4ff;
+    --on-accent: #160a3d;
+    --danger: #ff8f86;
+    --good: #6fdc96;
+  }
 }
 
 *,
@@ -27,72 +58,89 @@ body {
   min-height: 100dvh;
 }
 
+button {
+  color: inherit;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+a {
+  color: var(--accent);
+}
+
 .app {
-  max-width: 40rem;
+  max-width: 430px;
   margin: 0 auto;
-  padding: max(1.5rem, env(safe-area-inset-top)) 1.25rem max(1.5rem, env(safe-area-inset-bottom));
+  padding: max(1.125rem, env(safe-area-inset-top)) max(1.125rem, env(safe-area-inset-right))
+    calc(6rem + env(safe-area-inset-bottom)) max(1.125rem, env(safe-area-inset-left));
 }
 
-h1 {
-  margin: 0 0 0.5rem;
-  font-size: 2rem;
-  color: var(--color-accent);
-}
-
-.tagline {
-  margin: 0 0 1.5rem;
-  font-size: 1.125rem;
+/* Announced when the app is ready offline; takes no room before that. */
+.app-status {
+  margin: 0;
+  font-size: 0.875rem;
 }
 
 .hint,
 .status {
-  color: var(--color-muted);
+  color: var(--muted);
 }
 
 .card {
   margin-top: 1.5rem;
   padding: 1.25rem;
-  border-radius: 0.75rem;
-  background: #fff;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--card);
 }
 
 .card h2 {
   margin: 0 0 0.5rem;
-  font-size: 1.25rem;
+  font-size: 1.3125rem;
+  line-height: 1.25;
 }
 
 .notice {
-  padding: 0.75rem;
-  border-left: 4px solid var(--color-accent);
-  background: #eef2f7;
-  font-size: 0.9375rem;
+  padding: 0.875rem;
+  border-radius: 1rem;
+  background: var(--soft);
+  font-size: 0.875rem;
 }
 
 .button {
   width: 100%;
-  min-height: 3rem;
+  min-height: 3.375rem;
   padding: 0.75rem 1rem;
-  border: 0;
-  border-radius: 0.5rem;
-  background: var(--color-accent);
-  color: #fff;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
   font: inherit;
-  font-weight: 600;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.button + .button {
+  margin-top: 0.5rem;
+}
+
+/* A grid already spaces its buttons. */
+.actions .button,
+.path-formats .button {
+  margin-top: 0;
 }
 
 .button:disabled {
   opacity: 0.5;
 }
 
-.button:focus-visible,
-textarea:focus-visible {
-  outline: 3px solid #f0b429;
-  outline-offset: 2px;
-}
-
 .button-stop {
-  background: #a4262c;
+  background: var(--danger);
+  color: var(--card);
 }
 
 .field {
@@ -101,12 +149,25 @@ textarea:focus-visible {
   margin-top: 1rem;
 }
 
+textarea,
+input[type="time"],
+input[type="text"],
+select {
+  max-width: 100%;
+  min-height: 3.25rem;
+  padding: 0.5rem 0.875rem;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-field);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  /* 17px at least, so that iOS does not zoom on focus. */
+  font-size: 1.0625rem;
+}
+
 textarea {
   width: 100%;
-  padding: 0.5rem;
-  border: 1px solid #8a8a8a;
-  border-radius: 0.5rem;
-  font: inherit;
+  padding-block: 0.75rem;
 }
 
 .words {
@@ -117,7 +178,7 @@ textarea {
 .word-time {
   display: inline-block;
   min-width: 4.5rem;
-  color: var(--color-muted);
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -128,26 +189,9 @@ textarea {
 }
 
 .button-secondary {
-  border: 2px solid var(--color-accent);
+  border-color: var(--line-strong);
   background: transparent;
-  color: var(--color-accent);
-}
-
-input[type="time"],
-input[type="text"],
-select {
-  min-height: 3rem;
-  padding: 0.5rem;
-  border: 1px solid #8a8a8a;
-  border-radius: 0.5rem;
-  font: inherit;
-}
-
-input[type="time"]:focus-visible,
-input[type="text"]:focus-visible,
-select:focus-visible {
-  outline: 3px solid #f0b429;
-  outline-offset: 2px;
+  color: var(--ink);
 }
 
 .tag {
@@ -155,9 +199,10 @@ select:focus-visible {
   margin: 0 0 0.75rem;
   padding: 0.125rem 0.625rem;
   border-radius: 999px;
-  background: #eef2f7;
-  color: var(--color-accent);
+  background: var(--soft);
+  color: var(--ink);
   font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .label {
@@ -166,10 +211,13 @@ select:focus-visible {
 
 .their-line {
   margin: 1rem 0;
-  padding: 0.75rem 1rem;
-  border-left: 4px solid var(--color-accent);
-  font-size: 1.25rem;
-  font-weight: 600;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem 1.5rem 1.5rem;
+  background: var(--card);
+  font-size: 1.4375rem;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 .timer {
@@ -177,7 +225,7 @@ select:focus-visible {
   font-size: 2.5rem;
   font-variant-numeric: tabular-nums;
   text-align: center;
-  color: var(--color-accent);
+  color: var(--accent);
 }
 
 /* While a drill is answered, everything down to "Valider" fits above a phone's keyboard. */
@@ -209,7 +257,7 @@ select:focus-visible {
 }
 
 .card-answering .their-line {
-  padding-block: 0.25rem;
+  padding-block: 0.375rem;
   font-size: 1.125rem;
 }
 
@@ -246,7 +294,7 @@ select:focus-visible {
 }
 
 .metrics dt {
-  color: var(--color-muted);
+  color: var(--muted);
 }
 
 .metrics dd {
@@ -266,7 +314,7 @@ select:focus-visible {
   align-items: baseline;
   gap: 0.25rem 0.75rem;
   padding: 0.625rem 0;
-  border-bottom: 1px solid #e6e2d9;
+  border-bottom: 1px solid var(--line);
 }
 
 .criterion-name {
@@ -277,18 +325,18 @@ select:focus-visible {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  color: var(--color-accent);
+  color: var(--accent);
 }
 
 .criterion-self {
-  color: var(--color-muted);
+  color: var(--muted);
   font-size: 0.875rem;
 }
 
 .criterion-why {
   flex-basis: 100%;
   margin: 0;
-  color: var(--color-muted);
+  color: var(--muted);
 }
 
 .self-rating .choice {
@@ -316,7 +364,7 @@ select:focus-visible {
 .field-hint {
   display: block;
   margin-top: 0.25rem;
-  color: var(--color-muted);
+  color: var(--muted);
   font-size: 0.875rem;
 }
 
@@ -334,13 +382,13 @@ select:focus-visible {
 }
 
 .button-right {
-  background: #2e6b3a;
-  color: #fff;
+  background: var(--good);
+  color: var(--card);
 }
 
 .button-wrong {
-  background: #8a2b2b;
-  color: #fff;
+  background: var(--danger);
+  color: var(--card);
 }
 
 .button:disabled.button-right,
@@ -351,7 +399,7 @@ select:focus-visible {
 .imposed {
   margin: 0 0 0.75rem;
   font-weight: 600;
-  color: var(--color-accent);
+  color: var(--accent);
 }
 
 .tabs {
@@ -365,17 +413,76 @@ select:focus-visible {
   min-width: 0;
   min-height: 2.75rem;
   padding: 0 0.25rem;
-  border: 1px solid var(--color-accent);
-  border-radius: 0.5rem;
-  background: #fff;
-  color: var(--color-accent);
+  border: 1.5px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--card);
   font: inherit;
   font-size: 0.875rem;
+  font-weight: 700;
 }
 
 .tab[aria-current="page"] {
-  background: var(--color-accent);
-  color: #fff;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+/* The four views of the app, within reach of the thumb. */
+.tab-bar {
+  position: fixed;
+  z-index: 1;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 0.375rem max(0.5rem, env(safe-area-inset-right))
+    calc(0.375rem + env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+
+.tab-bar button {
+  display: flex;
+  min-width: 0;
+  min-height: 3.25rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.75rem;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.71875rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.tab-bar button[aria-current="page"] {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.tab-bar svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+/* On a wide screen the bar stays as narrow as the column above it. */
+@media (min-width: 431px) {
+  .tab-bar {
+    max-width: 430px;
+    margin: 0 auto;
+    border-inline: 1px solid var(--line);
+  }
+}
+
+/* A keyboard that shrinks the screen leaves no room for the bar while typing. */
+@media (max-height: 32rem) {
+  body:has(textarea:focus, input[type="text"]:focus) .tab-bar {
+    display: none;
+  }
 }
 
 .technique-list {
@@ -393,7 +500,7 @@ select:focus-visible {
   gap: 1rem;
   padding: 0.5rem 0;
   border: 0;
-  border-bottom: 1px solid #e6e2d9;
+  border-bottom: 1px solid var(--line);
   background: none;
   font: inherit;
   text-align: left;
@@ -404,18 +511,18 @@ select:focus-visible {
   padding: 0.125rem 0.5rem;
   border-radius: 999px;
   font-size: 0.8125rem;
-  background: #eef2f7;
-  color: var(--color-muted);
+  background: var(--soft);
+  color: var(--muted);
 }
 
 .badge-recognized {
-  background: #e3efe5;
-  color: #2e6b3a;
+  box-shadow: inset 0 0 0 1px var(--good);
+  color: var(--good);
 }
 
 .badge-acquired {
-  background: #2e6b3a;
-  color: #fff;
+  background: var(--good);
+  color: var(--card);
 }
 
 .examples {
@@ -443,7 +550,7 @@ select:focus-visible {
 
 .session-progress {
   margin: 1.5rem 0 -0.5rem;
-  color: var(--color-muted);
+  color: var(--muted);
   font-weight: 600;
 }
 
@@ -460,7 +567,7 @@ select:focus-visible {
 }
 
 .session-steps li[data-done="true"] {
-  color: var(--color-muted);
+  color: var(--muted);
 }
 
 .streak {
@@ -507,29 +614,29 @@ summary {
 }
 
 .chart text {
-  font-size: 12px;
-  fill: var(--color-muted);
+  font-size: 0.75rem;
+  fill: var(--muted);
 }
 
 .chart-grid,
 .chart-axis {
-  stroke: #d9d6cf;
+  stroke: var(--line);
 }
 
 .chart-change {
-  stroke: var(--color-muted);
+  stroke: var(--muted);
   stroke-dasharray: 4 3;
 }
 
 .chart-line {
   fill: none;
-  stroke: var(--color-accent);
+  stroke: var(--accent);
   stroke-width: 2;
 }
 
 .chart-point {
-  fill: var(--color-accent);
-  stroke: #fff;
+  fill: var(--accent);
+  stroke: var(--card);
   stroke-width: 2;
 }
 
@@ -547,7 +654,7 @@ caption {
 th,
 td {
   padding: 0.25rem 0;
-  border-bottom: 1px solid #d9d6cf;
+  border-bottom: 1px solid var(--line);
 }
 
 th {
@@ -561,7 +668,7 @@ td {
 
 .attempt-date {
   display: block;
-  color: var(--color-muted);
+  color: var(--muted);
 }
 
 .attempt .badge {
@@ -586,22 +693,22 @@ input[type="file"] {
 }
 
 .dispute button[aria-pressed="true"] {
-  background: var(--color-accent);
-  color: #fff;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 /* The learning paths (T6.3b). */
 .page-title {
-  margin: 1.5rem 0 1rem;
-  font-size: 1.5rem;
-  color: var(--color-accent);
+  margin: 0 0 1rem;
+  font-size: 1.875rem;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
 }
 
 .category-row {
   display: grid;
   width: 100%;
   gap: 0.5rem;
-  border: 0;
   font: inherit;
   text-align: left;
   color: inherit;
@@ -625,19 +732,19 @@ input[type="file"] {
   border: 0;
   border-radius: 0.25rem;
   overflow: hidden;
-  background: #e4e0d7;
+  background: var(--line);
 }
 
 .path-progress::-webkit-progress-bar {
-  background: #e4e0d7;
+  background: var(--line);
 }
 
 .path-progress::-webkit-progress-value {
-  background: var(--color-accent);
+  background: var(--accent);
 }
 
 .path-progress::-moz-progress-bar {
-  background: var(--color-accent);
+  background: var(--accent);
 }
 
 .path-formats {
@@ -648,7 +755,8 @@ input[type="file"] {
 
 .path-formats .button {
   padding: 0.5rem 0.25rem;
-  background: #fff;
+  background: var(--card);
+  font-size: 0.875rem;
 }
 
 .path-level {
@@ -657,9 +765,11 @@ input[type="file"] {
 
 .path-level h3 {
   margin: 0 0 0.25rem;
-  font-size: 0.9375rem;
+  font-size: 0.78125rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--color-muted);
+  color: var(--muted);
 }
 
 .path-level .hint {
@@ -700,10 +810,10 @@ ul.hint {
   height: 2.75rem;
   align-items: center;
   justify-content: center;
-  border: 3px solid var(--color-accent);
+  border: 3px solid var(--accent);
   border-radius: 50%;
-  background: #fff;
-  color: var(--color-accent);
+  background: var(--card);
+  color: var(--accent);
   font-weight: 700;
 }
 
@@ -711,8 +821,9 @@ ul.hint {
   flex: 1;
   display: grid;
   padding: 0.625rem 0.875rem;
-  border-radius: 0.625rem;
-  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+  background: var(--card);
 }
 
 .path-name {
@@ -721,31 +832,25 @@ ul.hint {
 
 .path-state {
   font-size: 0.8125rem;
-  color: var(--color-muted);
+  color: var(--muted);
 }
 
 .path-step-in-progress .path-mark {
-  background: #eef2f7;
+  background: var(--soft);
 }
 
 .path-step-acquired .path-mark {
-  background: var(--color-accent);
-  color: #fff;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .path-step-locked .path-mark {
-  border-color: #c9c4b9;
-  background: #efece5;
-  color: var(--color-muted);
+  border-color: var(--line-strong);
+  background: var(--soft);
+  color: var(--muted);
 }
 
 .path-step-locked .path-body {
-  background: #efece5;
-  color: var(--color-muted);
-}
-
-.path-step:focus-visible,
-.category-row:focus-visible {
-  outline: 3px solid #f0b429;
-  outline-offset: 2px;
+  background: var(--soft);
+  color: var(--muted);
 }

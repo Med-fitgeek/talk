@@ -23,9 +23,9 @@ vi.mock("virtual:corpus", async (importOriginal) => {
   return { default: corpus };
 });
 
-test("shows the app name and the offline-ready status", () => {
+test("shows the offline-ready status, without a header (ADR 0015)", () => {
   render(<App />);
-  expect(screen.getByRole("heading", { level: 1, name: "Talk" })).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
   expect(screen.getByText(/prête à fonctionner hors-ligne/)).toBeInTheDocument();
 });
 

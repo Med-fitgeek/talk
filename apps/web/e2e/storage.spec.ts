@@ -27,6 +27,6 @@ test("the profile created on first launch is the same after a reload", async ({ 
   const [first] = await profiles(page);
 
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: "Talk" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Avant de commencer" })).toBeVisible();
   expect(await profiles(page)).toEqual([first]);
 });

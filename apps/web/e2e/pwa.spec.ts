@@ -36,5 +36,5 @@ test("opens offline after the first visit", async ({ page, context }) => {
 
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: "Talk" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Avant de commencer" })).toBeVisible();
 });
