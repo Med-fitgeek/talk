@@ -46,7 +46,17 @@ export {
   type ReviewPlan,
   planReviews,
 } from "./review-session.ts";
-export { type SpeakingTime, pickTopic, presentedFramework, speakingTime } from "./speaking.ts";
+export {
+  type SpeakingTime,
+  type TalkGrades,
+  capConcision,
+  isValidFrameworkProduction,
+  pickTopic,
+  prepScore,
+  presentedFramework,
+  speakingTime,
+  spokenTargetMs,
+} from "./speaking.ts";
 export {
   TECHNIQUE_CARD_TYPE,
   type TechniqueCard,

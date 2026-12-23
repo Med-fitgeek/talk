@@ -1,8 +1,16 @@
 import { type ReviewState, type Reviews, createReviews } from "@talk/engine";
-import type { CorpusEntry, NewAttempt, Transcript } from "@talk/shared";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import type {
+  AttemptUpdate,
+  CorpusEntry,
+  EvaluateDone,
+  NewAttempt,
+  StructurationEvaluation,
+  Transcript,
+} from "@talk/shared";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
+import type { ApiClient } from "../../api/client.ts";
 import { framework } from "../catalogue/framework-fixture.ts";
 import { SpeakingScreen, type SpeakingScreenProps } from "./SpeakingScreen.tsx";
 
@@ -46,6 +54,23 @@ const spoken: Transcript = {
   language: "fr",
 };
 
+const grade = (score: number) => ({ score, justification: `Note ${String(score)}.` });
+const evaluation: StructurationEvaluation = {
+  rubricVersion: "structuration-v1",
+  criteria: { cadre: grade(2), clarte: grade(2), appuis: grade(1), enchainements: grade(2) },
+  concision: grade(3),
+  breakdown: Object.fromEntries(framework.steps.map(({ key }, i) => [key, i === 0 ? "Oui" : null])),
+  improvement: "Ajoute un exemple.",
+  restructured: "Oui, et voici pourquoi.",
+  privacyFlag: false,
+};
+const done: EvaluateDone = {
+  evaluation,
+  promptVersion: "structuration-evaluate@1",
+  rubricVersion: "structuration-v1",
+  model: "claude-sonnet-5-5",
+};
+
 let reviews: Reviews;
 let presented: ReviewState[];
 beforeAll(async () => {
@@ -81,7 +106,10 @@ async function advance(ms: number) {
 
 async function renderSpeaking(props: Partial<SpeakingScreenProps> = {}) {
   const saved: NewAttempt[] = [];
+  const updates: AttemptUpdate[] = [];
   const transcribe = vi.fn(() => Promise.resolve(spoken));
+  const evaluate = vi.fn<ApiClient["evaluate"]>(() => Promise.resolve(done));
+  const onProduction = vi.fn();
   render(
     <SpeakingScreen
       corpus={corpus}
@@ -96,8 +124,13 @@ async function renderSpeaking(props: Partial<SpeakingScreenProps> = {}) {
           return Promise.resolve(attempt as never);
         },
         listAttempts: () => Promise.resolve([]),
+        updateAttempt: (_id, changes) => {
+          updates.push(changes);
+          return Promise.resolve({} as never);
+        },
       }}
-      client={{ transcribe }}
+      client={{ transcribe, evaluate }}
+      onProduction={onProduction}
       random={() => 0}
       // The fake timers also drive Date, so the screen's clock follows them.
       now={() => Date.now()}
@@ -105,7 +138,7 @@ async function renderSpeaking(props: Partial<SpeakingScreenProps> = {}) {
     />,
   );
   await advance(0);
-  return { saved, transcribe };
+  return { saved, updates, transcribe, evaluate, onProduction };
 }
 
 async function click(name: string) {
@@ -124,6 +157,7 @@ test("still draws a topic when the history cannot be read", async () => {
     store: {
       addAttempt: () => Promise.reject(new Error("closed")),
       listAttempts: () => Promise.reject(new Error("closed")),
+      updateAttempt: () => Promise.reject(new Error("closed")),
     },
   });
   await click("Lancer la prise de parole");
@@ -159,8 +193,9 @@ describe("in writing", () => {
       evaluation: null,
       metrics: { durationMs: 6000, targetMs: 180_000, cutAtLimit: false, latencyMs: 5000 },
     });
-    expect(screen.getByRole("status")).toHaveTextContent("Prise de parole enregistrée.");
+    expect(screen.getByText("Prise de parole enregistrée.")).toBeInTheDocument();
     // The next talk takes the other topic.
+    await click("Passer");
     await click("Nouvelle prise de parole");
     await click("Lancer la prise de parole");
     expect(screen.getByText("Second sujet ?")).toBeInTheDocument();
@@ -225,7 +260,7 @@ describe("aloud", () => {
     const transcribe = vi
       .fn(() => Promise.resolve(spoken))
       .mockRejectedValueOnce(new Error("network"));
-    await renderSpeaking({ answerMode: "voice", client: { transcribe } });
+    await renderSpeaking({ answerMode: "voice", client: { transcribe, evaluate: vi.fn() } });
     await click("Lancer la prise de parole");
     await advance(10_000);
     await click("J'ai fini");
@@ -233,5 +268,93 @@ describe("aloud", () => {
     await click("Réessayer la transcription");
     expect(transcribe).toHaveBeenCalledTimes(2);
     expect(screen.getByRole("textbox", { name: /Transcription/ })).toHaveValue("Oui, parce que.");
+  });
+});
+
+describe("feedback (F-60, F-61)", () => {
+  async function answerAloud(forMs: number, props: Partial<SpeakingScreenProps> = {}) {
+    const rendered = await renderSpeaking({ answerMode: "voice", ...props });
+    await click("Lancer la prise de parole");
+    await advance(forMs);
+    await click("J'ai fini");
+    await click("Enregistrer");
+    return rendered;
+  }
+
+  test("sends the framework, the topic and the measures, then shows the feedback", async () => {
+    const { evaluate, updates, onProduction } = await answerAloud(40_000);
+    expect(evaluate.mock.calls[0]?.[0]).toMatchObject({
+      exerciseType: "speaking",
+      framework: { id: framework.id, steps: framework.steps },
+      topic: { id: "topic.un", question: "Premier sujet ?" },
+      answer: "Oui, parce que.",
+      metrics: { durationMs: 40_000, targetMs: 60_000 },
+    });
+    await click("Passer");
+    expect(screen.getByText("« Oui »")).toBeInTheDocument();
+    expect(screen.getAllByText("Absente")).toHaveLength(framework.steps.length - 1);
+    expect(screen.getByText("Ajoute un exemple.")).toBeInTheDocument();
+    expect(screen.getByText("Oui, et voici pourquoi.")).toBeInTheDocument();
+    expect(screen.getByText("Note 3.")).toBeInTheDocument();
+    expect(updates).toContainEqual(expect.objectContaining({ evaluation }));
+    expect(onProduction).toHaveBeenCalledExactlyOnceWith(
+      framework.id,
+      "framework-steps",
+      true,
+      expect.any(Date),
+    );
+  });
+
+  test("caps concision when the time aimed at is passed, and keeps Claude's grade", async () => {
+    const { updates } = await answerAloud(70_000);
+    await click("Passer");
+    expect(
+      screen.getByText("Note 3. Ramenée à 1 : le temps visé est dépassé."),
+    ).toBeInTheDocument();
+    expect(updates).toContainEqual(expect.objectContaining({ evaluation }));
+  });
+
+  test("stores the optional self-evaluation given before the feedback", async () => {
+    const { updates } = await answerAloud(10_000);
+    for (const group of screen.getAllByRole("group")) {
+      fireEvent.click(within(group).getByRole("radio", { name: "2" }));
+    }
+    await click("Voir l'évaluation");
+    expect(screen.getAllByText("toi : 2/3")).toHaveLength(5);
+    expect(updates).toContainEqual({
+      selfEvaluation: {
+        rubricVersion: "structuration-v1",
+        scores: { cadre: 2, clarte: 2, appuis: 2, concision: 2, enchainements: 2 },
+      },
+    });
+  });
+
+  test("keeps the talk when the evaluation fails", async () => {
+    const evaluate = vi.fn(() => Promise.reject(new Error("network")));
+    const { saved } = await answerAloud(10_000, {
+      client: { transcribe: () => Promise.resolve(spoken), evaluate },
+    });
+    await click("Passer");
+    expect(screen.getByRole("alert")).toHaveTextContent("Ta réponse est gardée sur l'appareil.");
+    expect(saved).toHaveLength(1);
+  });
+
+  test("aims at 30 s after five talks averaging 2", async () => {
+    const past = {
+      exerciseType: "speaking",
+      itemIds: ["topic.deux", framework.id],
+      answerMode: "voice",
+      metrics: { durationMs: 50_000, targetMs: 60_000, cutAtLimit: false },
+      evaluation: { ...evaluation, criteria: { ...evaluation.criteria, appuis: grade(2) } },
+    };
+    await renderSpeaking({
+      answerMode: "voice",
+      store: {
+        addAttempt: (attempt) => Promise.resolve(attempt as never),
+        listAttempts: () => Promise.resolve(Array.from({ length: 5 }, () => past) as never),
+        updateAttempt: () => Promise.resolve({} as never),
+      },
+    });
+    expect(screen.getByText(/en 30 secondes à l'oral/)).toBeInTheDocument();
   });
 });

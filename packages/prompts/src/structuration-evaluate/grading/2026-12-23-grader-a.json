@@ -1,0 +1,222 @@
+{
+  "prep-test-01": {
+    "cadre": {
+      "score": 3,
+      "justification": "Point, reason, example and restated point are all present, identifiable and in order."
+    },
+    "clarte": {
+      "score": 3,
+      "justification": "Position stated in the first sentence and restated at the end (« Voilà pourquoi je choisis la sortie »)."
+    },
+    "appuis": {
+      "score": 3,
+      "justification": "The pottery class with the sister and the crooked bowl is concrete, relevant and memorable."
+    },
+    "concision": {
+      "score": 3,
+      "justification": "Every sentence carries one step of the framework; nothing to cut."
+    },
+    "enchainements": {
+      "score": 2,
+      "justification": "« alors que » and « Voilà pourquoi » are correct, but the reason and the example follow without an explicit logical link."
+    }
+  },
+  "prep-test-02": {
+    "cadre": {
+      "score": 0,
+      "justification": "No position, no reason and no conclusion; the framework is not recognisable."
+    },
+    "clarte": {
+      "score": 0,
+      "justification": "Impossible to say what the learner defends: « il y a les deux écoles », then « Bref »."
+    },
+    "appuis": {
+      "score": 1,
+      "justification": "The neighbour who gets up at five and « des études, je crois » are vague and prove nothing."
+    },
+    "concision": {
+      "score": 1,
+      "justification": "Short, but mostly filler and repetition (« c'est calme » twice, « Bref »)."
+    },
+    "enchainements": {
+      "score": 0,
+      "justification": "Short sentences placed side by side with no link between them."
+    }
+  },
+  "prep-test-03": {
+    "cadre": {
+      "score": 1,
+      "justification": "Only the point and the reason are there; the example and the final point are missing."
+    },
+    "clarte": {
+      "score": 2,
+      "justification": "Message stated at once, but not restated in conclusion."
+    },
+    "appuis": {
+      "score": 2,
+      "justification": "A single reason, but a concrete one (alone at the office on video calls); no example or fact backs it."
+    },
+    "concision": {
+      "score": 3,
+      "justification": "Two direct sentences with nothing superfluous."
+    },
+    "enchainements": {
+      "score": 2,
+      "justification": "« Sinon » links the reason to the point correctly; it is the only transition."
+    }
+  },
+  "prep-test-04": {
+    "cadre": {
+      "score": 1,
+      "justification": "Opening point missing and order reversed: example, then reason, then the position only at the end."
+    },
+    "clarte": {
+      "score": 2,
+      "justification": "Position clearly stated (« je préfère annoncer un délai prudent »), but only in the last sentence."
+    },
+    "appuis": {
+      "score": 2,
+      "justification": "Concrete and relevant story (Friday promised, delivered the next Wednesday, client called back), told without a striking element."
+    },
+    "concision": {
+      "score": 2,
+      "justification": "Mostly useful content, with some slack in the step-by-step story and « Et après voilà »."
+    },
+    "enchainements": {
+      "score": 1,
+      "justification": "« Et après » used three times as the main link: repetitive and clumsy."
+    }
+  },
+  "prep-test-05": {
+    "cadre": {
+      "score": 3,
+      "justification": "Point, reasons, example and final point with a proposed rule, all clear and in order."
+    },
+    "clarte": {
+      "score": 3,
+      "justification": "Recommendation stated at once and restated more precisely at the end (everything that touches data)."
+    },
+    "appuis": {
+      "score": 3,
+      "justification": "Two precise reasons and a striking example: the script stopped at line three would have erased the order history."
+    },
+    "concision": {
+      "score": 3,
+      "justification": "Dense development; even the nuance about small corrections serves the conclusion."
+    },
+    "enchainements": {
+      "score": 3,
+      "justification": "Precise and varied connectors: « D'une part », « D'autre part », « Récemment », « En revanche », « donc »."
+    }
+  },
+  "prep-test-06": {
+    "cadre": {
+      "score": 2,
+      "justification": "All four parts can be found in order, but the point comes after a long preamble and the example is weak."
+    },
+    "clarte": {
+      "score": 2,
+      "justification": "Position stated and repeated, but not at the outset and softened by « en général » and « chacun voit »."
+    },
+    "appuis": {
+      "score": 1,
+      "justification": "Generic support: « plus de détails », « des films où il manque des choses », with no title or precise case."
+    },
+    "concision": {
+      "score": 1,
+      "justification": "Padded: empty opening sentence, repetitions (« plus de détails, c'est plus détaillé ») and many fillers."
+    },
+    "enchainements": {
+      "score": 2,
+      "justification": "« Parce que », « Par exemple » and « donc » mark the parts correctly, though surrounded by hesitations."
+    }
+  },
+  "prep-test-07": {
+    "cadre": {
+      "score": 3,
+      "justification": "Point, reason, example and final point are all identifiable and in order."
+    },
+    "clarte": {
+      "score": 3,
+      "justification": "Preference stated in the first sentence and restated at the end (« Donc chaque semaine, même dix minutes »)."
+    },
+    "appuis": {
+      "score": 3,
+      "justification": "Precise, telling example that proves the reason: remark on Friday, reports cut by half from Monday."
+    },
+    "concision": {
+      "score": 3,
+      "justification": "Short, useful sentences; the one on the six-month review completes the comparison asked for."
+    },
+    "enchainements": {
+      "score": 2,
+      "justification": "« Parce que », « Par exemple », « Donc » are correct but basic, and « Et le bilan » is a looser link."
+    }
+  },
+  "prep-test-08": {
+    "cadre": {
+      "score": 2,
+      "justification": "Point, reason and example are clear and in order, but the talk stops on the example with no final point."
+    },
+    "clarte": {
+      "score": 2,
+      "justification": "Clear answer from the first sentence, but never restated in conclusion."
+    },
+    "appuis": {
+      "score": 3,
+      "justification": "Sharp reason (the choice becomes the manager's too) and a telling, quantified example: two of four files postponed."
+    },
+    "concision": {
+      "score": 3,
+      "justification": "Three useful sentences, no superfluous words."
+    },
+    "enchainements": {
+      "score": 2,
+      "justification": "« Comme ça » and « Moi, quand j'ai fait ça » link the parts correctly, without precision or variety."
+    }
+  },
+  "prep-test-09": {
+    "cadre": {
+      "score": 0,
+      "justification": "No position at the start or the end, and no real reason or example; framework not recognisable."
+    },
+    "clarte": {
+      "score": 0,
+      "justification": "The learner takes no side: « Il y a du pour et du contre », « Tout dépend des gens »."
+    },
+    "appuis": {
+      "score": 1,
+      "justification": "Purely generic: « rassurant », « agréable », and an example that only repeats that people differ."
+    },
+    "concision": {
+      "score": 1,
+      "justification": "Short text but diluted: several sentences repeat the same non-answer."
+    },
+    "enchainements": {
+      "score": 1,
+      "justification": "Mostly juxtaposed sentences; the only connector, « par exemple », introduces no real example."
+    }
+  },
+  "prep-test-10": {
+    "cadre": {
+      "score": 3,
+      "justification": "Point, reason, example and final point are all present and in order."
+    },
+    "clarte": {
+      "score": 3,
+      "justification": "Position given at once (« La ville, sans hésiter ») and restated in the last sentence."
+    },
+    "appuis": {
+      "score": 3,
+      "justification": "Striking quantified contrast: twelve minutes on foot against an hour and a half by car each day."
+    },
+    "concision": {
+      "score": 2,
+      "justification": "Well contained, with a small redundancy (« tout est proche, et quand tout est proche »)."
+    },
+    "enchainements": {
+      "score": 2,
+      "justification": "« parce que », « Par exemple », « alors que » are correct, but « D'abord » has no follow-up and « Du coup » is a weak conclusion."
+    }
+  }
+}

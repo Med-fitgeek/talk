@@ -387,3 +387,13 @@ input[type="text"]:focus-visible {
 .examples p {
   margin: 0.25rem 0;
 }
+
+/* The talk cut along its framework (F-60). */
+.breakdown dt {
+  font-weight: 600;
+}
+
+.breakdown dd {
+  margin: 0 0 0.5rem;
+  overflow-wrap: anywhere;
+}

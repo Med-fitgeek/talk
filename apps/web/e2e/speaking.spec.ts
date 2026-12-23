@@ -22,7 +22,9 @@ test("a written talk is recorded once PREP was presented, offline", async ({ pag
   await speaking.getByRole("button", { name: "Lancer la prise de parole" }).click();
   await speaking.getByRole("textbox", { name: "Ta prise de parole" }).fill("Oui. Parce que.");
   await speaking.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(speaking.getByRole("status")).toContainText("Prise de parole enregistrée.");
+  await expect(speaking.getByText("Prise de parole enregistrée.")).toBeVisible();
+  await speaking.getByRole("button", { name: "Passer" }).click();
+  await expect(speaking.getByRole("status")).toContainText("demande une connexion réseau");
 
   const talks = await page.evaluate(
     () =>
@@ -47,4 +49,53 @@ test("a written talk is recorded once PREP was presented, offline", async ({ pag
     evaluation: null,
     metrics: { targetMs: 180_000 },
   });
+});
+
+// T3.2b (F-60): /evaluate is answered here, e2e runs must not spend API credit.
+test("a talk gets its feedback step by step", async ({ page }) => {
+  const grade = { score: 2, justification: "Note de test." };
+  const done = {
+    evaluation: {
+      rubricVersion: "structuration-v1",
+      criteria: { cadre: grade, clarte: grade, appuis: grade, enchainements: grade },
+      concision: grade,
+      breakdown: { point: "Oui.", raison: "Parce que.", exemple: null, "point-final": null },
+      improvement: "Ajoute un exemple.",
+      restructured: "Oui, parce que.",
+      privacyFlag: false,
+    },
+    promptVersion: "structuration-evaluate@1",
+    rubricVersion: "structuration-v1",
+    model: "claude-sonnet-5-5",
+  };
+  await page.route("**/evaluate", (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { "Content-Type": "text/event-stream", "Access-Control-Allow-Origin": "*" },
+      body: `event: done\ndata: ${JSON.stringify(done)}\n\n`,
+    }),
+  );
+  await page.clock.setFixedTime(new Date("2026-12-23T08:00:00Z"));
+  await page.goto("/");
+  await page.getByRole("button", { name: "J'ai compris" }).click();
+  // The notice closes once the profile is stored: reloading before that would bring it back.
+  await expect(page.getByRole("button", { name: "Techniques" })).toBeVisible();
+  await introducePrep(page, "2026-12-23T09:00:00Z");
+
+  const speaking = page.getByRole("region", { name: "Prise de parole" });
+  await speaking.getByRole("radio", { name: /écrit/i }).check();
+  await speaking.getByRole("button", { name: "Lancer la prise de parole" }).click();
+  await speaking.getByRole("textbox", { name: "Ta prise de parole" }).fill("Oui. Parce que.");
+  await speaking.getByRole("button", { name: "Enregistrer" }).click();
+  await speaking.getByRole("button", { name: "Passer" }).click();
+
+  await expect(speaking.getByText("Ta réponse selon PREP")).toBeVisible();
+  await expect(speaking.getByText("« Parce que. »")).toBeVisible();
+  await expect(speaking.getByText("Absente")).toHaveCount(2);
+  await expect(speaking.getByText("Ajoute un exemple.")).toBeVisible();
+  await expect(speaking.getByText("Cadre PREP suivi.")).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
 });

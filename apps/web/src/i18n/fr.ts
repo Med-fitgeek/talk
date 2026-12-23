@@ -215,6 +215,10 @@ export const fr = {
       exactitude: "Exactitude",
       naturel: "Naturel",
       registre: "Registre",
+      cadre: "Respect du cadre",
+      clarte: "Clarté du message",
+      appuis: "Qualité des appuis",
+      enchainements: "Enchaînements",
     },
     score: (score: number) => `${String(score)}/3`,
     scoreOption: (score: number) => String(score),
@@ -264,12 +268,13 @@ export const fr = {
     locked: (name: string) =>
       `Disponible dès que le cadre ${name} t'aura été présenté dans les révisions.`,
     noTopic: "Aucun sujet disponible pour ton niveau.",
-    objective: (name: string, mode: "voice" | "text") =>
+    objective: (name: string, mode: "voice" | "text", seconds: number) =>
       mode === "voice"
-        ? `Objectif : structurer ta réponse avec ${name}, en 60 secondes à l'oral.`
+        ? `Objectif : structurer ta réponse avec ${name}, en ${String(seconds)} secondes à l'oral.`
         : `Objectif : structurer ta réponse avec ${name}, en 3 minutes à l'écrit.`,
     constraintFramework: (name: string) => `Cadre imposé : ${name}`,
-    constraintVoice: "60 secondes visées, arrêt à 90 secondes",
+    constraintVoice: (seconds: number, stop: number) =>
+      `${String(seconds)} secondes visées, arrêt à ${String(stop)} secondes`,
     constraintText: "3 minutes",
     start: "Lancer la prise de parole",
     topicLabel: "Sujet",
@@ -283,7 +288,20 @@ export const fr = {
     retry: "Réessayer la transcription",
     abandon: "Abandonner",
     nothing: "Aucune réponse : rien n'est enregistré.",
-    saved: "Prise de parole enregistrée. Son évaluation arrivera avec une prochaine version.",
+    saved: "Prise de parole enregistrée.",
+    yourTalk: "Ta prise de parole",
+    breakdown: (name: string) => `Ta réponse selon ${name}`,
+    missingStep: "Absente",
+    restructured: "Version restructurée",
+    capped: (score: number) =>
+      score === 0
+        ? "Ramenée à 0 : l'enregistrement a été coupé à 150 % du temps visé."
+        : "Ramenée à 1 : le temps visé est dépassé.",
+    followed: (name: string) => `Cadre ${name} suivi.`,
+    notFollowed: (name: string) =>
+      `Cadre ${name} pas encore suivi : il compte à partir de 2/3 en respect du cadre.`,
+    towardsAcquired: "Deux jours différents le rendent acquis.",
+    acquired: "Il est acquis.",
     saveFailed: "La prise de parole n'a pas pu être enregistrée.",
     duration: "Durée",
     durationValue: (seconds: number, target: number) =>

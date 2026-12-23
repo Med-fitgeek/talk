@@ -1,0 +1,222 @@
+{
+  "prep-test-01": {
+    "cadre": {
+      "score": 3,
+      "justification": "Point, raison, exemple et point repris sont tous identifiables et dans l'ordre."
+    },
+    "clarte": {
+      "score": 3,
+      "justification": "Position énoncée dès la première phrase et reprise en conclusion avec une précision."
+    },
+    "appuis": {
+      "score": 3,
+      "justification": "Raison nette et anecdote du cours de poterie, concrète et mémorable (le bol tordu)."
+    },
+    "concision": {
+      "score": 3,
+      "justification": "Quatre phrases, chacune avec une fonction, rien de superflu."
+    },
+    "enchainements": {
+      "score": 2,
+      "justification": "« alors que » et « Voilà pourquoi » sont justes, mais raison et exemple arrivent sans connecteur explicite."
+    }
+  },
+  "prep-test-02": {
+    "cadre": {
+      "score": 0,
+      "justification": "Ni position, ni raison, ni reprise : le cadre n'est pas reconnaissable."
+    },
+    "clarte": {
+      "score": 0,
+      "justification": "Impossible de dire ce que l'apprenant défend, matin et soir sont renvoyés dos à dos."
+    },
+    "appuis": {
+      "score": 1,
+      "justification": "Le voisin levé à cinq heures et « des études, je crois » restent vagues et ne prouvent rien."
+    },
+    "concision": {
+      "score": 1,
+      "justification": "Propos court mais fait de phrases creuses et répétitives, jusqu'au « Bref » final."
+    },
+    "enchainements": {
+      "score": 0,
+      "justification": "Phrases juxtaposées sans aucun lien logique."
+    }
+  },
+  "prep-test-03": {
+    "cadre": {
+      "score": 1,
+      "justification": "Point et raison présents, mais ni exemple ni reprise du point : deux parties sur quatre."
+    },
+    "clarte": {
+      "score": 2,
+      "justification": "Message énoncé d'emblée, mais jamais repris en conclusion."
+    },
+    "appuis": {
+      "score": 2,
+      "justification": "La situation décrite (seul au bureau à faire des visios) est concrète et pertinente, sans fait vécu ni chiffre."
+    },
+    "concision": {
+      "score": 3,
+      "justification": "Deux phrases directes, sans délayage."
+    },
+    "enchainements": {
+      "score": 2,
+      "justification": "« Sinon » relie correctement la raison au point, mais c'est la seule transition."
+    }
+  },
+  "prep-test-04": {
+    "cadre": {
+      "score": 1,
+      "justification": "Le point d'ouverture manque et l'ordre est inversé : exemple, raison, puis point."
+    },
+    "clarte": {
+      "score": 2,
+      "justification": "La position est clairement énoncée, mais seulement dans la dernière phrase."
+    },
+    "appuis": {
+      "score": 2,
+      "justification": "Récit concret et pertinent du retard de livraison et raison valable, sans détail vraiment frappant."
+    },
+    "concision": {
+      "score": 2,
+      "justification": "Dans le temps, avec quelques longueurs dans le récit (« on a travaillé tard », « Et après voilà »)."
+    },
+    "enchainements": {
+      "score": 1,
+      "justification": "« Et après » répété trois fois, liens répétitifs et maladroits."
+    }
+  },
+  "prep-test-05": {
+    "cadre": {
+      "score": 3,
+      "justification": "Les quatre parties sont bien identifiables et dans l'ordre, la nuance précède la reprise du point."
+    },
+    "clarte": {
+      "score": 3,
+      "justification": "Recommandation énoncée d'emblée, puis reprise et précisée en conclusion."
+    },
+    "appuis": {
+      "score": 3,
+      "justification": "Deux raisons précises et un exemple frappant : un script qui aurait effacé l'historique des commandes."
+    },
+    "concision": {
+      "score": 3,
+      "justification": "Texte dense où chaque phrase apporte une information, y compris la nuance."
+    },
+    "enchainements": {
+      "score": 3,
+      "justification": "Connecteurs précis et variés : « D'une part », « D'autre part », « Récemment », « En revanche », « donc »."
+    }
+  },
+  "prep-test-06": {
+    "cadre": {
+      "score": 2,
+      "justification": "Les quatre parties sont là dans l'ordre, mais le point tarde et l'exemple ne cite aucun film précis."
+    },
+    "clarte": {
+      "score": 2,
+      "justification": "Le choix du livre est énoncé, mais tardivement et affaibli par « en général » et « chacun voit »."
+    },
+    "appuis": {
+      "score": 1,
+      "justification": "Raison générique (plus de détails) et exemple vague, sans titre ni passage nommé."
+    },
+    "concision": {
+      "score": 1,
+      "justification": "Propos délayé : préambule inutile, redites (« plus de détails, c'est plus détaillé ») et remplissage."
+    },
+    "enchainements": {
+      "score": 2,
+      "justification": "« Parce que », « Par exemple » et « donc » marquent correctement les parties, malgré des chevilles orales."
+    }
+  },
+  "prep-test-07": {
+    "cadre": {
+      "score": 3,
+      "justification": "Point, raison, exemple et point repris sont présents et dans l'ordre."
+    },
+    "clarte": {
+      "score": 3,
+      "justification": "Préférence énoncée dès la première phrase et reprise à la fin avec une proposition concrète."
+    },
+    "appuis": {
+      "score": 3,
+      "justification": "Exemple vécu, daté et chiffré, qui illustre exactement la correction rapide."
+    },
+    "concision": {
+      "score": 2,
+      "justification": "Dans le temps, mais la phrase sur le bilan semestriel redit en partie la raison."
+    },
+    "enchainements": {
+      "score": 2,
+      "justification": "« Parce que », « Par exemple » et « Donc » sont corrects mais basiques, et « Et le bilan » est plus lâche."
+    }
+  },
+  "prep-test-08": {
+    "cadre": {
+      "score": 2,
+      "justification": "Point, raison et exemple nets et dans l'ordre, mais la reprise finale du point manque : niveau le plus proche."
+    },
+    "clarte": {
+      "score": 2,
+      "justification": "Message énoncé d'emblée, mais non repris en conclusion."
+    },
+    "appuis": {
+      "score": 3,
+      "justification": "Exemple vécu, chiffré et probant : quatre dossiers ouverts, deux repoussés sans discuter."
+    },
+    "concision": {
+      "score": 3,
+      "justification": "Trois phrases utiles, aucune superflue."
+    },
+    "enchainements": {
+      "score": 2,
+      "justification": "« Comme ça » et « quand j'ai fait ça » relient correctement les parties, sans grande précision."
+    }
+  },
+  "prep-test-09": {
+    "cadre": {
+      "score": 0,
+      "justification": "Aucune position, aucune raison qui la soutienne, aucune reprise : cadre non reconnaissable."
+    },
+    "clarte": {
+      "score": 0,
+      "justification": "« Tout dépend » : l'apprenant ne défend rien."
+    },
+    "appuis": {
+      "score": 1,
+      "justification": "Généralités (« rassurant », « agréable ») et faux exemple qui répète l'idée."
+    },
+    "concision": {
+      "score": 1,
+      "justification": "Texte court mais délayé : chaque phrase redit qu'il y a du pour et du contre."
+    },
+    "enchainements": {
+      "score": 1,
+      "justification": "Phrases surtout juxtaposées, et « par exemple » introduit maladroitement une simple redite."
+    }
+  },
+  "prep-test-10": {
+    "cadre": {
+      "score": 3,
+      "justification": "Point, raison, exemple et point repris sont bien identifiables et dans l'ordre."
+    },
+    "clarte": {
+      "score": 3,
+      "justification": "Position tranchée dès les premiers mots et reprise en conclusion."
+    },
+    "appuis": {
+      "score": 3,
+      "justification": "Contraste chiffré et parlant : douze minutes à pied contre une heure et demie de voiture par jour."
+    },
+    "concision": {
+      "score": 2,
+      "justification": "Dans le temps, avec une légère redite (« tout est proche, et quand tout est proche »)."
+    },
+    "enchainements": {
+      "score": 2,
+      "justification": "« parce que », « Par exemple » et « alors que » sont corrects, mais « D'abord » reste sans suite et « Du coup » est faible."
+    }
+  }
+}

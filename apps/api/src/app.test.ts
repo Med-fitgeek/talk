@@ -573,3 +573,69 @@ describe("POST /evaluate for a free production (T2.4b)", () => {
     expect(stream).not.toHaveBeenCalled();
   });
 });
+
+describe("POST /evaluate for a timed talk (T3.2b)", () => {
+  const request = {
+    exerciseType: "speaking",
+    rubricVersion: "structuration-v1",
+    framework: {
+      id: "framework.prep",
+      name: "PREP",
+      steps: [
+        { key: "point", label: "Point", guidance: "La position." },
+        { key: "raison", label: "Raison", guidance: "Pourquoi." },
+      ],
+    },
+    topic: { id: "topic.essai", question: "Faut-il essayer ?" },
+    answerMode: "voice",
+    answer: "Oui, parce que c'est rapide.",
+    metrics: { durationMs: 40_000, targetMs: 60_000 },
+  };
+  const output = {
+    rubricVersion: "structuration-v1",
+    criteria: {
+      cadre: { score: 3, justification: "Deux parties dans l'ordre." },
+      clarte: { score: 2, justification: "Énoncé." },
+      appuis: { score: 1, justification: "Vague." },
+      enchainements: { score: 2, justification: "Correct." },
+    },
+    concision: { score: 3, justification: "Rien de trop." },
+    breakdown: { point: "Oui", raison: "parce que c'est rapide" },
+    improvement: "Donner un exemple.",
+    restructured: "Oui, parce que c'est rapide.",
+    privacyFlag: false,
+  };
+
+  function post(app: App, body: unknown) {
+    return app.request(
+      "/evaluate",
+      {
+        method: "POST",
+        headers: authed({ "Content-Type": "application/json" }),
+        body: JSON.stringify(body),
+      },
+      env,
+    );
+  }
+
+  test("streams the validated evaluation with its breakdown and versions", async () => {
+    const { app } = setup({
+      llm: async function* () {
+        await Promise.resolve();
+        yield* reply(JSON.stringify(output));
+      },
+    });
+    const body = await (await post(app, request)).text();
+    const done = body.slice(body.indexOf("event: done"));
+    expect(done).toContain('"promptVersion":"structuration-evaluate@1"');
+    expect(done).toContain('"rubricVersion":"structuration-v1"');
+    expect(done).toContain('"breakdown":{"point":"Oui","raison":"parce que c\'est rapide"}');
+  });
+
+  test("refuses a request without measures, before any call", async () => {
+    const { app, stream } = setup();
+    const res = await post(app, { ...request, metrics: undefined });
+    expect(res.status).toBe(400);
+    expect(stream).not.toHaveBeenCalled();
+  });
+});
