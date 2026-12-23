@@ -367,6 +367,10 @@ export const fr = {
     evaluateNeedsNetwork: "L'évaluation demande une connexion réseau.",
     more: "Voir plus",
   },
+  dispute: {
+    unfair: "Injuste",
+    marked: "Évaluation marquée injuste. Appuie de nouveau pour l'enlever.",
+  },
   attempt: {
     turn: (number: number, total: number) => `Tour ${String(number)} sur ${String(total)}`,
     theirLine: "On te dit",
@@ -530,6 +534,8 @@ export const fr = {
       "Tes données restent sur cet appareil. Tu peux les exporter, les reprendre ailleurs ou tout effacer.",
     inClear:
       "Le fichier exporté contient tes réponses en clair : range-le dans un endroit sûr et ne le partage pas.",
+    exportDisputed: "Exporter les évaluations contestées",
+    noDispute: "Aucune évaluation n'est marquée injuste.",
     export: "Exporter mes données",
     import: "Importer un fichier",
     confirmImport: (answers: number) =>

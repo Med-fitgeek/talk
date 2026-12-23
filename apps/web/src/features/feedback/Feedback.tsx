@@ -15,6 +15,7 @@ import type { Store } from "../../storage/index.ts";
 import type { DrillAnswer } from "../flash-drill/FlashDrill.tsx";
 import { objective } from "../flash-drill/objective.ts";
 import { CriteriaList, SelfRating } from "./criteria.tsx";
+import { DisputeButton } from "./DisputeButton.tsx";
 import { evaluationFailureMessage } from "./failure.ts";
 import { parsePartialJson } from "./partial-json.ts";
 
@@ -198,6 +199,13 @@ export function Feedback({
             </li>
           </ol>
           <EvaluationView status={status} drill={drill} selfEvaluation={selfEvaluation} />
+          {status.kind === "done" && (
+            <DisputeButton
+              onChange={(disputed) => {
+                saveToAttempt({ disputed });
+              }}
+            />
+          )}
         </>
       )}
 

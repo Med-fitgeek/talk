@@ -6,3 +6,4 @@ export * from "./notebook.ts";
 export * from "./reminder.ts";
 export * from "./storage.ts";
 export * from "./transcription.ts";
+export { DisputedCase, DisputeExport } from "./disputes.ts";

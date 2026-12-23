@@ -12,3 +12,6 @@ coverage/
 dev-dist/
 test-results/
 playwright-report/
+# Exports of disputed evaluations are real answers (docs/disputes.md): never committed.
+talk-contestations-*.json
+disputes/

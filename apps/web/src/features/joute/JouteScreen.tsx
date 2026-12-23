@@ -22,6 +22,7 @@ import { CriteriaList } from "../feedback/criteria.tsx";
 import { evaluationFailureMessage } from "../feedback/failure.ts";
 import { type DrillAnswer, type DrillCard, FlashDrill } from "../flash-drill/FlashDrill.tsx";
 import { debriefJoute, jouteRequest, newTurnAttempt } from "./stored-joute.ts";
+import { DisputeButton } from "../feedback/DisputeButton.tsx";
 
 const t = messages.joute;
 const tf = messages.feedback;
@@ -400,6 +401,15 @@ export function JouteScreen({
               {rapidite === null ? td.unmeasured : tf.score(rapidite)}
             </p>
             <CriteriaList criteria={graded.criteria} />
+            {attempt && (
+              <DisputeButton
+                onChange={(disputed) => {
+                  void store.updateAttempt(attempt.id, { disputed }).catch((error: unknown) => {
+                    console.error("Could not update the attempt", error);
+                  });
+                }}
+              />
+            )}
             {bestVersion.turn === graded.turn && (
               <>
                 <h4>{t.betterVersion}</h4>

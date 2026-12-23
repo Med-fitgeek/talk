@@ -13,11 +13,19 @@ import {
 
 import { messages } from "../../i18n/index.ts";
 import { CriteriaList } from "./criteria.tsx";
+import { DisputeButton } from "./DisputeButton.tsx";
 
 const t = messages.attempt;
 const tf = messages.feedback;
 
-export function AttemptDetail({ attempt }: { attempt: Attempt }) {
+export function AttemptDetail({
+  attempt,
+  onDispute,
+}: {
+  attempt: Attempt;
+  /** Offers to mark the evaluation "unfair" (F-62). */
+  onDispute?: (disputed: boolean) => void;
+}) {
   const drill = RepartieEvaluation.safeParse(attempt.evaluation).data;
   const talk = StructurationEvaluation.safeParse(attempt.evaluation).data;
   const production = ProductionEvaluation.safeParse(attempt.evaluation).data;
@@ -96,6 +104,9 @@ export function AttemptDetail({ attempt }: { attempt: Attempt }) {
           <h4>{messages.production.betterExample}</h4>
           <p>{production.betterExample}</p>
         </>
+      )}
+      {onDispute && attempt.evaluation !== null && (
+        <DisputeButton initial={attempt.disputed} onChange={onDispute} />
       )}
     </>
   );

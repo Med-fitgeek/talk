@@ -575,3 +575,12 @@ input[type="file"] {
 .level-opened {
   margin-bottom: 1rem;
 }
+
+.dispute {
+  margin: 0.75rem 0;
+}
+
+.dispute button[aria-pressed="true"] {
+  background: var(--color-accent);
+  color: #fff;
+}

@@ -1,5 +1,11 @@
 // F-04: export, import and erasure of everything kept on the device.
-import { type BackupRefusal, parisDayOf, parseBackup, serializeBackup } from "@talk/engine";
+import {
+  type BackupRefusal,
+  disputeExport,
+  parisDayOf,
+  parseBackup,
+  serializeBackup,
+} from "@talk/engine";
 import type { BackupData } from "@talk/shared";
 import { useState } from "react";
 
@@ -20,6 +26,7 @@ type State =
   | { kind: "reminder-on" }
   /** Erased without the server; `silenced` when this browser dropped the subscription. */
   | { kind: "erased"; silenced: boolean }
+  | { kind: "no-dispute" }
   | { kind: "failed" };
 
 export interface DataSettingsProps {
@@ -65,6 +72,18 @@ export function DataSettings({
     run(async () => {
       const data = await store.exportData();
       download(`talk-export-${parisDayOf(new Date())}.json`, serializeBackup(data));
+      setState({ kind: "idle" });
+    });
+
+  const exportDisputed = () =>
+    run(async () => {
+      const file = disputeExport((await store.exportData()).attempts, new Date());
+      if (file.cases.length === 0) {
+        setState({ kind: "no-dispute" });
+        return;
+      }
+      const name = `talk-contestations-${parisDayOf(new Date())}.json`;
+      download(name, JSON.stringify(file, null, 2));
       setState({ kind: "idle" });
     });
 
@@ -153,6 +172,15 @@ export function DataSettings({
       <button type="button" className="button" disabled={busy} onClick={() => void exportAll()}>
         {t.export}
       </button>
+      <button
+        type="button"
+        className="button button-secondary"
+        disabled={busy}
+        onClick={() => void exportDisputed()}
+      >
+        {t.exportDisputed}
+      </button>
+      {state.kind === "no-dispute" && <p role="status">{t.noDispute}</p>}
       <label className="field">
         <span>{t.import}</span>
         <input

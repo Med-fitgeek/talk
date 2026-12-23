@@ -23,7 +23,9 @@ const date = new Intl.DateTimeFormat("fr-FR", {
 export function History({
   attempts,
   onEvaluate,
+  onDispute,
 }: {
+  onDispute: (attempt: Attempt, disputed: boolean) => void;
   attempts: readonly Attempt[];
   /** Evaluates an answer left without evaluation, and stores the result. */
   onEvaluate: (attempt: Attempt) => Promise<void>;
@@ -49,7 +51,12 @@ export function History({
                 ? attempt.prompt.instruction
                 : attempt.prompt.situation || attempt.prompt.instruction}
             </p>
-            <AttemptDetail attempt={attempt} />
+            <AttemptDetail
+              attempt={attempt}
+              onDispute={(disputed) => {
+                onDispute(attempt, disputed);
+              }}
+            />
             {attempt.evaluation === null && <p className="hint">{t.notEvaluated}</p>}
             {/* A test resumes its evaluations from its results (ADR 0013); a joute is debriefed
                 whole, silent turns included. */}

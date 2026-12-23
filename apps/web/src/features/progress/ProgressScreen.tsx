@@ -99,6 +99,15 @@ export function ProgressScreen({
     );
   }
 
+  function dispute(attempt: Attempt, disputed: boolean) {
+    void store
+      .updateAttempt(attempt.id, { disputed })
+      .then(keep)
+      .catch((error: unknown) => {
+        console.error("Could not update the attempt", error);
+      });
+  }
+
   async function evaluate(attempt: Attempt) {
     if (attempt.joute && data) {
       // A joute is debriefed whole, whichever of its turns asked.
@@ -142,7 +151,7 @@ export function ProgressScreen({
         ))}
       </nav>
       {tab === "history" ? (
-        <History attempts={data.attempts} onEvaluate={evaluate} />
+        <History attempts={data.attempts} onEvaluate={evaluate} onDispute={dispute} />
       ) : (
         <>
           <LevelCard
