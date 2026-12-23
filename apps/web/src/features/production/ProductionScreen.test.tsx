@@ -119,6 +119,17 @@ describe("free production", () => {
     });
   });
 
+  test("the evaluation can be marked unfair, and nothing else changes (F-62)", async () => {
+    const { updateAttempt, onProduction } = renderScreen([seen]);
+    produce("Ce point est capital pour la suite.");
+    fireEvent.click(screen.getByRole("button", { name: "Passer" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Injuste" }));
+    await vi.waitFor(() => {
+      expect(updateAttempt).toHaveBeenCalledWith("a", { disputed: true });
+    });
+    expect(onProduction).toHaveBeenCalledTimes(1);
+  });
+
   test("an artificial sentence does not count", async () => {
     const { onProduction } = renderScreen([seen], done(1));
     produce("Capital est un mot.");
