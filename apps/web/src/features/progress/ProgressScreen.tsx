@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 
 import { type ApiClient, api } from "../../api/client.ts";
 import { messages } from "../../i18n/index.ts";
+import { showWhole } from "../nav/show-whole.ts";
 import type { Store } from "../../storage/index.ts";
 import { evaluateStored, productionOf } from "../feedback/stored-evaluation.ts";
 import { debriefJoute } from "../joute/stored-joute.ts";
@@ -258,6 +259,7 @@ function Curve({
             key={other}
             type="button"
             aria-pressed={other === measure}
+            onFocus={showWhole}
             onClick={() => {
               onMeasure(other);
             }}

@@ -274,6 +274,7 @@ function Intro({
           {t.begin}
         </button>
         <ModeToggle mode={mode} voiceAvailable={online} onChange={setChosen} />
+        <p className="hint">{t.modeLegend}</p>
       </div>
     </section>
   );

@@ -6,6 +6,8 @@
   --muted: #5c5c63;
   --line: #e4e4e7;
   --line-strong: #c4c4ca;
+  /* The edge of a field needs 3:1 against what surrounds it (WCAG 1.4.11). */
+  --field-edge: #85858c;
   --soft: #f0f0f2;
   --accent: #46258f;
   --on-accent: #fff;
@@ -39,6 +41,7 @@
     --muted: #a1a1aa;
     --line: #2a2a2f;
     --line-strong: #48484f;
+    --field-edge: #74747d;
     --soft: #222227;
     --accent: #b8a4ff;
     --on-accent: #160a3d;
@@ -114,7 +117,8 @@ a {
 .button {
   width: 100%;
   min-height: 3.375rem;
-  padding: 0.75rem 1rem;
+  /* Sideways in viewport units past 4vw: a long word at twice the size keeps its room. */
+  padding: 0.75rem min(1rem, 4vw);
   border: 1.5px solid transparent;
   border-radius: 999px;
   background: var(--accent);
@@ -146,6 +150,8 @@ a {
 
 .field {
   display: grid;
+  /* A field never grows past its column, whatever its text size. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.25rem;
   margin-top: 1rem;
 }
@@ -157,7 +163,7 @@ select {
   max-width: 100%;
   min-height: 3.25rem;
   padding: 0.5rem 0.875rem;
-  border: 1.5px solid var(--line-strong);
+  border: 1.5px solid var(--field-edge);
   border-radius: var(--radius-field);
   background: var(--card);
   color: var(--ink);
@@ -532,7 +538,8 @@ textarea {
   background: none;
   color: var(--muted);
   font: inherit;
-  font-size: 0.71875rem;
+  /* Capped in viewport units: four names share the width without breaking a word. */
+  font-size: min(0.71875rem, 3.2vw);
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
@@ -902,6 +909,8 @@ details {
 }
 
 summary {
+  min-height: 2.75rem;
+  align-content: center;
   cursor: pointer;
 }
 
@@ -925,7 +934,8 @@ summary {
 }
 
 .chart text {
-  font-size: 0.75rem;
+  /* In the units of the drawing, or enlarged text would cross the line: values are also in text. */
+  font-size: 12px;
   fill: var(--muted);
 }
 
@@ -1523,7 +1533,7 @@ ul.hint {
   border-top: 1px solid var(--line);
 }
 
-.notebook .attempt summary {
+.notebook .attempt > summary {
   min-height: 4rem;
   padding: 0.5rem 0;
 }
@@ -1684,8 +1694,9 @@ body:has(.panel[open]) {
   background: var(--card);
 }
 
-.attempt summary {
+.attempt > summary {
   display: flex;
+  flex-wrap: wrap;
   min-height: 3.5rem;
   align-items: center;
   justify-content: space-between;
@@ -1900,4 +1911,88 @@ body:has(.panel[open]) {
 /* Erasing everything stands apart from the export and the import (F-04). */
 .erase {
   margin-top: 1rem;
+}
+
+.attempts > .attempt > summary::after {
+  flex: none;
+  color: var(--muted);
+  font-weight: 700;
+  content: "›" / "";
+}
+
+.attempts > .attempt[open] > summary::after {
+  rotate: 90deg;
+}
+
+.attempts .attempt-text {
+  flex: 1;
+}
+
+/* The whole row of a setting with a box to tick is its target. */
+.setting:has(> .switch) {
+  padding: 0;
+}
+
+.setting > .switch {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+}
+
+/* Text at twice its size (WCAG 1.4.4): rows wrap and nothing pushes the page wider. */
+.segmented {
+  flex-wrap: wrap;
+}
+
+.segmented .tab {
+  min-width: max-content;
+}
+
+.path-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.level-done,
+.timeline li {
+  flex-wrap: wrap;
+}
+
+.path li:nth-child(5n + 2),
+.path li:nth-child(5n + 4) {
+  padding-left: min(1.75rem, 8vw);
+}
+
+.path li:nth-child(5n + 3) {
+  padding-left: min(2.75rem, 12vw);
+}
+
+.path-mark {
+  width: min(4rem, 18vw);
+  height: min(4rem, 18vw);
+}
+
+.path-formats {
+  grid-template-columns: repeat(auto-fit, minmax(min(6.5rem, 100%), 1fr));
+}
+
+h1,
+h2,
+.page-title {
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.app-status:not(:empty) {
+  margin-bottom: 0.75rem;
+}
+
+/* The state of a setting goes under its name when both do not fit. */
+.fold summary {
+  flex-wrap: wrap;
+}
+
+.fold summary h3 {
+  flex: 1 0 max-content;
+  max-width: calc(100% - 2rem);
 }

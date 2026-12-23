@@ -98,7 +98,7 @@ export function History({
   // Only a whole joute has a debrief to ask for.
   const whole = new Set(completedJouteIds(attempts));
   return (
-    <section aria-labelledby="history-title">
+    <section className="attempts" aria-labelledby="history-title">
       <h2 id="history-title" className="visually-hidden">
         {t.title}
       </h2>

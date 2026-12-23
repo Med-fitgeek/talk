@@ -399,6 +399,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
                   <MicTest />
                 </div>
                 <DataSettings store={store} />
+                <p className="hint">{messages.status.install}</p>
               </>
             )}
             <TabBar view={view} onOpen={open} />

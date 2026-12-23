@@ -12,6 +12,7 @@ function frenchDate(isoDay: string): string {
 }
 export const fr = {
   status: {
+    install: "Pour l'installer, ajoute-la à l'écran d'accueil depuis le menu du navigateur.",
     offlineReady: "L'app est prête à fonctionner hors-ligne.",
   },
   privacy: {
