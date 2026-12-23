@@ -1,0 +1,158 @@
+// F-55 and F-56, from what is stored on the device only: everything works offline.
+import { weeklyProgress } from "@talk/engine";
+import type { Assessment, Attempt, ReviewLogData, Session } from "@talk/shared";
+import { useEffect, useState } from "react";
+
+import { messages } from "../../i18n/index.ts";
+import type { Store } from "../../storage/index.ts";
+import { Streak } from "../streak/Streak.tsx";
+import { format } from "./formats.ts";
+import { History } from "./History.tsx";
+import { TestComparison } from "./TestComparison.tsx";
+import { WeeklyChart } from "./WeeklyChart.tsx";
+
+const t = messages.progress;
+
+interface Data {
+  attempts: Attempt[];
+  logs: ReviewLogData[];
+  sessions: Session[];
+  assessments: Assessment[];
+}
+
+export function ProgressScreen({
+  store,
+  now = new Date(),
+}: {
+  store: Pick<Store, "listAttempts" | "listReviewLogs" | "listSessions" | "listAssessments">;
+  now?: Date;
+}) {
+  const [data, setData] = useState<Data | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [tab, setTab] = useState<"curves" | "history">("curves");
+
+  useEffect(() => {
+    void Promise.all([
+      store.listAttempts(),
+      store.listReviewLogs(),
+      store.listSessions(),
+      store.listAssessments(),
+    ])
+      .then(([attempts, logs, sessions, assessments]) => {
+        setData({ attempts, logs, sessions, assessments });
+      })
+      .catch((error: unknown) => {
+        console.error("Could not read the progress", error);
+        setFailed(true);
+      });
+  }, [store]);
+
+  if (failed) return <p role="alert">{t.failed}</p>;
+  if (!data) return null;
+
+  return (
+    <>
+      <nav className="tabs" aria-label={t.title}>
+        {(["curves", "history"] as const).map((target) => (
+          <button
+            key={target}
+            type="button"
+            className="tab"
+            aria-current={tab === target ? "page" : undefined}
+            onClick={() => {
+              setTab(target);
+            }}
+          >
+            {t.tabs[target]}
+          </button>
+        ))}
+      </nav>
+      {tab === "history" ? <History attempts={data.attempts} /> : <Curves data={data} now={now} />}
+    </>
+  );
+}
+
+function Curves({ data, now }: { data: Data; now: Date }) {
+  const progress = weeklyProgress({ ...data, now });
+  const { weeks } = progress;
+  const answers = [
+    ...data.attempts.filter((a) => a.answerText !== "").map((a) => a.createdAt),
+    ...data.logs.map((l) => l.reviewedAt),
+  ];
+  return (
+    <>
+      <section className="card" aria-labelledby="regularity-title">
+        <h2 id="regularity-title">{t.regularity}</h2>
+        <Streak answers={answers} now={now} />
+        <WeeklyChart
+          title={t.sessions}
+          weeks={weeks}
+          values={progress.sessions}
+          format={format.count}
+        />
+      </section>
+      <section className="card" aria-labelledby="repartie-title">
+        <h2 id="repartie-title">{t.repartie}</h2>
+        {(["pertinence", "ton", "concision", "effet", "rapidite"] as const).map((name) => (
+          <WeeklyChart
+            key={name}
+            title={messages.feedback.criteria[name]}
+            weeks={weeks}
+            values={progress.repartie[name]}
+            format={format.grade}
+            max={3}
+          />
+        ))}
+      </section>
+      <section className="card" aria-labelledby="speech-title">
+        <h2 id="speech-title">{t.speech}</h2>
+        {(["voice", "text"] as const).map((mode) => (
+          <WeeklyChart
+            key={mode}
+            title={t.latency[mode]}
+            weeks={weeks}
+            values={progress.latencyMs[mode]}
+            format={format.delay}
+          />
+        ))}
+        <WeeklyChart
+          title={t.rate}
+          weeks={weeks}
+          values={progress.wordsPerMinute}
+          format={format.rate}
+        />
+        <WeeklyChart
+          title={t.structure}
+          weeks={weeks}
+          values={progress.structure}
+          format={format.grade}
+          max={3}
+        />
+      </section>
+      <section className="card" aria-labelledby="memory-title">
+        <h2 id="memory-title">{t.memory}</h2>
+        <WeeklyChart
+          title={t.vocabulary}
+          weeks={weeks}
+          values={progress.activeVocabulary}
+          format={format.count}
+        />
+        <WeeklyChart
+          title={t.retention}
+          weeks={weeks}
+          values={progress.retention}
+          format={format.share}
+          max={1}
+        />
+        <WeeklyChart
+          title={t.selfGap}
+          weeks={weeks}
+          values={progress.selfGap}
+          format={format.points}
+          max={3}
+        />
+      </section>
+      <TestComparison assessments={data.assessments} />
+    </>
+  );
+}
