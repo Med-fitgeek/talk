@@ -9,10 +9,14 @@ Règle (specs/docs/content-validation.md, section 5) : plus d'une erreur sur 10 
 
 | Élément                    | Fichier                               | Verdict (juste / erreur) | Remarque |
 | -------------------------- | ------------------------------------- | ------------------------ | -------- |
-| topic.cadeau-ou-experience | content/topic/cadeau-ou-experience.md |                          |          |
-| topic.vacances-organisees  | content/topic/vacances-organisees.md  |                          |          |
-| topic.client-insatisfait   | content/topic/client-insatisfait.md   |                          |          |
+| topic.cadeau-ou-experience | content/topic/cadeau-ou-experience.md | juste                    |          |
+| topic.vacances-organisees  | content/topic/vacances-organisees.md  | juste                    |          |
+| topic.client-insatisfait   | content/topic/client-insatisfait.md   | juste                    |          |
 
 ## Ancrages
 
 Aucun ancrage noté par consensus dans ce lot.
+
+## Résultat
+
+Verdict de l'utilisateur, 2026-12-23 (specs/docs/audit-jalon-3.md) : 3 juste, 0 erreur. Le lot ne repasse pas en relecture.

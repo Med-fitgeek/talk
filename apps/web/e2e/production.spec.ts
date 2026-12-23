@@ -1,6 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 
-import { introducePrep } from "./framework.ts";
+import { introducePrep, openFree, reloadFree } from "./framework.ts";
 
 // T2.4b (F-41): a word seen in review, produced on two different days, becomes acquired.
 // /evaluate is answered here: e2e runs must not spend API credit.
@@ -48,11 +48,10 @@ test("a word is acquired after two valid productions on different days", async (
   await page.clock.setFixedTime(new Date("2026-12-21T08:00:00Z"));
   await page.goto("/");
   await page.getByRole("button", { name: "J'ai compris" }).click();
-  // The notice closes once the profile is stored: reloading before that would bring it back.
-  await expect(page.getByRole("button", { name: "Techniques" })).toBeVisible();
+  await openFree(page);
   await introducePrep(page, "2026-12-20T08:00:00Z");
   await page.clock.setFixedTime(new Date("2026-12-21T08:00:00Z"));
-  await page.reload();
+  await reloadFree(page);
   await page.getByRole("button", { name: "Commencer" }).click();
   await page.getByRole("button", { name: "Passer à la carte" }).click();
   await page
@@ -63,7 +62,7 @@ test("a word is acquired after two valid productions on different days", async (
 
   // The next day, the first word is introduced; only then can it be produced.
   await page.clock.setFixedTime(new Date("2026-12-22T09:00:00Z"));
-  await page.reload();
+  await reloadFree(page);
   await page.getByRole("button", { name: "Commencer" }).click();
   const reviews = page.getByRole("region", { name: "Révisions du jour" });
   const word = await reviews.getByRole("heading", { level: 3 }).innerText();
@@ -78,7 +77,7 @@ test("a word is acquired after two valid productions on different days", async (
   await expect(production.getByText(/Rien à produire/)).toBeVisible();
 
   await page.clock.setFixedTime(new Date("2026-12-23T09:00:00Z"));
-  await page.reload();
+  await reloadFree(page);
   production = await produce(page);
   await expect(production.getByText(`« ${word} » est acquis.`)).toBeVisible();
 });

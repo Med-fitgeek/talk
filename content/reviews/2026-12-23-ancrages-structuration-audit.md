@@ -12,7 +12,7 @@ Sujet : `topic.ecrans-a-table`, à l'oral.
 
 Notes : cadre 0, clarte 0, appuis 1, concision 0, enchainements 1.
 
-Verdict (juste / erreur) :
+Verdict (juste / erreur) : juste
 
 Remarque :
 
@@ -24,7 +24,7 @@ Sujet : `topic.documentation`, à l'écrit.
 
 Notes : cadre 1, clarte 2, appuis 1, concision 3, enchainements 2.
 
-Verdict (juste / erreur) :
+Verdict (juste / erreur) : juste
 
 Remarque :
 
@@ -36,7 +36,7 @@ Sujet : `topic.relecture-en-binome`, à l'écrit.
 
 Notes : cadre 3, clarte 3, appuis 3, concision 3, enchainements 3.
 
-Verdict (juste / erreur) :
+Verdict (juste / erreur) : juste
 
 Remarque :
 
@@ -48,6 +48,10 @@ Sujet : `topic.ville-ou-campagne`, à l'oral.
 
 Notes : cadre 3, clarte 3, appuis 3, concision 2, enchainements 2.
 
-Verdict (juste / erreur) :
+Verdict (juste / erreur) : juste
 
 Remarque :
+
+## Résultat
+
+Verdict de l'utilisateur, 2026-12-23 (specs/docs/audit-jalon-3.md) : 4 juste, 0 erreur sur les 4 ancrages.

@@ -31,6 +31,9 @@ export interface SpeakingScreenProps {
   /** Where talks are kept (F-03). */
   store: Pick<Store, "addAttempt" | "listAttempts" | "updateAttempt">;
   client?: Pick<ApiClient, "transcribe" | "evaluate">;
+  /** Takes over after the feedback: the daily session decides what comes next. */
+  onNext?: () => void;
+  nextLabel?: string;
   /** Called once per evaluated talk with whether the framework was followed (ADR 0010). */
   onProduction: (itemId: string, cardType: string, valid: boolean, at: Date) => void;
   random?: () => number;
@@ -51,6 +54,8 @@ export function SpeakingScreen({
   store,
   client = api,
   onProduction,
+  onNext,
+  nextLabel,
   random = Math.random,
   now,
 }: SpeakingScreenProps) {
@@ -131,7 +136,8 @@ export function SpeakingScreen({
               const valid = isValidFrameworkProduction(talkGrades(evaluation, answer));
               onProduction(talk.framework.id, FRAMEWORK_STEPS, valid, at);
             }}
-            onNext={next}
+            onNext={onNext ?? next}
+            nextLabel={nextLabel}
           />
         ) : (
           <>

@@ -43,6 +43,7 @@ export interface ProductionFeedbackProps {
   /** Called once with the app's verdict on the validated evaluation (ADR 0010). */
   onEvaluated: (valid: boolean, at: Date) => void;
   onNext: () => void;
+  nextLabel?: string | undefined;
 }
 
 /** F-60, F-61: stored at once, evaluated while the learner may rate it, then shown. */
@@ -55,6 +56,7 @@ export function ProductionFeedback({
   store,
   onEvaluated,
   onNext,
+  nextLabel,
 }: ProductionFeedbackProps) {
   const online = useOnline();
   const [status, setStatus] = useState<Status>(() =>
@@ -154,7 +156,7 @@ export function ProductionFeedback({
             acquired={acquired}
           />
           <button type="button" className="button" onClick={onNext}>
-            {t.another}
+            {nextLabel ?? t.another}
           </button>
         </>
       )}

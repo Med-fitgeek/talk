@@ -1,0 +1,181 @@
+import { type ReviewState, type Reviews, createReviews } from "@talk/engine";
+import type { CorpusEntry, Profile, ReviewLogData } from "@talk/shared";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+
+import { DexieStore, TalkDatabase } from "../../storage/dexie-store.ts";
+import { reviewCatalogue, toStoredState, upsertState } from "../reviews/review-states.ts";
+import { SessionScreen } from "./SessionScreen.tsx";
+
+const base = {
+  version: 1,
+  status: "validated" as const,
+  validatedBy: "user" as const,
+  validatedAt: "2026-12-17",
+  sources: [] as string[],
+  level: 1,
+  body: "",
+};
+
+const technique: CorpusEntry = {
+  ...base,
+  id: "technique.reformuler",
+  kind: "technique",
+  module: "repartie",
+  order: 1,
+  name: "Reformuler",
+  principle: "Redire.",
+  whenToUse: ["Toujours."],
+  whenToAvoid: ["Jamais."],
+  examples: [
+    { register: "pro-assertif", theirLine: "A", answer: "B", comment: "C" },
+    { register: "pro-assertif", theirLine: "D", answer: "E", comment: "F" },
+  ],
+};
+const scenario: CorpusEntry = {
+  ...base,
+  id: "scenario.pique",
+  kind: "scenario",
+  module: "repartie",
+  register: "pro-assertif",
+  context: "En réunion.",
+  theirLine: "Encore en retard ?",
+  suggestedTechniques: ["technique.reformuler"],
+};
+const corpus = [technique, scenario];
+
+const client = {
+  transcribe: () => Promise.reject(new Error("no audio here")),
+  evaluate: () => Promise.reject(new Error("no evaluation here")),
+};
+
+let reviews: Reviews;
+beforeAll(async () => {
+  reviews = await createReviews();
+});
+
+let db: TalkDatabase;
+let store: DexieStore;
+let profile: Profile;
+let counter = 0;
+beforeEach(async () => {
+  db = new TalkDatabase(`session-test-${String(counter++)}`);
+  store = new DexieStore(db);
+  profile = await store.updateProfile({ defaultAnswerMode: "text" });
+});
+afterEach(async () => {
+  vi.restoreAllMocks();
+  db.close();
+  await db.delete();
+});
+
+/** The screen with the state the app keeps for it. */
+function Harness() {
+  const [states, setStates] = useState<ReviewState[]>([]);
+  const [log, setLog] = useState<ReviewLogData[]>([]);
+  return (
+    <SessionScreen
+      corpus={corpus}
+      items={reviewCatalogue(corpus, profile.levels, new Set())}
+      profile={profile}
+      states={states}
+      unlocked={new Set()}
+      reviews={reviews}
+      log={log}
+      store={store}
+      client={client}
+      onCardAnswer={async (state, answer) => {
+        await store.recordCardReview(toStoredState(state), answer);
+        setStates((current) => upsertState(current, state));
+        setLog((current) => [...current, answer]);
+      }}
+      onProduction={vi.fn()}
+      onTechniqueProduction={vi.fn()}
+      onAnswerModeChange={vi.fn()}
+      onOpenFree={vi.fn()}
+      random={() => 0}
+    />
+  );
+}
+
+const click = async (name: string) => {
+  fireEvent.click(await screen.findByRole("button", { name }));
+};
+
+async function warmUp() {
+  await click("Commencer");
+  await click("Passer à la carte");
+  const group = screen.getByRole("group", { name: /Quelle technique/ });
+  const [choice] = within(group).getAllByRole("button");
+  if (choice) fireEvent.click(choice);
+  await click("Suivant");
+  await click("Continuer");
+}
+
+async function drill(number: number) {
+  expect(await screen.findByText(`Repartie : ${String(number)} sur 4`)).toBeInTheDocument();
+  await click("Lancer le drill");
+  fireEvent.change(screen.getByRole("textbox", { name: "Ta réponse" }), {
+    target: { value: `Réponse ${String(number)}` },
+  });
+  await click("Valider");
+  await click("Passer");
+  // The attempt is counted once stored.
+  await waitFor(async () => {
+    const [session] = await store.listSessions();
+    expect(session?.attemptIds).toHaveLength(number);
+  });
+  await click("Continuer");
+}
+
+describe("daily session (F-50)", () => {
+  test("goes from the warm-up to the closing, and keeps what was done", async () => {
+    render(<Harness />);
+    await click("Commencer la session");
+    await warmUp();
+    for (const number of [1, 2, 3, 4]) await drill(number);
+
+    expect(await screen.findByText("Session terminée.")).toBeInTheDocument();
+    expect(screen.getByText("1 carte révisée")).toBeInTheDocument();
+    expect(screen.getByText("4 drills éclairs")).toBeInTheDocument();
+    const [session] = await store.listSessions();
+    expect(session?.endedAt).toBeInstanceOf(Date);
+    const attempts = await store.listAttempts();
+    expect(attempts.map((a) => a.sessionId)).toEqual(Array(4).fill(session?.id));
+    expect(new Set(session?.attemptIds)).toEqual(new Set(attempts.map((a) => a.id)));
+  });
+
+  test("an interrupted session resumes where it was, the same day", async () => {
+    const first = render(<Harness />);
+    await click("Commencer la session");
+    await warmUp();
+    await drill(1);
+    first.unmount();
+
+    render(<Harness />);
+    expect(await screen.findByText("1 sur 4")).toBeInTheDocument();
+    await click("Reprendre la session");
+    expect(await screen.findByText("Repartie : 2 sur 4")).toBeInTheDocument();
+    expect(await store.listSessions()).toHaveLength(1);
+  });
+
+  test("offline, only the reviews are done and the rest waits", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    render(<Harness />);
+    await click("Commencer la session");
+    await warmUp();
+
+    expect(await screen.findByText(/seules les révisions se font/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reprendre la session" })).toBeDisabled();
+    const [session] = await store.listSessions();
+    expect(session?.endedAt).toBeNull();
+
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    await click("Reprendre la session");
+    expect(await screen.findByText("Repartie : 1 sur 4")).toBeInTheDocument();
+  });
+});

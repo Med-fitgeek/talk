@@ -1,8 +1,10 @@
 import {
+  cardsLeftToday,
   type PlannedCard,
   REVIEW_CARD_TYPES,
   type ReviewGrade,
   type ReviewItem,
+  type ReviewPlan,
   type ReviewState,
   type Reviews,
   planReviews,
@@ -17,9 +19,6 @@ import { ReviewCard } from "./cards.tsx";
 
 const t = messages.reviews;
 
-/** How many due cards a day at most (pedagogy.md: reviews must not take the whole session). */
-const DAILY_LIMIT = 10;
-
 type Step =
   | { kind: "intro" }
   | { kind: "new"; item: ReviewItem }
@@ -33,6 +32,13 @@ export interface ReviewsScreenProps {
   reviews: Reviews;
   /** Stores a card's new state, and the answer in the review log. */
   onSave: (state: ReviewState, answer: ReviewLogData) => Promise<void>;
+  /** Card answers already given: those of today count towards the daily limit. */
+  log?: readonly ReviewLogData[];
+  /** The cards to play, when the daily session planned them. */
+  planned?: ReviewPlan;
+  /** Offers to go on once the cards are done (the daily session). */
+  onFinished?: () => void;
+  title?: string;
   now?: () => Date;
   random?: () => number;
 }
@@ -43,11 +49,17 @@ export function ReviewsScreen({
   states,
   reviews,
   onSave,
+  log = [],
+  planned,
+  onFinished,
+  title = t.title,
   now = () => new Date(),
   random = Math.random,
 }: ReviewsScreenProps) {
   // The plan is fixed when the screen opens: cards reviewed now are not offered again today.
-  const [plan] = useState(() => planReviews({ items, states, now: now(), limit: DAILY_LIMIT }));
+  const [plan] = useState(
+    () => planned ?? planReviews({ items, states, now: now(), limit: cardsLeftToday(log, now()) }),
+  );
   const [queue, setQueue] = useState<PlannedCard[]>(plan.cards);
   const [pendingNew, setPendingNew] = useState(plan.newItemId);
   const [step, setStep] = useState<Step>({ kind: "intro" });
@@ -84,7 +96,7 @@ export function ReviewsScreen({
 
   return (
     <section className="card" aria-labelledby="reviews-title">
-      <h2 id="reviews-title">{t.title}</h2>
+      <h2 id="reviews-title">{title}</h2>
 
       {step.kind === "intro" &&
         (total === 0 ? (
@@ -132,7 +144,16 @@ export function ReviewsScreen({
         />
       )}
 
-      {step.kind === "done" && <p role="status">{t.done}</p>}
+      {step.kind === "done" && (
+        <>
+          <p role="status">{t.done}</p>
+          {onFinished && (
+            <button type="button" className="button" onClick={onFinished}>
+              {messages.session.continue}
+            </button>
+          )}
+        </>
+      )}
     </section>
   );
 }
