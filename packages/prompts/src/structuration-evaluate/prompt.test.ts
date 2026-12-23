@@ -40,7 +40,7 @@ describe("buildStructurationEvaluatePrompt", () => {
   const prompt = buildStructurationEvaluatePrompt(request, []);
 
   test("passes the framework, the question and the measures, with the answer as data", () => {
-    expect(prompt.id).toBe("structuration-evaluate@1");
+    expect(prompt.id).toBe("structuration-evaluate@2");
     expect(prompt.user).toContain("- raison (Raison) : Pourquoi.");
     expect(prompt.user).toContain("Question : Faut-il essayer ?");
     expect(prompt.user).toContain("Durée : 42 s. Temps visé : 60 s.");
@@ -82,4 +82,10 @@ describe("buildStructurationEvaluatePrompt", () => {
     ]);
     expect(kept.map((a) => a.id)).toEqual(["d"]);
   });
+});
+
+test("addresses the learner as tu (ADR 0013)", () => {
+  expect(buildStructurationEvaluatePrompt(request).system).toContain(
+    "Address the learner as « tu », never « vous »",
+  );
 });

@@ -9,7 +9,7 @@ validatedBy: agent
 validatedAt: 2026-12-23
 sources: [redaction-interne]
 register: pro-assertif
-context: "Réunion où vous proposez de prendre en charge une initiative."
+context: "Réunion où tu proposes de prendre en charge une initiative."
 theirLine: "Ce n'est pas vraiment ton rôle de t'occuper de ça."
 suggestedTechniques: [technique.retourner-la-question, technique.reformuler, technique.prep-express]
 ---

@@ -13,12 +13,12 @@ sources: [redaction-interne]
 name: "PREP express"
 principle: "Répondre en quatre temps très courts, en moins de vingt secondes : sa position, une raison, un exemple, puis la position reprise."
 whenToUse:
-  - "Quand on vous demande votre avis à l'improviste et qu'une réponse construite est attendue."
+  - "Quand on te demande ton avis à l'improviste et qu'une réponse construite est attendue."
   - "Quand une objection appelle une position claire et un argument, pas seulement une pirouette."
-  - "Quand vous sentez que vous allez vous justifier longuement : le cadre vous oblige à choisir une seule raison."
+  - "Quand tu sens que tu vas te justifier longuement : le cadre t'oblige à choisir une seule raison."
 whenToAvoid:
   - "Face à une simple pique ou à une taquinerie : un développement en quatre temps paraît scolaire et lourd."
-  - "Quand vous ne savez pas encore ce que vous pensez : mieux vaut demander une précision ou un délai."
+  - "Quand tu ne sais pas encore ce que tu penses : mieux vaut demander une précision ou un délai."
   - "Quand la personne attend une écoute plutôt qu'un avis, par exemple si elle exprime une inquiétude."
 examples:
   - register: pro-diplomatique

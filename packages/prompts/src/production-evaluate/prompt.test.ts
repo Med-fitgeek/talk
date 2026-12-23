@@ -89,3 +89,9 @@ describe("production-evaluate prompt", () => {
     expect(check(normalize(evaluation(3, null)))).toEqual([]);
   });
 });
+
+test("addresses the learner as tu (ADR 0013)", () => {
+  expect(buildProductionEvaluatePrompt(request).system).toContain(
+    "Address the learner as « tu », never « vous »",
+  );
+});

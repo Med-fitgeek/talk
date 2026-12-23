@@ -13,10 +13,10 @@ name: PREP
 steps:
   - key: point
     label: Point
-    guidance: Votre réponse ou votre position, en une phrase, dès le début.
+    guidance: Ta réponse ou ta position, en une phrase, dès le début.
   - key: raison
     label: Raison
-    guidance: Pourquoi vous pensez cela. Une raison forte vaut mieux que trois faibles.
+    guidance: Pourquoi tu penses cela. Une raison forte vaut mieux que trois faibles.
   - key: exemple
     label: Exemple
     guidance: Un fait, un chiffre ou une anecdote concrète qui illustre la raison.
