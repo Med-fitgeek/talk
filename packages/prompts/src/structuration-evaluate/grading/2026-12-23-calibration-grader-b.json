@@ -1,0 +1,134 @@
+{
+  "prep-cal-01": {
+    "cadre": {
+      "score": 3,
+      "justification": "Point in the first sentence, reason announced by « La raison est simple », dated example, then a closing that takes the position up as an action (« je propose de bloquer le jeudi matin »). All four parts are identifiable and in order, so 3 rather than 2, even though the closing proposes more than it restates."
+    },
+    "clarte": {
+      "score": 3,
+      "justification": "The answer (better deep work) is given in the first sentence, and « C'est pourquoi je propose de bloquer le jeudi matin » takes the position up again as a decision. Stated at once and taken up in conclusion, so 3; that the benefit itself is not repeated is too slight a reserve for 2."
+    },
+    "appuis": {
+      "score": 3,
+      "justification": "The reason explains a mechanism (a hard task needs an unbroken stretch) and the example proves it with figures: three days for a bug worth one calm morning, with interruptions every hour. Concrete, directly tied to the reason and memorable through the contrast, so 3."
+    },
+    "concision": {
+      "score": 3,
+      "justification": "Four sentences, one per step of the framework, and none could be removed without losing a part. No padding and no repetition, so 3."
+    },
+    "enchainements": {
+      "score": 3,
+      "justification": "« La raison est simple », « Par exemple », « parce que » and « C'est pourquoi » each name the exact logical relation, and none is repeated. Precise and varied, so 3."
+    }
+  },
+  "prep-cal-02": {
+    "cadre": {
+      "score": 0,
+      "justification": "No answer at the start, no reason attached to a position, a crêpes anecdote that illustrates nothing, and an ending that declines to answer (« je sais pas trop »). Not even half of the parts can be identified, so 0 rather than 1."
+    },
+    "clarte": {
+      "score": 0,
+      "justification": "The talk leans both ways (friends who look at their phone all the time, messages one may be waiting for) and ends on « je sais pas trop, c'est comme on le sent ». « Chacun fait un peu comme il veut » avoids the question and leaves no defended message to guess, so 0 rather than 1."
+    },
+    "appuis": {
+      "score": 1,
+      "justification": "Two everyday reasons are touched on (waiting for a message, taking photos) but they stay generic and support no position, and the only anecdote, the crêpes evening, has nothing to do with the phone. Something is offered, so not 0, but all of it is vague, so 1."
+    },
+    "concision": {
+      "score": 0,
+      "justification": "Almost every sentence is filler or digression: « c'est une grande question, hein », the crêpes evening, « Donc voilà », then the same non-answer given three ways at the end. Nearly nothing is left once the padding is removed, which is very diluted, so 0 rather than 1."
+    },
+    "enchainements": {
+      "score": 1,
+      "justification": "The links are « Après bon », « Et du coup », « Et après » and « Donc voilà », the clumsy and repetitive connectors the rubric names, and « du coup » introduces the crêpes with no consequence at all. Link words exist, so not 0, but they do not connect the ideas correctly, so 1 and not 2."
+    }
+  },
+  "prep-cal-03": {
+    "cadre": {
+      "score": 1,
+      "justification": "The Point comes first and a reason follows with « parce que », but there is no example and no closing return to the position. Two parts out of four matches « une partie sur deux environ », so 1."
+    },
+    "clarte": {
+      "score": 2,
+      "justification": "The position is explicit from the first sentence (« il faut écrire la documentation avant de développer »), but the text stops after the reason and never takes it up again. Stated but without a conclusion, so 2 rather than 3."
+    },
+    "appuis": {
+      "score": 1,
+      "justification": "The only support, « bien faire les choses » and « être plus organisé », would fit almost any practice and says nothing specific about documentation, with no fact or example. A reason exists, so not 0, but it is generic, so 1."
+    },
+    "concision": {
+      "score": 3,
+      "justification": "Two sentences, one for the position and one for the reason, with nothing to cut. The missing content is already counted under cadre and appuis, and no sentence is superfluous, so 3."
+    },
+    "enchainements": {
+      "score": 2,
+      "justification": "The single transition, « C'est mieux parce que », correctly links the reason to the position and is neither clumsy nor repeated. One basic link cannot show precision and variety, so 2 rather than 3."
+    }
+  },
+  "prep-cal-04": {
+    "cadre": {
+      "score": 2,
+      "justification": "Point, reason, example and return to the position are all there and in order, but the example (« des fois on reçoit un message tard et on y pense après ») names no real case and does not illustrate the reason about habit. All parts with one weak, so 2."
+    },
+    "clarte": {
+      "score": 3,
+      "justification": "The answer opens the talk (« Non, je pense qu'il ne faut pas répondre le soir ») and closes it (« non, je ne répondrais pas »). Stated at once and taken up in conclusion, so 3."
+    },
+    "appuis": {
+      "score": 1,
+      "justification": "The reason (people get used to a reply and come to expect it) is relevant but stays general, and the example has no person, date, fact or figure. Supports exist, so not 0, but nothing is concrete enough for 2, so 1."
+    },
+    "concision": {
+      "score": 3,
+      "justification": "Four short sentences, one per step of the framework, with no digression; the repeated « du coup » is a linking fault and is counted under enchainements. No sentence is superfluous, so 3, although the weak example adds little."
+    },
+    "enchainements": {
+      "score": 1,
+      "justification": "« Du coup » opens three sentences out of four, including the reason and the example, where it does not express the right relation. This is the repetitive link the rubric describes, and « par exemple » alone does not lift it to 2, so 1."
+    }
+  },
+  "prep-cal-05": {
+    "cadre": {
+      "score": 1,
+      "justification": "The opening gives another answer (« rester calme ») in place of the position and the reason is only sketched (« ce n'est pas terrible »), while the example and the final Point are solid. A missing initial Point plus a weak reason goes beyond the single flaw allowed at 2, and about half of the parts hold, so 1."
+    },
+    "clarte": {
+      "score": 2,
+      "justification": "The message (listen to the customer to the end, before anything else) is said outright, but only in the last sentence, after an opening that points to staying calm. Explicit, so above 1, but not stated from the start, so 2 rather than 3."
+    },
+    "appuis": {
+      "score": 3,
+      "justification": "The anecdote is specific (a delivery two weeks late, a long explanation that makes things worse, then ten minutes of listening that settles it) and shows the position at work. The reversal with the same customer makes it striking, so 3 rather than 2, even though the reason before it is thin."
+    },
+    "concision": {
+      "score": 2,
+      "justification": "The story is tight, but the opening says « rester calme » twice to no purpose, « Ce que je veux dire, c'est que » is padding, and the ending says « écouter » three times. These are a few removable passages around a dense core, too many for 3 and too localized for 1, so 2."
+    },
+    "enchainements": {
+      "score": 2,
+      "justification": "« Une fois », « d'abord », « Ensuite » and « Donc » guide the listener correctly, while « Ce que je veux dire, c'est que » is a restart more than a transition. Correct overall and without repetition, but too simple and not precise enough for 3, so 2."
+    }
+  },
+  "prep-cal-06": {
+    "cadre": {
+      "score": 3,
+      "justification": "Position in the first sentence, reason with « En effet », example with « Ainsi », then a closing that combines an action and the restated position (« En résumé »). All four parts are easy to identify and in order, so 3."
+    },
+    "clarte": {
+      "score": 3,
+      "justification": "« Il faut montrer à l'équipe ce que le désordre nous coûte » opens the text, and « rendre le coût visible convainc mieux qu'un discours » restates it at the end in other words. Stated at once and taken up in conclusion, so 3."
+    },
+    "appuis": {
+      "score": 3,
+      "justification": "The example is precise and telling: four days to add one form field, three of them spent understanding a module nobody dares touch. It proves the hidden cost named in the reason, so it is concrete, relevant and striking, 3."
+    },
+    "concision": {
+      "score": 3,
+      "justification": "Five sentences with distinct roles (position, reason, example, action, restatement) and no digression; the final line is the return to the position that the framework asks for. Nothing is superfluous, so 3."
+    },
+    "enchainements": {
+      "score": 3,
+      "justification": "« En effet », « Ainsi », « donc » and « En résumé » each mark the right relation (cause, illustration, consequence, synthesis) with no repetition. Precise and varied, so 3."
+    }
+  }
+}
