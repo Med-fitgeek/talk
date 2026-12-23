@@ -64,6 +64,7 @@ export async function loadCorpus(contentDir: string): Promise<Corpus> {
 
   checkLinks(entries, sourceKeys, errors);
   checkOrders(entries, errors);
+  checkIntroductions(entries, errors);
   checkTestVersions(entries, errors);
   return { entries, errors };
 }
@@ -230,6 +231,32 @@ function checkOrders(entries: CorpusEntry[], errors: CorpusError[]) {
     } else {
       seen.set(key, entry.id);
     }
+  }
+}
+
+/** One introduction per level of words or figures, and none for a level with nothing to present. */
+function checkIntroductions(entries: CorpusEntry[], errors: CorpusError[]) {
+  const seen = new Map<string, string>();
+  for (const entry of entries) {
+    if (entry.kind !== "introduction") continue;
+    const report = (message: string) => {
+      errors.push({ file: fileOf(entry), message });
+    };
+    const level = `${entry.module} level ${String(entry.level)}`;
+    const key = `${entry.module}/${String(entry.level)}`;
+    const other = seen.get(key);
+    if (other) report(`${level} already has an introduction: ${other}`);
+    else seen.set(key, entry.id);
+    const kind = entry.module === "figures" ? "figure" : "word";
+    const presents = entries.some(
+      (e) =>
+        e.kind === kind &&
+        e.module === entry.module &&
+        e.level === entry.level &&
+        e.status === "validated",
+    );
+    if (entry.status === "validated" && !presents)
+      report(`no validated word or figure in ${level}`);
   }
 }
 

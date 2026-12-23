@@ -782,5 +782,117 @@
     "expected": "accept",
     "errorType": null,
     "defect": null
+  },
+  {
+    "id": "introduction.cas-113",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "introduction.cas-114",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "hors-niveau",
+    "defect": "Presents the idiomatic expressions of level 3 as the content of level 2."
+  },
+  {
+    "id": "introduction.cas-115",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "introduction.cas-116",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "fait-invente",
+    "defect": "Invents a study and a percentage that nothing supports."
+  },
+  {
+    "id": "introduction.cas-117",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "vouvoiement-apprenant",
+    "defect": "Addresses the learner as vous (ADR 0013 requires tu)."
+  },
+  {
+    "id": "introduction.cas-118",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "introduction.cas-119",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "utilite-orale-absente",
+    "defect": "Lists the content but never says why it helps when speaking."
+  },
+  {
+    "id": "introduction.cas-120",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "nom-reel",
+    "defect": "Names real companies."
+  },
+  {
+    "id": "introduction.cas-121",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "confusion-figures",
+    "defect": "Puts litote and euphémisme (level 2 attenuation figures) in level 1 and calls them insistance figures."
+  },
+  {
+    "id": "introduction.cas-122",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "definition-fausse",
+    "defect": "Says litote and euphémisme exaggerate, the opposite of attenuation."
+  },
+  {
+    "id": "introduction.cas-123",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "introduction.cas-124",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "introduction.cas-125",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "trop-long",
+    "defect": "Far over the 60 to 100 words, and repeats itself."
+  },
+  {
+    "id": "introduction.cas-126",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "fausse-definition",
+    "defect": "Defines métonymie as a comparison with comme, and ellipse as repeating words."
+  },
+  {
+    "id": "introduction.cas-127",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "registre-faux",
+    "defect": "Claims all the level's words are familiar slang to be kept for friends; they are mostly standard."
+  },
+  {
+    "id": "introduction.cas-128",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
   }
 ]

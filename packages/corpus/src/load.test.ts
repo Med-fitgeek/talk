@@ -394,3 +394,43 @@ accepted: [a, b, c]
     ]);
   });
 });
+
+describe("level introductions (T6.3d)", () => {
+  const introduction = (slug: string, status: string, level = 1) =>
+    `${head("introduction", slug, "vocabulaire", status).replace("level: 1", `level: ${String(level)}`)}text: Ce niveau réunit des verbes précis.
+---
+`;
+  const word = `${head("word", "jalon", "vocabulaire", "validated")}form: jalon
+partOfSpeech: nom
+definition: Repère.
+register: courant
+examples: [Un., Deux.]
+theme: projet
+---
+`;
+
+  test("presents a level that holds validated elements", async () => {
+    const errors = await errorsOf({
+      "word/jalon.md": word,
+      "introduction/vocabulaire-1.md": introduction("vocabulaire-1", "validated"),
+    });
+    expect(errors).toEqual([]);
+  });
+
+  test("a level has one introduction", async () => {
+    const errors = await errorsOf({
+      "word/jalon.md": word,
+      "introduction/vocabulaire-1.md": introduction("vocabulaire-1", "validated"),
+      "introduction/autre.md": introduction("autre", "draft"),
+    });
+    expect(errors.join()).toContain("already has an introduction");
+  });
+
+  test("a validated one needs validated elements in its level", async () => {
+    const errors = await errorsOf({
+      "word/jalon.md": word,
+      "introduction/vocabulaire-2.md": introduction("vocabulaire-2", "validated", 2),
+    });
+    expect(errors.join()).toContain("no validated word or figure");
+  });
+});
