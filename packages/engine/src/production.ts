@@ -35,9 +35,29 @@ export interface ProductionPick {
 }
 
 /**
- * One item already presented and not acquired: recently failed first (latest failure first), then
- * never produced, then the oldest production. An item produced validly today is left out, since a
- * second production the same day does not count (ADR 0010). `exclude` holds what was just done.
+ * The items free production can offer today: presented, not acquired, and not produced validly
+ * today, since a second production the same day does not count (ADR 0010).
+ */
+export function producibleItems(
+  items: readonly ReviewItem[],
+  states: readonly ReviewState[],
+  now: Date,
+): ProductionPick[] {
+  const today = parisDayOf(now);
+  return items.flatMap((item) => {
+    if (item.kind !== "word" && item.kind !== "figure") return [];
+    const state = states.find(
+      (s) => s.itemId === item.id && s.cardType === nameCardType(item.kind),
+    );
+    if (!state?.firstReviewedAt || state.status === "acquired") return [];
+    if (state.validProductions.some((at) => parisDayOf(at) === today)) return [];
+    return [{ item, state }];
+  });
+}
+
+/**
+ * One of the producible items: recently failed first (latest failure first), then never produced,
+ * then the oldest production. `exclude` holds what was just done.
  */
 export function pickProduction({
   items,
@@ -50,23 +70,16 @@ export function pickProduction({
   now: Date;
   exclude?: readonly string[];
 }): ProductionPick | null {
-  const today = parisDayOf(now);
-  const candidates = items.flatMap((item) => {
-    if (item.kind !== "word" && item.kind !== "figure") return [];
+  const candidates = producibleItems(items, states, now).map(({ item, state }) => {
     const cards = states.filter((s) => s.itemId === item.id);
-    const state = cards.find((s) => s.cardType === nameCardType(item.kind));
-    if (!state?.firstReviewedAt || state.status === "acquired") return [];
-    if (state.validProductions.some((at) => parisDayOf(at) === today)) return [];
-    return [
-      {
-        item,
-        state,
-        excluded: exclude.includes(item.id),
-        failedAt: Math.max(0, ...cards.map((s) => s.lastFailedAt?.getTime() ?? 0)),
-        producedAt: Math.max(0, ...state.validProductions.map((at) => at.getTime())),
-        introducedAt: state.firstReviewedAt.getTime(),
-      },
-    ];
+    return {
+      item,
+      state,
+      excluded: exclude.includes(item.id),
+      failedAt: Math.max(0, ...cards.map((s) => s.lastFailedAt?.getTime() ?? 0)),
+      producedAt: Math.max(0, ...state.validProductions.map((at) => at.getTime())),
+      introducedAt: state.firstReviewedAt?.getTime() ?? 0,
+    };
   });
   const [first] = candidates.sort(
     (a, b) =>

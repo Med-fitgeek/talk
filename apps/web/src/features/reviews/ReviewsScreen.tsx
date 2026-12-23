@@ -6,7 +6,9 @@ import {
   type ReviewState,
   type Reviews,
   planReviews,
+  reviewLogEntry,
 } from "@talk/engine";
+import type { ReviewLogData } from "@talk/shared";
 import { useState } from "react";
 
 import { messages } from "../../i18n/index.ts";
@@ -29,8 +31,8 @@ export interface ReviewsScreenProps {
   items: readonly ReviewItem[];
   states: readonly ReviewState[];
   reviews: Reviews;
-  /** Stores a card's new state. */
-  onSave: (state: ReviewState) => Promise<void>;
+  /** Stores a card's new state, and the answer in the review log. */
+  onSave: (state: ReviewState, answer: ReviewLogData) => Promise<void>;
   now?: () => Date;
   random?: () => number;
 }
@@ -76,7 +78,8 @@ export function ReviewsScreen({
       current ??
       card.state ??
       reviews.newReviewState({ itemId: card.itemId, cardType: card.cardType, now: now() });
-    void onSave(reviews.recordReview(state, result, now()));
+    const at = now();
+    void onSave(reviews.recordReview(state, result, at), reviewLogEntry(state, result, at));
   }
 
   return (

@@ -1,5 +1,6 @@
 // Spaced repetition and item statuses (specs/docs/pedagogy.md, "Répétition espacée" and
 // "Transfert en production"; statuses in specs/docs/modules/03-vocabulaire.md).
+import type { ReviewLogData } from "@talk/shared";
 import { DefaultScheduler, type DefaultSchedulerCard, type Grade, Rating, State } from "ts-fsrs";
 
 /** specs/CONTEXT.md: nouveau, en apprentissage, reconnu, acquis. */
@@ -150,4 +151,15 @@ export function dueReviews(
     .filter((state) => state.fsrs.reps > 0 && state.fsrs.dueAt.getTime() <= now.getTime())
     .sort((a, b) => a.fsrs.dueAt.getTime() - b.fsrs.dueAt.getTime())
     .slice(0, limit);
+}
+
+/** The log line of one answer to a card, from its state before the answer. */
+export function reviewLogEntry(state: ReviewState, grade: ReviewGrade, now: Date): ReviewLogData {
+  return {
+    itemId: state.itemId,
+    cardType: state.cardType,
+    reviewedAt: now,
+    success: grade !== "again",
+    firstPresentation: state.firstReviewedAt === null,
+  };
 }

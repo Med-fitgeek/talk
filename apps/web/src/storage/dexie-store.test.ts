@@ -1,4 +1,4 @@
-import type { NewAttempt, ReviewStateData } from "@talk/shared";
+import type { NewAttempt, NewSession, ReviewStateData } from "@talk/shared";
 import { Dexie } from "dexie";
 import { afterEach, describe, expect, test } from "vitest";
 
@@ -169,4 +169,107 @@ test("a database from version 1, with attempts, opens at the current version and
   const store = open(name);
   expect(await store.getAttempt(seeded.id)).toEqual(seeded);
   expect(await store.listReviewStates()).toEqual([]);
+});
+
+describe("review log (T4.1a)", () => {
+  const state: ReviewStateData = {
+    itemId: "word.a",
+    cardType: "definition-to-word",
+    fsrs: { dueAt: new Date(Date.UTC(2026, 11, 24)), reps: 1, lapses: 0, state: 2 },
+    status: "learning",
+    firstReviewedAt: new Date(Date.UTC(2026, 11, 23)),
+    validProductions: [],
+    lastFailedAt: null,
+  };
+  const line = (reviewedAt: Date, success: boolean) => ({
+    itemId: "word.a",
+    cardType: "definition-to-word",
+    reviewedAt,
+    success,
+    firstPresentation: !success,
+  });
+
+  test("keeps one line per answer, oldest first, with the card's new state", async () => {
+    const store = open("talk-log-1");
+    const first = line(new Date(Date.UTC(2026, 11, 23, 8)), false);
+    const second = line(new Date(Date.UTC(2026, 11, 24, 8)), true);
+    await store.recordCardReview(state, first);
+    const saved = await store.recordCardReview({ ...state, status: "recognized" }, second);
+    expect(saved.status).toBe("recognized");
+    expect(await store.listReviewStates()).toHaveLength(1);
+    const { id: profileId } = await store.getProfile();
+    expect(await store.listReviewLogs()).toMatchObject([
+      { ...first, profileId },
+      { ...second, profileId },
+    ]);
+  });
+
+  test("stores neither the line nor the state when one is invalid", async () => {
+    const store = open("talk-log-2");
+    const invalid = { ...line(new Date(), true), success: "yes" as never };
+    await expect(store.recordCardReview(state, invalid)).rejects.toThrow();
+    expect(await store.listReviewStates()).toEqual([]);
+    expect(await store.listReviewLogs()).toEqual([]);
+  });
+});
+
+describe("sessions (T4.1a)", () => {
+  const session = (day: string, startedAt: Date): NewSession => ({
+    kind: "daily",
+    day,
+    plan: { minutes: 10, steps: [{ kind: "repartie", count: 4, done: 0 }] },
+    startedAt,
+    endedAt: null,
+    attemptIds: [],
+  });
+
+  test("are listed newest first and keep their progress", async () => {
+    const store = open("talk-session-1");
+    const monday = await store.addSession(session("2026-12-21", new Date("2026-12-21T08:00:00Z")));
+    await store.addSession(session("2026-12-22", new Date("2026-12-22T08:00:00Z")));
+    const endedAt = new Date("2026-12-21T08:12:00Z");
+    await store.updateSession(monday.id, {
+      plan: { minutes: 10, steps: [{ kind: "repartie", count: 4, done: 4 }] },
+      attemptIds: ["a"],
+      endedAt,
+    });
+    const reopened = open("talk-session-1");
+    const sessions = await reopened.listSessions();
+    expect(sessions.map((s) => s.day)).toEqual(["2026-12-22", "2026-12-21"]);
+    expect(sessions[1]).toMatchObject({ endedAt, attemptIds: ["a"] });
+    expect(sessions[1]?.plan.steps[0]).toMatchObject({ done: 4 });
+  });
+
+  test("reject an invalid record", async () => {
+    const store = open("talk-session-2");
+    await expect(store.addSession(session("23/12/2026", new Date()))).rejects.toThrow();
+    await expect(store.updateSession("missing", { endedAt: null })).rejects.toThrow("No session");
+  });
+});
+
+test("a database from version 2, with review states, opens at the current version and keeps them", async () => {
+  const name = "talk-migration-2";
+  const v2 = new Dexie(name);
+  v2.version(1).stores({
+    profiles: "id",
+    attempts: "id, [profileId+createdAt], sessionId, exerciseType",
+  });
+  v2.version(2).stores({ reviewStates: "id, &[itemId+cardType]" });
+  const seed = open(`${name}-seed`);
+  const state = await seed.saveReviewState({
+    itemId: "word.a",
+    cardType: "definition-to-word",
+    fsrs: { dueAt: new Date(), reps: 1, lapses: 0, state: 2 },
+    status: "learning",
+    firstReviewedAt: new Date(),
+    validProductions: [],
+    lastFailedAt: null,
+  });
+  await v2.table("reviewStates").add(state);
+  v2.close();
+
+  const store = open(name);
+  expect(await store.listReviewStates()).toEqual([state]);
+  expect(await store.listReviewLogs()).toEqual([]);
+  expect(await store.listSessions()).toEqual([]);
 });

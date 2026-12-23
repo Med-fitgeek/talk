@@ -152,3 +152,90 @@ export const ReviewStateData = ReviewStateRecord.omit({
   updatedAt: true,
 });
 export type ReviewStateData = z.infer<typeof ReviewStateData>;
+
+// ReviewLog (architecture.md): one line per answer to a card, for the retention rate and the
+// streak.
+export const ReviewLogRecord = Record.extend({
+  itemId: z.string(),
+  cardType: z.string(),
+  reviewedAt: z.date(),
+  success: z.boolean(),
+  /** The card's first presentation, left out of the retention rate. */
+  firstPresentation: z.boolean(),
+});
+export type ReviewLogRecord = z.infer<typeof ReviewLogRecord>;
+
+export const ReviewLogData = ReviewLogRecord.omit({
+  id: true,
+  profileId: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type ReviewLogData = z.infer<typeof ReviewLogData>;
+
+// Session (architecture.md; "Composition d'une session quotidienne" in pedagogy.md).
+
+const CardRef = z.object({ itemId: z.string(), cardType: z.string() });
+export type CardRef = z.infer<typeof CardRef>;
+
+/** What the production step is made of: a timed talk, or productions of words and figures. */
+export const ProductionType = z.enum(["talk", "items"]);
+export type ProductionType = z.infer<typeof ProductionType>;
+
+const Count = z.number().int().nonnegative();
+
+/** A step of the plan: what is planned, and what is done of it. */
+export const SessionStep = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("warmup"),
+    cards: z.array(CardRef),
+    /** The new notion, read before its cards. */
+    newItem: z.object({ itemId: z.string(), cardTypes: z.array(z.string()) }).nullable(),
+    done: z.array(CardRef),
+  }),
+  z.object({
+    kind: z.literal("production"),
+    type: ProductionType,
+    count: Count,
+    done: Count,
+  }),
+  z.object({ kind: z.literal("repartie"), count: Count, done: Count }),
+]);
+export type SessionStep = z.infer<typeof SessionStep>;
+
+export const SessionPlan = z.object({
+  minutes: Profile.shape.sessionMinutes,
+  /** In the order they are done; a step without content is left out. The closing is not a step. */
+  steps: z.array(SessionStep),
+});
+export type SessionPlan = z.infer<typeof SessionPlan>;
+
+export const SessionKind = z.enum(["daily", "weekend", "free", "assessment"]);
+export type SessionKind = z.infer<typeof SessionKind>;
+
+export const Session = Record.extend({
+  kind: SessionKind,
+  /** Calendar day in Paris, YYYY-MM-DD. */
+  day: z.iso.date(),
+  plan: SessionPlan,
+  startedAt: z.date(),
+  /** null as long as the session is not finished; an abandoned one stays so. */
+  endedAt: z.date().nullable(),
+  attemptIds: z.array(z.string()),
+});
+export type Session = z.infer<typeof Session>;
+
+export const NewSession = Session.omit({
+  id: true,
+  profileId: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type NewSession = z.infer<typeof NewSession>;
+
+export const SessionUpdate = Session.pick({
+  plan: true,
+  endedAt: true,
+  attemptIds: true,
+}).partial();
+export type SessionUpdate = z.infer<typeof SessionUpdate>;

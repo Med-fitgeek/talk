@@ -5,7 +5,7 @@ import {
   createReviews,
   recordProduction,
 } from "@talk/engine";
-import type { CorpusEntry } from "@talk/shared";
+import type { CorpusEntry, ReviewLogData } from "@talk/shared";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeAll, describe, expect, test, vi } from "vitest";
 
@@ -60,7 +60,7 @@ beforeAll(async () => {
 });
 
 function renderReviews(states: ReviewState[], now: Date, items: ReviewItem[] = catalogue) {
-  const onSave = vi.fn((_state: ReviewState) => Promise.resolve());
+  const onSave = vi.fn((_state: ReviewState, _answer: ReviewLogData) => Promise.resolve());
   render(
     <ReviewsScreen
       items={items}
@@ -98,6 +98,14 @@ describe("first day", () => {
     const saved = onSave.mock.calls[0]?.[0];
     expect(saved).toMatchObject({ itemId: "technique.reformuler", status: "learning" });
     expect(saved?.fsrs.reps).toBe(1);
+    // T4.1a: each answer is a line of the review log.
+    expect(onSave.mock.calls[0]?.[1]).toEqual({
+      itemId: "technique.reformuler",
+      cardType: "example-to-technique",
+      reviewedAt: monday,
+      success: true,
+      firstPresentation: true,
+    });
 
     fireEvent.click(screen.getByRole("button", { name: "Suivant" }));
     expect(screen.getByText("Révisions terminées pour aujourd'hui.")).toBeInTheDocument();
@@ -130,6 +138,7 @@ describe("a later day", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Non : c'était « Reformuler ».");
     expect(onSave.mock.calls[0]?.[0].fsrs.lapses).toBe(0);
     expect(onSave.mock.calls[0]?.[0].status).toBe("learning");
+    expect(onSave.mock.calls[0]?.[1]).toMatchObject({ success: false, firstPresentation: false });
   });
 
   test("a right answer on a later day makes the technique recognized (ADR 0010)", () => {
@@ -348,7 +357,7 @@ describe("a production recorded while the review session is open", () => {
       "again",
       monday,
     );
-    const onSave = vi.fn((_state: ReviewState) => Promise.resolve());
+    const onSave = vi.fn((_state: ReviewState, _answer: ReviewLogData) => Promise.resolve());
     const screenFor = (states: ReviewState[]) => (
       <ReviewsScreen
         items={catalogue}
