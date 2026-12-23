@@ -19,6 +19,7 @@ import { techniqueCatalogue } from "../reviews/review-states.ts";
 import { Streak } from "../streak/Streak.tsx";
 import { format } from "./formats.ts";
 import { History } from "./History.tsx";
+import { LevelCard } from "./LevelCard.tsx";
 import { TestComparison } from "./TestComparison.tsx";
 import { WeeklyChart } from "./WeeklyChart.tsx";
 
@@ -45,6 +46,8 @@ export interface ProgressScreenProps {
   corpus: readonly CorpusEntry[];
   /** The learner's repartie level and opened techniques, for the model answers of a drill. */
   level?: number;
+  /** When that level opened: only what was done since counts towards the next. */
+  levelSince?: Date | undefined;
   unlockedTechniqueIds?: ReadonlySet<string>;
   /** An answer evaluated from the history counts as it would have at once (ADR 0010). */
   onProduction?: (itemId: string, cardType: string, valid: boolean, at: Date) => void;
@@ -56,6 +59,7 @@ export function ProgressScreen({
   store,
   corpus,
   level = 1,
+  levelSince,
   unlockedTechniqueIds = new Set(),
   onProduction,
   client = api,
@@ -140,7 +144,16 @@ export function ProgressScreen({
       {tab === "history" ? (
         <History attempts={data.attempts} onEvaluate={evaluate} />
       ) : (
-        <Curves data={data} now={now} />
+        <>
+          <LevelCard
+            corpus={corpus}
+            level={level}
+            since={levelSince}
+            attempts={data.attempts}
+            states={data.states}
+          />
+          <Curves data={data} now={now} />
+        </>
       )}
     </>
   );

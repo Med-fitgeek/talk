@@ -6,6 +6,7 @@ import {
   TECHNIQUE_CARD_TYPE,
   createReviews,
   recordProduction,
+  nextRepartieLevel,
   unlockedLevels,
   unlockedTechniqueIds,
 } from "@talk/engine";
@@ -44,6 +45,7 @@ import {
   toStoredState,
   upsertState,
 } from "./features/reviews/review-states.ts";
+import { LevelOpened } from "./features/progress/LevelOpened.tsx";
 import { ProgressScreen } from "./features/progress/ProgressScreen.tsx";
 import { ReminderSettings } from "./features/reminder/ReminderSettings.tsx";
 import { SessionScreen } from "./features/session/SessionScreen.tsx";
@@ -67,6 +69,8 @@ export function App({ store = defaultStore }: { store?: Store }) {
   /** When exercises were answered, for the streak; cards are in the log. */
   const [exercised, setExercised] = useState<Date[] | null>(null);
   const [assessments, setAssessments] = useState<Assessment[] | null>(null);
+  /** Counts the changes to stored attempts, such as an evaluation that arrives. */
+  const [updates, setUpdates] = useState(0);
   const [notebook, setNotebook] = useState<EscalierEntry[]>([]);
   /** The test on screen, in place of the session; kept mounted so that evaluations go on. */
   const [test, setTest] = useState<{
@@ -123,13 +127,53 @@ export function App({ store = defaultStore }: { store?: Store }) {
     const levels = unlockedLevels(corpus, reviewStates, profile.levels);
     const { vocabulaire, figures } = profile.levels;
     if (levels.vocabulaire === vocabulaire && levels.figures === figures) return;
+    // Only these two levels: the repartie one may have moved in the meantime.
     void store
-      .updateProfile({ levels })
+      .getProfile()
+      .then((current) =>
+        store.updateProfile({
+          levels: {
+            ...current.levels,
+            vocabulaire: levels.vocabulaire,
+            figures: levels.figures,
+          },
+        }),
+      )
       .then(setProfile)
       .catch((error: unknown) => {
         console.error("Could not open the level", error);
       });
   }, [profile, reviewStates, store]);
+
+  // F-24: a repartie level opens from what was done on the device, one at a time, and stays open.
+  // Checked when something is done, not when the level changes.
+  useEffect(() => {
+    void (async () => {
+      const [{ levels, repartieLevelSince }, attempts, states] = await Promise.all([
+        store.getProfile(),
+        store.listAttempts(),
+        store.listReviewStates(),
+      ]);
+      const level = nextRepartieLevel({
+        corpus,
+        level: levels.repartie,
+        attempts,
+        states,
+        since: repartieLevelSince,
+      });
+      if (level === levels.repartie) return;
+      const current = await store.getProfile();
+      if (current.levels.repartie >= level) return;
+      setProfile(
+        await store.updateProfile({
+          levels: { ...current.levels, repartie: level },
+          repartieLevelSince: new Date(),
+        }),
+      );
+    })().catch((error: unknown) => {
+      console.error("Could not open the level", error);
+    });
+  }, [store, exercised, reviewStates, updates]);
 
   /** The store as the exercises use it: an answered one counts towards the streak at once. */
   const exerciseStore = useMemo(
@@ -141,7 +185,11 @@ export function App({ store = defaultStore }: { store?: Store }) {
         }
         return saved;
       },
-      updateAttempt: (id: string, changes: AttemptUpdate) => store.updateAttempt(id, changes),
+      updateAttempt: async (id: string, changes: AttemptUpdate) => {
+        const saved = await store.updateAttempt(id, changes);
+        setUpdates((n) => n + 1);
+        return saved;
+      },
       listAttempts: (options?: { limit?: number }) => store.listAttempts(options),
       listSessions: () => store.listSessions(),
       addSession: (session: NewSession) => store.addSession(session),
@@ -273,6 +321,12 @@ export function App({ store = defaultStore }: { store?: Store }) {
                 </button>
               ))}
             </nav>
+            {profile.levels.repartie > (profile.seenRepartieLevel ?? 1) && (
+              <LevelOpened
+                level={profile.levels.repartie}
+                onSeen={() => void updateProfile({ seenRepartieLevel: profile.levels.repartie })}
+              />
+            )}
             {practice === "today" && reviews && reviewStates && log && (
               <div hidden={view !== "today"}>
                 {exercised && <Streak answers={[...exercised, ...log.map((l) => l.reviewedAt)]} />}
@@ -363,6 +417,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
                 store={store}
                 corpus={corpus}
                 level={profile.levels.repartie}
+                levelSince={profile.repartieLevelSince}
                 unlockedTechniqueIds={unlocked}
                 onProduction={recordProductionOf}
               />

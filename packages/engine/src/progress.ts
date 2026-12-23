@@ -118,7 +118,7 @@ function repartieCriteria({ exerciseType, evaluation }: Attempt) {
   return JouteTurnEvaluation.safeParse(evaluation).data?.criteria ?? null;
 }
 
-/** The chrono the turn was answered under. */
+/** The chrono the answer was given under: it shortens with the level. */
 function timeLimitOf({ prompt }: Attempt): number {
   const found = prompt.constraints.find((c) => c.startsWith("timeLimitSeconds:"));
   return Number(found?.split(":")[1] ?? DRILL_SECONDS);
@@ -196,7 +196,7 @@ export function weeklyProgress({
             const score = rapiditeScore({
               answered,
               latencyMs: a.metrics.latencyMs,
-              timeLimitSeconds: a.exerciseType === "joute" ? timeLimitOf(a) : DRILL_SECONDS,
+              timeLimitSeconds: timeLimitOf(a),
             });
             return score === null ? [] : [score];
           }),

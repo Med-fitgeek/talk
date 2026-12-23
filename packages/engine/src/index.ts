@@ -135,3 +135,9 @@ export {
   storedScenario,
   variantId,
 } from "./notebook.ts";
+export {
+  MAX_REPARTIE_LEVEL,
+  nextRepartieLevel,
+  repartieConditions,
+  type LevelCondition,
+} from "./repartie-level.ts";
