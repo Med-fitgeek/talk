@@ -23,6 +23,7 @@ const env: Bindings = {
   EVALUATE_FALLBACK_MODEL: "claude-sonnet-5",
   JOUTE_MODEL: "claude-sonnet-5-5",
   JOUTE_FALLBACK_MODEL: "claude-sonnet-5",
+  GENERATE_MODEL: "claude-haiku-5-5",
   VAPID_PUBLIC_KEY: "pub",
   VAPID_PRIVATE_KEY: "priv",
   VAPID_SUBJECT: "https://web.example.test",
@@ -744,5 +745,71 @@ describe("POST /joute (F-21)", () => {
     expect((await joute(app, request(["a"]))).status).toBe(429);
     expect((await joute(app, request(["a"]), { JOUTE_MODEL: "inconnu" })).status).toBe(500);
     expect(stream).not.toHaveBeenCalled();
+  });
+});
+
+describe("notebook routes (F-23)", () => {
+  const raw = {
+    context: "Réunion avec Zébulon Testeur.",
+    theirLine: "Tu as oublié ?",
+    myLine: null,
+    wishedLine: null,
+  };
+  const proposal = {
+    context: "Réunion avec un collègue.",
+    theirLine: "Tu as oublié ?",
+    myLine: null,
+    wishedLine: null,
+    privacyFlag: false,
+  };
+  const variants = [1, 2, 3].map((n) => ({ context: "Scène.", theirLine: `Alors ${String(n)} ?` }));
+  const answering = (text: string) =>
+    async function* () {
+      await Promise.resolve();
+      yield* reply(text);
+    };
+  const post = (app: App, path: string, body: unknown) =>
+    app.request(
+      path,
+      {
+        method: "POST",
+        headers: authed({ "Content-Type": "application/json" }),
+        body: JSON.stringify(body),
+      },
+      env,
+    );
+
+  test("proposes an anonymized version, without logging the raw text", async () => {
+    const logs = vi.spyOn(console, "log");
+    const errors = vi.spyOn(console, "error");
+    const { app, stream } = setup({ llm: answering(JSON.stringify(proposal)) });
+    const events = sseEvents(await (await post(app, "/anonymize", raw)).text());
+
+    expect(events.at(-1)).toMatchObject({
+      event: "done",
+      data: { anonymization: proposal, promptVersion: "anonymize@1" },
+    });
+    expect(stream.mock.calls[0]?.[1]).toMatchObject({ model: "claude-haiku-5-5" });
+    expect(JSON.stringify([...logs.mock.calls, ...errors.mock.calls])).not.toContain("Zébulon");
+    vi.restoreAllMocks();
+  });
+
+  test("generates three variants, and fails after two invalid outputs without logging", async () => {
+    const request = { exerciseType: "flash-drill", register: "pro-assertif", source: raw };
+    const good = setup({ llm: answering(JSON.stringify({ variants })) });
+    const events = sseEvents(await (await post(good.app, "/generate", request)).text());
+    expect(events.at(-1)).toMatchObject({ event: "done", data: { variants } });
+
+    const errors = vi.spyOn(console, "error");
+    const bad = setup({ llm: answering("Zébulon") });
+    const failed = sseEvents(await (await post(bad.app, "/generate", request)).text());
+    expect(failed.at(-1)?.event).toBe("error");
+    expect(JSON.stringify(errors.mock.calls)).not.toContain("Zébulon");
+    vi.restoreAllMocks();
+  });
+
+  test("refuses an empty field", async () => {
+    const { app } = setup();
+    expect((await post(app, "/anonymize", { ...raw, theirLine: " " })).status).toBe(400);
   });
 });

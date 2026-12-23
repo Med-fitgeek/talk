@@ -321,6 +321,15 @@ describe("export, import and erasure (F-04)", () => {
       completedAt: null,
       scores: null,
     });
+    await store.addEscalierEntry({
+      context: "Réunion.",
+      theirLine: "Encore ?",
+      myLine: null,
+      wishedLine: null,
+      register: "informel",
+      variants: [{ id: "carnet.k.1", context: "Scène.", theirLine: "Alors ?" }],
+      anonymizedAt: new Date("2026-12-23T08:00:00Z"),
+    });
     return store;
   }
 

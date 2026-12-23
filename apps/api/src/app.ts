@@ -1,18 +1,25 @@
 import Anthropic from "@anthropic-ai/sdk";
 import {
   type BuiltPrompt,
+  type CheckedPrompt,
   type PromptCall,
+  buildAnonymizePrompt,
   buildEvaluatePrompt,
   buildJouteDebriefPrompt,
   buildJouteReplyPrompt,
+  buildNotebookVariantsPrompt,
   isDebriefDue,
   replyOf,
 } from "@talk/prompts";
 import {
+  type AnonymizeDone,
+  AnonymizeRequest,
   type ApiErrorCode,
   DeleteReminderRequest,
   type EvaluateDone,
   EvaluateRequest,
+  type GenerateDone,
+  GenerateRequest,
   type JouteDone,
   JouteRequest,
   MAX_AUDIO_BYTES,
@@ -48,6 +55,8 @@ export interface Bindings {
   EVALUATE_FALLBACK_MODEL?: string;
   JOUTE_MODEL?: string;
   JOUTE_FALLBACK_MODEL?: string;
+  /** Anonymization and generation (ADR 0003). */
+  GENERATE_MODEL?: string;
   DAILY_CLAUDE_CALLS?: string;
   MONTHLY_BUDGET_USD?: string;
   DAILY_AUDIO_MINUTES?: string;
@@ -207,6 +216,50 @@ export function createApp(deps: Dependencies) {
     });
   });
 
+  // F-23: the notebook. The raw text goes to the model and nowhere else: neither stored nor
+  // logged (NF-04).
+  app.post("/anonymize", async (c) => {
+    const models = modelsOf(c.env, c.env.GENERATE_MODEL, c.env.GENERATE_MODEL);
+    if (!models) return fail(c, 500, "server_misconfigured");
+    const parsed = AnonymizeRequest.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return fail(c, 400, "invalid_request");
+
+    const usage = deps.usage(c.env);
+    const reservation = await usage.reserveClaudeCall();
+    if (!reservation.ok) return refuse(c, reservation);
+    const prompt = buildAnonymizePrompt(parsed.data);
+    return answer(c, {
+      route: "/anonymize",
+      usage,
+      models,
+      prompt,
+      parse: (text) => validOutput(prompt, text),
+      done: (anonymization, model) =>
+        ({ anonymization, promptVersion: prompt.id, model }) satisfies AnonymizeDone,
+    });
+  });
+
+  app.post("/generate", async (c) => {
+    const models = modelsOf(c.env, c.env.GENERATE_MODEL, c.env.GENERATE_MODEL);
+    if (!models) return fail(c, 500, "server_misconfigured");
+    const parsed = GenerateRequest.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return fail(c, 400, "invalid_request");
+
+    const usage = deps.usage(c.env);
+    const reservation = await usage.reserveClaudeCall();
+    if (!reservation.ok) return refuse(c, reservation);
+    const prompt = buildNotebookVariantsPrompt(parsed.data);
+    return answer(c, {
+      route: "/generate",
+      usage,
+      models,
+      prompt,
+      parse: (text) => validOutput(prompt, text),
+      done: ({ variants }, model) =>
+        ({ variants, promptVersion: prompt.id, model }) satisfies GenerateDone,
+    });
+  });
+
   /** Streams one answer of the model as server-sent events: delta, retry, then done or error. */
   function answer<T>(
     c: AppContext,
@@ -310,7 +363,7 @@ function modelsOf(env: Bindings, model = "", fallbackModel = "") {
 }
 
 /** Parses the model's JSON and runs the schema and the prompt's own checks. */
-function validOutput<T>(prompt: BuiltPrompt<T>, text: string): T | null {
+function validOutput<T>(prompt: CheckedPrompt<T>, text: string): T | null {
   let json: unknown;
   try {
     json = JSON.parse(text);

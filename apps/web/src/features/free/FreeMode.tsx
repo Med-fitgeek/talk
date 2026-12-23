@@ -6,13 +6,22 @@ import {
   type ReviewState,
   type Reviews,
 } from "@talk/engine";
-import type { AnswerMode, CorpusEntry, ModuleId, Profile, ReviewLogData } from "@talk/shared";
+import type {
+  AnswerMode,
+  CorpusEntry,
+  EscalierEntry,
+  ModuleId,
+  NewEscalierEntry,
+  Profile,
+  ReviewLogData,
+} from "@talk/shared";
 import { type ReactNode, useState } from "react";
 
 import { messages } from "../../i18n/index.ts";
 import type { Store } from "../../storage/index.ts";
 import { DrillScreen } from "../flash-drill/DrillScreen.tsx";
 import { JouteScreen } from "../joute/JouteScreen.tsx";
+import { NotebookScreen } from "../notebook/NotebookScreen.tsx";
 import { ProductionScreen } from "../production/ProductionScreen.tsx";
 import {
   frameworkCatalogue,
@@ -25,7 +34,7 @@ import { SpeakingScreen } from "../speaking/SpeakingScreen.tsx";
 const t = messages.free;
 
 const FORMATS = {
-  repartie: ["drill", "imposed", "joute", "cards"],
+  repartie: ["drill", "imposed", "joute", "cards", "notebook"],
   structuration: ["talk", "cards"],
   vocabulaire: ["cards", "production"],
   figures: ["cards", "production"],
@@ -38,6 +47,9 @@ type Choice = "all" | { module: Module; format: Format };
 
 export interface FreeModeProps {
   corpus: readonly CorpusEntry[];
+  notebook: readonly EscalierEntry[];
+  onNotebookAdd: (entry: NewEscalierEntry) => Promise<void>;
+  onNotebookDelete: (id: string) => Promise<void>;
   /** What the learner's levels give access to (reviewCatalogue). */
   items: readonly ReviewItem[];
   profile: Profile;
@@ -111,6 +123,9 @@ export function FreeMode(props: FreeModeProps) {
 function Exercise({
   choice,
   corpus,
+  notebook,
+  onNotebookAdd,
+  onNotebookDelete,
   items,
   profile,
   states,
@@ -183,6 +198,19 @@ function Exercise({
           store={store}
         />
       );
+    case "notebook":
+      return (
+        <NotebookScreen
+          corpus={corpus}
+          level={profile.levels.repartie}
+          entries={notebook}
+          onAdd={onNotebookAdd}
+          onDelete={onNotebookDelete}
+          answerMode={profile.defaultAnswerMode}
+          onAnswerModeChange={onAnswerModeChange}
+          store={store}
+        />
+      );
     case "drill":
     case "imposed":
       return (
@@ -194,6 +222,7 @@ function Exercise({
           imposableTechniqueIds={imposableTechniques(states)}
           unlockedTechniqueIds={unlocked}
           imposeTechnique={format === "imposed"}
+          notebook={format === "drill" ? notebook : []}
           onTechniqueProduction={onTechniqueProduction}
           // F-10: the mode chosen for a drill becomes the profile's default.
           onAnswerModeChange={onAnswerModeChange}

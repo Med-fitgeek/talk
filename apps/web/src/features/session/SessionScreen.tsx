@@ -7,6 +7,7 @@ import {
   type Reviews,
   composeSession,
   dailySession,
+  isNotebookScenarioId,
   isStepDone,
   lastProductionType,
   lastRepartieFormat,
@@ -24,6 +25,7 @@ import {
 import type {
   AnswerMode,
   CorpusEntry,
+  EscalierEntry,
   Profile,
   ReviewLogData,
   Session,
@@ -52,6 +54,8 @@ const t = messages.session;
 
 export interface SessionScreenProps {
   corpus: readonly CorpusEntry[];
+  /** The notebook's entries: their variants are played in the repartie step (F-23). */
+  notebook?: readonly EscalierEntry[];
   /** What the learner's levels give access to (reviewCatalogue). */
   items: readonly ReviewItem[];
   profile: Profile;
@@ -92,6 +96,7 @@ type Running =
 
 export function SessionScreen({
   corpus,
+  notebook = [],
   items,
   profile,
   states,
@@ -329,7 +334,10 @@ export function SessionScreen({
             unlockedTechniqueIds={unlocked}
             onTechniqueProduction={onTechniqueProduction}
             onAnswerModeChange={onAnswerModeChange}
-            initialRecent={running.recent.filter((id) => id.startsWith("scenario."))}
+            initialRecent={running.recent.filter(
+              (id) => id.startsWith("scenario.") || isNotebookScenarioId(id),
+            )}
+            notebook={notebook}
             onNext={next}
             nextLabel={t.continue}
             random={random}

@@ -181,6 +181,42 @@ export const fr = {
     days === 0
       ? "Série : aucune pour l'instant. Une réponse aujourd'hui la lance."
       : `Série : ${String(days)} ${days === 1 ? "jour" : "jours"}`,
+  notebook: {
+    title: "Carnet de l'esprit de l'escalier",
+    intro:
+      "Une réplique à laquelle tu as mal répondu ? Note-la : elle devient trois drills, proposés en priorité la première semaine.",
+    add: "Noter une situation",
+    empty: "Aucune situation pour l'instant.",
+    writeTitle: "Noter une situation",
+    warning:
+      "Ce que tu écris part vers des services externes pour être anonymisé. N'écris ni nom réel, ni nom d'entreprise, ni information confidentielle.",
+    fields: {
+      context: "Le contexte (lieu, relation, enjeu)",
+      theirLine: "La phrase de l'autre",
+      myLine: "Ce que tu as répondu (facultatif)",
+      wishedLine: "Ce que tu aurais voulu répondre (facultatif)",
+    },
+    register: "Registre",
+    anonymize: "Anonymiser",
+    anonymizing: "Anonymisation en cours…",
+    checkTitle: "Vérifie la version anonymisée",
+    checkHint:
+      "Corrige ce qui permet encore de reconnaître quelqu'un. Seule cette version sera enregistrée.",
+    privacyFlag: "Ce texte semblait contenir une donnée sensible : relis-le avec soin.",
+    validate: "Valider et créer les drills",
+    generating: "Création des drills en cours…",
+    needsNetwork: "La saisie et la création des drills demandent une connexion réseau.",
+    failed: "L'opération a échoué. Réessaie.",
+    quota: (resetsOn: string) => `Le quota d'appels du jour est atteint. Il repart le ${resetsOn}.`,
+    budget: (resetsOn: string) => `Le plafond du mois est atteint. Il repart le ${resetsOn}.`,
+    variants: "Les trois drills",
+    train: "S'entraîner",
+    delete: "Supprimer",
+    confirmDelete: "Supprimer cette situation et ses drills ? C'est définitif.",
+    confirm: "Supprimer définitivement",
+    cancel: "Annuler",
+    backToList: "Retour au carnet",
+  },
   free: {
     allReviews: "Toutes les révisions",
     back: "Retour aux formats",
@@ -196,6 +232,7 @@ export const fr = {
         imposed: "Drill à technique imposée",
         joute: "Joute",
         cards: "Cartes des techniques",
+        notebook: "Carnet",
       },
       structuration: { talk: "Prise de parole", cards: "Carte du cadre" },
       vocabulaire: { cards: "Cartes de mots", production: "Production libre" },

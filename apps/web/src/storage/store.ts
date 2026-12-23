@@ -5,7 +5,9 @@ import type {
   Attempt,
   AttemptUpdate,
   BackupData,
+  EscalierEntry,
   NewAttempt,
+  NewEscalierEntry,
   NewSession,
   Profile,
   ProfileSettings,
@@ -51,6 +53,11 @@ export interface Store {
   updateAssessment(id: string, changes: AssessmentUpdate): Promise<Assessment>;
   /** Newest first. */
   listAssessments(): Promise<Assessment[]>;
+
+  addEscalierEntry(entry: NewEscalierEntry): Promise<EscalierEntry>;
+  /** Newest first. */
+  listEscalierEntries(): Promise<EscalierEntry[]>;
+  deleteEscalierEntry(id: string): Promise<void>;
 
   /** Every table of the device (F-04). */
   exportData(): Promise<BackupData>;

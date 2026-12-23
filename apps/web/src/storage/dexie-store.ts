@@ -6,7 +6,9 @@ import {
   AttemptUpdate,
   BackupData,
   DEFAULT_PROFILE_SETTINGS,
+  EscalierEntry,
   NewAttempt,
+  NewEscalierEntry,
   NewSession,
   Profile,
   ProfileSettings,
@@ -30,6 +32,7 @@ export class TalkDatabase extends Dexie {
   reviewLogs!: EntityTable<ReviewLogRecord, "id">;
   sessions!: EntityTable<Session, "id">;
   assessments!: EntityTable<Assessment, "id">;
+  escalierEntries!: EntityTable<EscalierEntry, "id">;
 
   constructor(name = DATABASE_NAME) {
     super(name);
@@ -50,6 +53,10 @@ export class TalkDatabase extends Dexie {
     // T4.3b: the start test and the check-ups (ADR 0012).
     this.version(4).stores({
       assessments: "id, [profileId+createdAt]",
+    });
+    // T5.4: the notebook (F-23).
+    this.version(5).stores({
+      escalierEntries: "id, [profileId+createdAt]",
     });
   }
 }
@@ -261,6 +268,33 @@ export class DexieStore implements Store {
     return limit === undefined ? query.toArray() : query.limit(limit).toArray();
   }
 
+  async addEscalierEntry(entry: NewEscalierEntry): Promise<EscalierEntry> {
+    const { id: profileId } = await this.getProfile();
+    const at = this.now();
+    const record = EscalierEntry.parse({
+      ...NewEscalierEntry.parse(entry),
+      id: this.newId(),
+      profileId,
+      createdAt: at,
+      updatedAt: at,
+    });
+    await this.db.escalierEntries.add(record);
+    return record;
+  }
+
+  async listEscalierEntries(): Promise<EscalierEntry[]> {
+    const { id } = await this.getProfile();
+    return this.db.escalierEntries
+      .where("[profileId+createdAt]")
+      .between([id, Dexie.minKey], [id, Dexie.maxKey])
+      .reverse()
+      .toArray();
+  }
+
+  async deleteEscalierEntry(id: string): Promise<void> {
+    await this.db.escalierEntries.delete(id);
+  }
+
   async exportData(): Promise<BackupData> {
     await this.getProfile();
     return this.db.transaction("r", this.db.tables, async () => {
@@ -273,12 +307,13 @@ export class DexieStore implements Store {
         reviewLogs: await this.db.reviewLogs.toArray(),
         sessions: await this.db.sessions.toArray(),
         assessments: await this.db.assessments.toArray(),
+        escalierEntries: await this.db.escalierEntries.toArray(),
       };
     });
   }
 
   async importData(data: BackupData): Promise<void> {
-    const { profile, attempts, reviewStates, reviewLogs, sessions, assessments } =
+    const { profile, attempts, reviewStates, reviewLogs, sessions, assessments, escalierEntries } =
       BackupData.parse(data);
     await this.db.transaction("rw", this.db.tables, async () => {
       await Promise.all(this.db.tables.map((table) => table.clear()));
@@ -288,6 +323,7 @@ export class DexieStore implements Store {
       await this.db.reviewLogs.bulkAdd(reviewLogs);
       await this.db.sessions.bulkAdd(sessions);
       await this.db.assessments.bulkAdd(assessments);
+      await this.db.escalierEntries.bulkAdd(escalierEntries);
     });
   }
 

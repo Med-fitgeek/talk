@@ -10,7 +10,9 @@ import { buildRepartieEvaluatePrompt } from "./repartie-evaluate/prompt.ts";
 import { buildStructurationEvaluatePrompt } from "./structuration-evaluate/prompt.ts";
 import type { BuiltPrompt } from "./types.ts";
 
-export type { BuiltPrompt, PromptCall } from "./types.ts";
+export type { BuiltPrompt, CheckedPrompt, PromptCall } from "./types.ts";
+export { ANONYMIZE_ID, buildAnonymizePrompt } from "./anonymize/prompt.ts";
+export { NOTEBOOK_VARIANTS_ID, buildNotebookVariantsPrompt } from "./notebook-variants/prompt.ts";
 export { JOUTE_ANCHORS, type JouteAnchor } from "./joute/anchors.ts";
 export {
   JOUTE_ID,

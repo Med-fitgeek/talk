@@ -128,3 +128,10 @@ export {
   turnEvaluations,
   unlockedRegisters,
 } from "./joute.ts";
+export {
+  FIRST_WEEK_WEIGHT,
+  isNotebookScenarioId,
+  notebookVariants,
+  storedScenario,
+  variantId,
+} from "./notebook.ts";
