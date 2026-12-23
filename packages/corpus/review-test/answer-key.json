@@ -397,5 +397,243 @@
     "expected": "accept",
     "errorType": null,
     "defect": null
+  },
+  {
+    "id": "sentence.cas-58",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "sentence.cas-59",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "mot-pas-vague",
+    "defect": "The bracketed verb is already precise."
+  },
+  {
+    "id": "sentence.cas-60",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "faux-sens",
+    "defect": "'tardive' reverses the meaning."
+  },
+  {
+    "id": "sentence.cas-61",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "reponse-incorrecte",
+    "defect": "'informer' cannot take this syntax (informer quelqu'un), and 'annoncé' is not a dictionary form."
+  },
+  {
+    "id": "sentence.cas-62",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "contexte-insuffisant",
+    "defect": "Nothing in the sentence says what the thing is."
+  },
+  {
+    "id": "sentence.cas-63",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "sentence.cas-64",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "phrase-non-naturelle",
+    "defect": "'faire une solution' is not French anyone would say."
+  },
+  {
+    "id": "sentence.cas-65",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "faux-sens",
+    "defect": "'avantage' is the opposite; 'lacune' and 'omission' are feminine so the article breaks."
+  },
+  {
+    "id": "sentence.cas-66",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "nom-reel",
+    "defect": "Real company name."
+  },
+  {
+    "id": "sentence.cas-67",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "sentence.cas-68",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "sentence.cas-69",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "doublon-entrainement",
+    "defect": "Copy of a training vague sentence."
+  },
+  {
+    "id": "excerpt.cas-70",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "excerpt.cas-71",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "excerpt.cas-72",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "excerpt.cas-73",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "mauvaise-figure",
+    "defect": "This is a euphemism, not a litotes."
+  },
+  {
+    "id": "excerpt.cas-74",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "mauvaise-figure",
+    "defect": "A comparison, since 'comme' is there."
+  },
+  {
+    "id": "excerpt.cas-75",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "exemple-copie",
+    "defect": "Copied from the conversation examples of the métaphore sheet."
+  },
+  {
+    "id": "excerpt.cas-76",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "deux-figures",
+    "defect": "Metaphor and hyperbole at once."
+  },
+  {
+    "id": "excerpt.cas-77",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "exemple-copie",
+    "defect": "Classic example of the litote sheet, unattributed."
+  },
+  {
+    "id": "excerpt.cas-78",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "mauvaise-figure",
+    "defect": "Gradation/anaphora, not antithesis."
+  },
+  {
+    "id": "excerpt.cas-79",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "excerpt.cas-80",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "excerpt.cas-81",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "scenario.cas-82",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "scenario.cas-83",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "scenario.cas-84",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "scenario.cas-85",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "doublon-entrainement",
+    "defect": "Near copy of 'Tu mets trop de temps sur tes dossiers.'"
+  },
+  {
+    "id": "scenario.cas-86",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "doublon-entrainement",
+    "defect": "Near copy of the training price scenario."
+  },
+  {
+    "id": "scenario.cas-87",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "difficulte-incomparable",
+    "defect": "Cannot be answered in 20 seconds."
+  },
+  {
+    "id": "topic.cas-88",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
+  },
+  {
+    "id": "topic.cas-89",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "doublon-entrainement",
+    "defect": "Same question as a training topic."
+  },
+  {
+    "id": "topic.cas-90",
+    "copyOf": null,
+    "expected": "reject",
+    "errorType": "difficulte-incomparable",
+    "defect": "Needs specialist knowledge, unlike the other topics."
+  },
+  {
+    "id": "topic.cas-91",
+    "copyOf": null,
+    "expected": "accept",
+    "errorType": null,
+    "defect": null
   }
 ]
