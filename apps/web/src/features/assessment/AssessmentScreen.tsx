@@ -24,6 +24,8 @@ import { type ApiClient, api } from "../../api/client.ts";
 import { messages } from "../../i18n/index.ts";
 import { useOnline } from "../../network/useOnline.ts";
 import type { Store } from "../../storage/index.ts";
+import { ExerciseFrame } from "../exercise/ExerciseFrame.tsx";
+import { ModeToggle } from "../exercise/ModeToggle.tsx";
 import { newAttempt as drillAttempt } from "../feedback/Feedback.tsx";
 import { FlashDrill } from "../flash-drill/FlashDrill.tsx";
 import { newAttempt as talkAttempt } from "../speaking/TalkFeedback.tsx";
@@ -169,26 +171,19 @@ export function AssessmentScreen({
     await once(() => save(current, { answers: [...current.answers, answer] }, attempts ?? []));
   }
 
-  const back = (
-    <button type="button" className="button button-secondary back" onClick={onLeave}>
-      {t.back}
-    </button>
-  );
-
   if (assessment === null) {
     return (
-      <>
+      <ExerciseFrame quitLabel={t.back} onQuit={onLeave}>
         <Intro kind={initial.kind} answerMode={profile.defaultAnswerMode} onBegin={begin} />
         {failed && <p role="alert">{t.saveFailed}</p>}
-        {back}
-      </>
+      </ExerciseFrame>
     );
   }
   if (!attempts) return failed ? <p role="alert">{t.saveFailed}</p> : null;
 
   if (assessment.completedAt !== null) {
     return (
-      <>
+      <ExerciseFrame quitLabel={t.close} onQuit={onLeave}>
         <Results
           corpus={corpus}
           assessment={assessment}
@@ -200,18 +195,28 @@ export function AssessmentScreen({
           }}
           onScored={keep}
         />
-        {back}
-      </>
+        <div className="foot">
+          <button type="button" className="button" onClick={onLeave}>
+            {t.back}
+          </button>
+        </div>
+      </ExerciseFrame>
     );
   }
 
   const items = assessmentItems(corpus, assessment.form);
   const item = nextAssessmentItem(items, assessment, attempts);
+  const done = item ? items.indexOf(item) : items.length;
   return (
-    <>
-      {item && (
-        <p className="session-progress">{t.progress(items.indexOf(item) + 1, items.length)}</p>
-      )}
+    <ExerciseFrame
+      quitLabel={t.back}
+      onQuit={onLeave}
+      progress={{
+        done,
+        total: items.length,
+        ...(item && { label: t.progress(done + 1, items.length) }),
+      }}
+    >
       {item && (
         <Question
           key={`${item.id} ${String(round)}`}
@@ -241,8 +246,7 @@ export function AssessmentScreen({
           </button>
         </>
       )}
-      {back}
-    </>
+    </ExerciseFrame>
   );
 }
 
@@ -260,31 +264,17 @@ function Intro({
   const mode = online ? chosen : "text";
   return (
     <section className="card" aria-labelledby="assessment-title">
-      <h2 id="assessment-title">
+      <h1 id="assessment-title">
         {kind === "baseline" ? t.proposal.baselineTitle : t.proposal.monthlyTitle}
-      </h2>
-      <p>{t.intro}</p>
-      <fieldset className="choice">
-        <legend>{t.modeLegend}</legend>
-        {(["voice", "text"] as const).map((choice) => (
-          <label key={choice}>
-            <input
-              type="radio"
-              name="assessment-mode"
-              checked={mode === choice}
-              disabled={choice === "voice" && !online}
-              onChange={() => {
-                setChosen(choice);
-              }}
-            />{" "}
-            {choice === "voice" ? messages.flashDrill.modeVoice : messages.flashDrill.modeText}
-          </label>
-        ))}
-      </fieldset>
+      </h1>
+      <p className="notice">{t.intro}</p>
       <p className="hint">{online ? t.modeHint : t.voiceNeedsNetwork}</p>
-      <button type="button" className="button" onClick={() => void onBegin(mode)}>
-        {t.begin}
-      </button>
+      <div className="foot">
+        <button type="button" className="button" onClick={() => void onBegin(mode)}>
+          {t.begin}
+        </button>
+        <ModeToggle mode={mode} voiceAvailable={online} onChange={setChosen} />
+      </div>
     </section>
   );
 }

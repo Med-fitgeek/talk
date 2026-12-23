@@ -14,6 +14,7 @@ import {
 import { type ReactNode, useState } from "react";
 
 import { messages } from "../../i18n/index.ts";
+import { Icon } from "../exercise/Icon.tsx";
 
 const t = messages.reviews;
 type Framework = Extract<ReviewItem, { kind: "framework" }>;
@@ -29,9 +30,11 @@ interface CardProps {
 
 function Next({ onNext }: { onNext: () => void }) {
   return (
-    <button type="button" className="button" onClick={onNext}>
-      {t.next}
-    </button>
+    <div className="foot">
+      <button type="button" className="button" onClick={onNext}>
+        {t.next}
+      </button>
+    </div>
   );
 }
 
@@ -75,6 +78,10 @@ function ChoiceCard({
               onChoose(id);
             }}
           >
+            {/* Right and wrong are told apart by their mark, not by colour alone. */}
+            {chosen !== null && (id === rightId || id === chosen) && (
+              <Icon name={id === rightId ? "check" : "close"} />
+            )}
             {nameOf(id)}
           </button>
         ))}
@@ -194,7 +201,7 @@ function TypedWordCard({
           />
         </label>
         {grade === null && (
-          <div className="actions">
+          <div className="actions foot">
             <button type="submit" className="button">
               {t.submit}
             </button>
@@ -246,7 +253,7 @@ function TypedStepsCard({ framework, onGrade, onNext }: CardProps & { framework:
           </label>
         ))}
         {grade === null && (
-          <div className="actions">
+          <div className="actions foot">
             <button type="submit" className="button">
               {t.submit}
             </button>
@@ -302,7 +309,7 @@ function SelfRatedCard({
         <>
           {correction}
           <p>{t.selfQuestion}</p>
-          <div className="actions">
+          <div className="actions foot verdicts">
             <button
               type="button"
               className="button"
@@ -310,6 +317,7 @@ function SelfRatedCard({
                 rate("good");
               }}
             >
+              <Icon name="check" />
               {t.succeeded}
             </button>
             <button
@@ -319,12 +327,13 @@ function SelfRatedCard({
                 rate("again");
               }}
             >
+              <Icon name="close" />
               {t.failedCard}
             </button>
           </div>
         </>
       ) : (
-        <div className="actions">
+        <div className="actions foot">
           <button
             type="button"
             className="button"

@@ -92,6 +92,7 @@ export const fr = {
     noAnswer: "Sans réponse",
     correct: "Juste",
     wrong: "Faux",
+    close: "Fermer",
     accepted: "Réponses acceptées",
     expectedFigure: "Figure attendue",
   },
@@ -144,6 +145,8 @@ export const fr = {
     next: "Drill suivant",
   },
   joute: {
+    history: "Échanges précédents",
+    you: "Toi",
     title: "Joute",
     objective: (turns: number) =>
       `${String(turns)} répliques chronométrées, puis un debrief. Une joute quittée avant la fin ne compte pas.`,

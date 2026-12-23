@@ -103,7 +103,7 @@ export function ReviewsScreen({
 
   return (
     <section className="card" aria-labelledby="reviews-title">
-      <h2 id="reviews-title">{title}</h2>
+      <h1 id="reviews-title">{title}</h1>
 
       {step.kind === "intro" &&
         (total === 0 ? (
@@ -111,15 +111,17 @@ export function ReviewsScreen({
         ) : (
           <>
             <p>{t.dueCount(plan.cards.length)}</p>
-            <button
-              type="button"
-              className="button"
-              onClick={() => {
-                advance();
-              }}
-            >
-              {t.start}
-            </button>
+            <div className="foot">
+              <button
+                type="button"
+                className="button"
+                onClick={() => {
+                  advance();
+                }}
+              >
+                {t.start}
+              </button>
+            </div>
           </>
         ))}
 
@@ -155,9 +157,11 @@ export function ReviewsScreen({
         <>
           <p role="status">{doneText}</p>
           {onFinished && (
-            <button type="button" className="button" onClick={onFinished}>
-              {messages.session.continue}
-            </button>
+            <div className="foot">
+              <button type="button" className="button" onClick={onFinished}>
+                {messages.session.continue}
+              </button>
+            </div>
           )}
         </>
       )}

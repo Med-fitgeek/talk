@@ -22,6 +22,9 @@ import type { Store } from "../../storage/index.ts";
 import { CriteriaList } from "../feedback/criteria.tsx";
 import { evaluationFailureMessage } from "../feedback/failure.ts";
 import { type DrillAnswer, type DrillCard, FlashDrill } from "../flash-drill/FlashDrill.tsx";
+import { Chat } from "./Chat.tsx";
+import { ModeToggle } from "../exercise/ModeToggle.tsx";
+import { StateView } from "../exercise/StateView.tsx";
 import { debriefJoute, jouteRequest, newTurnAttempt } from "./stored-joute.ts";
 import { DisputeButton } from "../feedback/DisputeButton.tsx";
 
@@ -243,13 +246,14 @@ export function JouteScreen({
   if (!persona) {
     return (
       <section className="card">
-        <h2>{t.title}</h2>
-        <p>{t.noPersona}</p>
-        {onNext && (
-          <button type="button" className="button" onClick={onNext}>
-            {nextLabel}
-          </button>
-        )}
+        <h1>{t.title}</h1>
+        <StateView icon="empty" message={t.noPersona}>
+          {onNext && (
+            <button type="button" className="button" onClick={onNext}>
+              {nextLabel}
+            </button>
+          )}
+        </StateView>
       </section>
     );
   }
@@ -257,34 +261,29 @@ export function JouteScreen({
   if (phase.kind === "intro" || !joute) {
     return (
       <section className="card" aria-labelledby="joute-title">
-        <h2 id="joute-title">{t.title}</h2>
-        <p className="tag">{td.register[persona.register]}</p>
+        <p className="tags">
+          <span className="tag">{td.register[persona.register]}</span>
+        </p>
+        <h1 id="joute-title">{t.title}</h1>
         <p>
           <span className="label">{persona.name} : </span>
           {persona.role}
         </p>
         <p>{t.objective(jouteTurns(level))}</p>
-        <fieldset className="choice">
-          <legend>{td.modeLegend}</legend>
-          {(["voice", "text"] as const).map((value) => (
-            <label key={value}>
-              <input
-                type="radio"
-                name="joute-mode"
-                checked={mode === value}
-                onChange={() => {
-                  setMode(value);
-                  onAnswerModeChange(value);
-                }}
-              />{" "}
-              {value === "voice" ? td.modeVoice : td.modeText}
-            </label>
-          ))}
-        </fieldset>
         {!online && <p className="hint">{t.offline}</p>}
-        <button type="button" className="button" disabled={!online} onClick={begin}>
-          {t.start}
-        </button>
+        <div className="foot">
+          <button type="button" className="button" disabled={!online} onClick={begin}>
+            {t.start}
+          </button>
+          <ModeToggle
+            mode={mode}
+            voiceAvailable
+            onChange={(value) => {
+              setMode(value);
+              onAnswerModeChange(value);
+            }}
+          />
+        </div>
       </section>
     );
   }
@@ -315,6 +314,7 @@ export function JouteScreen({
             {t.readLine}
           </p>
         )}
+        {number > 1 && <Chat name={persona.name} exchanges={joute.exchanges.slice(0, -1)} />}
         <FlashDrill
           key={`${String(number)}-${String(retake)}`}
           drill={drill}
@@ -338,23 +338,23 @@ export function JouteScreen({
   if (phase.kind === "replying") {
     return (
       <section className="card" aria-labelledby="joute-title">
-        <h2 id="joute-title">{persona.name}</h2>
+        <h1 id="joute-title">{persona.name}</h1>
+        <Chat name={persona.name} exchanges={joute.exchanges} />
         {phase.failure === null ? (
           <>
             {phase.preview !== "" && (
               <blockquote className="their-line">{phase.preview}</blockquote>
             )}
-            <p role="status" className="status">
+            <p role="status" className="status loading">
               {t.replying(persona.name)}
             </p>
           </>
         ) : (
-          <>
-            <p role="alert">{phase.failure}</p>
+          <StateView icon="alert" alert message={phase.failure}>
             <button type="button" className="button" onClick={() => void reply(joute, persona)}>
               {t.retry}
             </button>
-          </>
+          </StateView>
         )}
       </section>
     );
@@ -373,9 +373,9 @@ export function JouteScreen({
   if (phase.kind === "debriefing") {
     return (
       <section className="card" aria-labelledby="joute-title">
-        <h2 id="joute-title">{t.debrief}</h2>
+        <h1 id="joute-title">{t.debrief}</h1>
         {phase.failure === null ? (
-          <p role="status" className="status">
+          <p role="status" className="status loading">
             {t.debriefing}
           </p>
         ) : (
@@ -397,9 +397,11 @@ export function JouteScreen({
   const techniqueName = (id: string) => techniques.find((x) => x.id === id)?.name ?? id;
   return (
     <section className="card" aria-labelledby="joute-title">
-      <h2 id="joute-title">{t.debrief}</h2>
-      <h3>{t.tip}</h3>
-      <p>{tip}</p>
+      <h1 id="joute-title">{t.debrief}</h1>
+      <div className="tip">
+        <h2>{t.tip}</h2>
+        <p>{tip}</p>
+      </div>
       {privacyFlag && <p className="notice">{tf.privacyFlag}</p>}
       {phase.debrief.turns.map((graded, index) => {
         const said = joute.exchanges[index];
@@ -411,37 +413,42 @@ export function JouteScreen({
         });
         return (
           <section key={graded.turn} aria-label={t.turn(graded.turn, joute.turns)}>
-            <h3>{t.turn(graded.turn, joute.turns)}</h3>
-            <blockquote className="their-line">{said?.line}</blockquote>
-            <p>
-              <span className="label">{td.answerLabel} : </span>
-              {said?.answer === "" ? messages.attempt.noAnswer : said?.answer}
-            </p>
-            <p>
-              <span className="label">{tf.criteria.rapidite} : </span>
-              {rapidite === null ? td.unmeasured : tf.score(rapidite)}
-            </p>
-            <CriteriaList criteria={graded.criteria} />
-            {attempt && (
-              <DisputeButton
-                onChange={(disputed) => {
-                  void store.updateAttempt(attempt.id, { disputed }).catch((error: unknown) => {
-                    console.error("Could not update the attempt", error);
-                  });
-                }}
-              />
-            )}
-            {bestVersion.turn === graded.turn && (
-              <>
-                <h4>{t.betterVersion}</h4>
-                <span className="tag">{techniqueName(bestVersion.technique)}</span>
-                <p>{bestVersion.text}</p>
-              </>
-            )}
+            <details>
+              <summary>
+                {t.turn(graded.turn, joute.turns)}
+                {bestVersion.turn === graded.turn && ` · ${t.betterVersion}`}
+              </summary>
+              <blockquote className="their-line">{said?.line}</blockquote>
+              <p>
+                <span className="label">{td.answerLabel} : </span>
+                {said?.answer === "" ? messages.attempt.noAnswer : said?.answer}
+              </p>
+              <p>
+                <span className="label">{tf.criteria.rapidite} : </span>
+                {rapidite === null ? td.unmeasured : tf.score(rapidite)}
+              </p>
+              <CriteriaList criteria={graded.criteria} />
+              {attempt && (
+                <DisputeButton
+                  onChange={(disputed) => {
+                    void store.updateAttempt(attempt.id, { disputed }).catch((error: unknown) => {
+                      console.error("Could not update the attempt", error);
+                    });
+                  }}
+                />
+              )}
+              {bestVersion.turn === graded.turn && (
+                <>
+                  <h2>{t.betterVersion}</h2>
+                  <span className="tag">{techniqueName(bestVersion.technique)}</span>
+                  <p>{bestVersion.text}</p>
+                </>
+              )}
+            </details>
           </section>
         );
       })}
-      {finishButtons}
+      <div className="foot">{finishButtons}</div>
     </section>
   );
 }

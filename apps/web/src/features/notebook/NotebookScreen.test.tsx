@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 
 import { measureTextAnswer } from "@talk/engine";
 import type { CorpusEntry, NewEscalierEntry } from "@talk/shared";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
 import { DexieStore, TalkDatabase } from "../../storage/dexie-store.ts";
@@ -69,6 +69,49 @@ describe("notebook (F-23)", () => {
     expect(saved).toMatchObject({ context: "Réunion avec un collègue.", register: "pro-assertif" });
     expect(saved?.variants.map((v) => v.id)).toEqual(["carnet.k.1", "carnet.k.2", "carnet.k.3"]);
     expect(JSON.stringify(onAdd.mock.calls)).not.toContain("Zébulon");
+  });
+
+  test("drops an answer that arrives once the form is left", async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    const anonymize = vi.fn(
+      () =>
+        new Promise<never>((resolve) => {
+          answer = resolve as (value: unknown) => void;
+        }),
+    );
+    render(
+      <NotebookScreen
+        corpus={[]}
+        level={1}
+        entries={[]}
+        onAdd={vi.fn()}
+        onDelete={vi.fn()}
+        answerMode="text"
+        onAnswerModeChange={vi.fn()}
+        store={{ addAttempt: vi.fn(), updateAttempt: vi.fn() }}
+        client={{ anonymize, generate: vi.fn(), transcribe: vi.fn(), evaluate: vi.fn() }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Noter une situation" }));
+    fireEvent.change(screen.getByLabelText(/Le contexte/), { target: { value: "Réunion." } });
+    fireEvent.change(screen.getByLabelText(/La phrase de l'autre/), {
+      target: { value: "Encore ?" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Anonymiser" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retour au carnet" }));
+    await act(async () => {
+      answer({
+        anonymization: {
+          context: "Réunion.",
+          theirLine: "Encore ?",
+          myLine: null,
+          wishedLine: null,
+          privacyFlag: false,
+        },
+      });
+      await Promise.resolve();
+    });
+    expect(screen.getByRole("button", { name: "Noter une situation" })).toBeInTheDocument();
   });
 
   test("keeps entries in the database, its export and its import, and erases them", async () => {

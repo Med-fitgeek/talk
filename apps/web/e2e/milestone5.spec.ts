@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 import { fakeEvaluate, fakeJoute, fakeNotebook, history, importFile } from "./fakes.ts";
-import { leaveExercise, openFormat } from "./framework.ts";
+import { leaveExercise, openFormat, writeAnswers } from "./framework.ts";
 
 test.use({ viewport: { width: 375, height: 812 } });
 
@@ -30,13 +30,14 @@ test("joute, notebook, level 2 and a disputed evaluation, all in writing", async
 
   // Joute: four written turns, one debrief, one turn marked.
   await openFormat(page, "Joute");
-  await page.getByRole("radio", { name: "À l'écrit" }).check();
+  await writeAnswers(page);
   await page.getByRole("button", { name: "Lancer la joute" }).click();
   for (const turn of [1, 2, 3, 4]) {
     await expect(page.getByRole("heading", { name: `Tour ${String(turn)} sur 4` })).toBeVisible();
     await send(`Ma réponse ${String(turn)}.`);
   }
   const second = page.getByRole("region", { name: "Tour 2 sur 4" });
+  await second.locator("summary").first().click();
   await second.getByRole("button", { name: "Injuste" }).click();
   await expect(second.getByRole("button", { name: "Injuste" })).toHaveAttribute(
     "aria-pressed",

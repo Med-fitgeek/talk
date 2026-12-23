@@ -9,7 +9,11 @@ export function useShowAboveKeyboard(element: RefObject<HTMLElement | null>, act
     if (!active) return;
     // jsdom has neither scrolling nor a visual viewport.
     const show = () => {
-      const target = element.current?.closest(".exercise") ?? element.current;
+      // What was said before the exercise on screen stays above it, a scroll away.
+      const after = element.current?.previousElementSibling?.classList.contains("chat");
+      const target = after
+        ? element.current
+        : (element.current?.closest(".exercise") ?? element.current);
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       target?.scrollIntoView?.({ block: "start" });
     };
