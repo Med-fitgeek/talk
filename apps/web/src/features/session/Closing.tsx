@@ -12,13 +12,13 @@ export function Closing({
   session,
   store,
   revision,
-  onOpenFree,
+  onOpenPath,
 }: {
   session: Session;
   store: Pick<Store, "listAttempts">;
   /** Changes when an evaluation arrives late, so that the summary is read again. */
   revision: number;
-  onOpenFree: () => void;
+  onOpenPath: () => void;
 }) {
   const [attempts, setAttempts] = useState<Attempt[] | null>(null);
   useEffect(() => {
@@ -64,8 +64,8 @@ export function Closing({
           <p>{weakness.improvement}</p>
         </>
       )}
-      <button type="button" className="button" onClick={onOpenFree}>
-        {t.toFree}
+      <button type="button" className="button" onClick={onOpenPath}>
+        {t.toPath}
       </button>
     </section>
   );

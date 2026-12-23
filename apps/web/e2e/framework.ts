@@ -10,24 +10,47 @@ export const PREP_SHIPPED = /^status: validated$/m.test(
 
 export const PREP_STEPS = ["Point", "Raison", "Exemple", "Point"];
 
-/** A format of the free mode, from anywhere in it. */
-export async function chooseFormat(page: Page, format: string) {
-  const back = page.getByRole("button", { name: "Retour aux formats" });
-  const choice = page.getByRole("button", { name: format, exact: true });
-  await expect(back.or(choice).first()).toBeVisible();
-  if (await back.isVisible()) await back.click();
-  await choice.click();
+/** How each format is reached from the home page of the paths. */
+const ROUTES = {
+  "Toutes les révisions": [/^Réviser tout/],
+  "Drill éclair": [/^Repartie/, "Drill mélangé"],
+  Joute: [/^Repartie/, "Joute"],
+  Carnet: [/^Repartie/, "Carnet"],
+  "Prise de parole": [/^Structuration/, /PREP/, "Prise de parole"],
+  "Production libre": [
+    /^Vocabulaire/,
+    /mots et expressions (En cours|À découvrir|Acquise)/,
+    "Production libre",
+  ],
+} satisfies Record<string, (string | RegExp)[]>;
+
+export type Format = keyof typeof ROUTES;
+
+/** The home page of the paths, from anywhere. */
+export async function openPaths(page: Page) {
+  const tab = page.getByRole("button", { name: "Parcours", exact: true });
+  const home = page.getByRole("heading", { name: "Parcours" });
+  // The first tap shows the tab as it was left; a second one leads back to its home page.
+  await tab.click();
+  if (!(await home.isVisible())) await tab.click();
+  await expect(home).toBeVisible();
 }
 
-/** Free mode, on the mixed reviews unless another format is asked. */
-export async function openFree(page: Page, format = "Toutes les révisions") {
-  await page.getByRole("button", { name: "Libre" }).click();
+export async function chooseFormat(page: Page, format: Format) {
+  await openPaths(page);
+  for (const name of ROUTES[format]) {
+    await page.getByRole("button", { name, exact: typeof name === "string" }).click();
+  }
+}
+
+/** The paths, on the mixed reviews unless another format is asked. */
+export async function openFormat(page: Page, format: Format = "Toutes les révisions") {
   await chooseFormat(page, format);
 }
 
-export async function reloadFree(page: Page, format?: string) {
+export async function reloadFormat(page: Page, format?: Format) {
   await page.reload();
-  await openFree(page, format);
+  await openFormat(page, format);
 }
 
 /** Types the steps of the card on screen. */
@@ -46,7 +69,7 @@ export async function answerSteps(page: Page) {
 export async function introducePrep(page: Page, at: string) {
   if (!PREP_SHIPPED) return;
   await page.clock.setFixedTime(new Date(at));
-  await reloadFree(page);
+  await reloadFormat(page);
   await page.getByRole("button", { name: "Commencer" }).click();
   await page.getByRole("button", { name: "Passer à la carte" }).click();
   await answerSteps(page);

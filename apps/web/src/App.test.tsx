@@ -40,12 +40,14 @@ describe("privacy notice (F-05)", () => {
     await db.delete();
   });
 
-  /** Free mode, then one of its formats. */
-  async function openFree(format?: string) {
-    fireEvent.click(await screen.findByRole("button", { name: "Libre" }));
-    await screen.findByRole("heading", { name: "Repartie" });
-    if (format) fireEvent.click(screen.getByRole("button", { name: format }));
+  /** The home page of the paths, then the buttons that lead to a page or an exercise. */
+  async function openPath(...names: (string | RegExp)[]) {
+    fireEvent.click(await screen.findByRole("button", { name: "Parcours" }));
+    await screen.findByRole("heading", { name: "Parcours" });
+    for (const name of names) fireEvent.click(screen.getByRole("button", { name }));
   }
+  const reviewAll = () => openPath(/^Réviser tout/);
+  const mixedDrill = () => openPath(/^Repartie/, "Drill mélangé");
 
   test("on first use, only the notice shows until it is acknowledged", async () => {
     const store = new DexieStore(db);
@@ -76,7 +78,7 @@ describe("privacy notice (F-05)", () => {
     await store.updateProfile({ privacyAcknowledgedAt: new Date() });
     render(<App store={store} />);
 
-    await openFree("Toutes les révisions");
+    await reviewAll();
     expect(screen.getByRole("heading", { name: "Révisions du jour" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Commencer" }));
     expect(screen.getByText("Nouvelle technique")).toBeInTheDocument();
@@ -90,17 +92,16 @@ describe("privacy notice (F-05)", () => {
     });
   });
 
-  test("the Techniques tab lists the corpus techniques in roadmap order (T2.2b)", async () => {
+  test("the repartie path lists the corpus techniques in roadmap order (T6.3b)", async () => {
     const store = new DexieStore(db);
     await store.updateProfile({ privacyAcknowledgedAt: new Date() });
     render(<App store={store} />);
 
-    await openFree("Drill éclair");
-    fireEvent.click(screen.getByRole("button", { name: "Techniques" }));
-    const level1 = await screen.findByRole("region", { name: "Niveau 1" });
+    await openPath(/^Repartie/);
+    const level1 = screen.getByRole("region", { name: /Niveau 1/ });
     const names = within(level1)
       .getAllByRole("button")
-      .map((row) => row.querySelector(".technique-name")?.textContent);
+      .map((row) => row.querySelector(".path-name")?.textContent);
     expect(names).toEqual([
       "Reformuler",
       "Demander une précision",
@@ -108,8 +109,21 @@ describe("privacy notice (F-05)", () => {
       "Concéder puis contrer",
       "Silence assumé",
     ]);
-    // The drill is hidden, not gone.
+  });
+
+  test("a drill in progress survives a look at another view", async () => {
+    const store = new DexieStore(db);
+    await store.updateProfile({ privacyAcknowledgedAt: new Date() });
+    render(<App store={store} />);
+
+    await mixedDrill();
+    fireEvent.click(screen.getByRole("button", { name: "Réglages" }));
     expect(screen.getByRole("heading", { name: "Drill éclair", hidden: true })).not.toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Parcours" }));
+    expect(screen.getByRole("heading", { name: "Drill éclair" })).toBeVisible();
+    // A second tap leads back to the home page.
+    fireEvent.click(screen.getByRole("button", { name: "Parcours" }));
+    expect(screen.getByRole("heading", { name: "Parcours" })).toBeInTheDocument();
   });
 
   test("a framework is introduced first, and listed with its status (F-30)", async () => {
@@ -119,7 +133,7 @@ describe("privacy notice (F-05)", () => {
       await store.updateProfile({ privacyAcknowledgedAt: new Date() });
       render(<App store={store} />);
 
-      await openFree("Toutes les révisions");
+      await reviewAll();
       fireEvent.click(screen.getByRole("button", { name: "Commencer" }));
       expect(screen.getByText("Nouveau cadre")).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Passer à la carte" }));
@@ -128,17 +142,17 @@ describe("privacy notice (F-05)", () => {
         expect(await store.listReviewStates()).toHaveLength(1);
       });
 
-      fireEvent.click(screen.getByRole("button", { name: "Techniques" }));
-      const frameworks = screen.getByRole("region", { name: "Cadres" });
-      expect(within(frameworks).getByRole("button")).toHaveTextContent(
-        "Trois tempsEn apprentissage",
+      fireEvent.click(screen.getByRole("button", { name: "Parcours" }));
+      await openPath(/^Structuration/, /Trois temps/);
+      expect(screen.getByRole("article", { name: "Trois temps" })).toHaveTextContent(
+        "En apprentissage",
       );
     } finally {
       corpus.pop();
     }
   });
 
-  test("ten cards a day in free mode too, after a reload (T4.1b)", async () => {
+  test("ten cards a day on the paths too, after a reload (T4.1b)", async () => {
     const store = new DexieStore(db);
     await store.updateProfile({ privacyAcknowledgedAt: new Date() });
     for (let i = 0; i < 10; i++) {
@@ -172,7 +186,7 @@ describe("privacy notice (F-05)", () => {
     });
     render(<App store={store} />);
 
-    await openFree("Toutes les révisions");
+    await reviewAll();
     expect(screen.getByText("Aucune révision due.")).toBeInTheDocument();
   });
 
@@ -190,15 +204,15 @@ describe("privacy notice (F-05)", () => {
     expect(screen.getByRole("heading", { name: "Rappel quotidien" })).toBeInTheDocument();
   });
 
-  test("free mode offers each module its formats (F-51)", async () => {
+  test("the paths lead to each module's formats (F-51)", async () => {
     const store = new DexieStore(db);
     await store.updateProfile({ privacyAcknowledgedAt: new Date() });
     render(<App store={store} />);
 
-    await openFree("Drill à technique imposée");
+    await openPath(/^Repartie/, /Reformuler/, "Drill à technique imposée");
     expect(screen.getByText(/une fois reconnue en révision/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Retour aux formats" }));
-    fireEvent.click(screen.getByRole("button", { name: "Production guidée" }));
+    fireEvent.click(screen.getByRole("button", { name: "Parcours" }));
+    await openPath(/^Figures de style/, /9 figures/, "Production guidée");
     expect(screen.getByRole("heading", { name: "Production libre" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Drill éclair" })).not.toBeInTheDocument();
   });
@@ -209,7 +223,7 @@ describe("privacy notice (F-05)", () => {
     render(<App store={store} />);
     expect(await screen.findByText(/Série : aucune/)).toBeInTheDocument();
 
-    await openFree("Toutes les révisions");
+    await reviewAll();
     fireEvent.click(screen.getByRole("button", { name: "Commencer" }));
     fireEvent.click(screen.getByRole("button", { name: "Passer à la carte" }));
     const [choice] = within(screen.getByRole("group", { name: /Quelle technique/ })).getAllByRole(

@@ -171,12 +171,9 @@ export const fr = {
   nav: {
     label: "Navigation",
     today: "Aujourd'hui",
-    free: "Libre",
+    path: "Parcours",
     progress: "Progression",
     settings: "Réglages",
-    freeLabel: "Mode libre",
-    exercises: "Exercices",
-    techniques: "Techniques",
   },
   streak: (days: number) =>
     days === 0
@@ -218,27 +215,87 @@ export const fr = {
     cancel: "Annuler",
     backToList: "Retour au carnet",
   },
-  free: {
-    allReviews: "Toutes les révisions",
-    back: "Retour aux formats",
-    modules: {
+  path: {
+    title: "Parcours",
+    reviewAll: (due: number) =>
+      due === 0
+        ? "Réviser tout (aucune carte due)"
+        : due === 1
+          ? "Réviser tout (1 carte due)"
+          : `Réviser tout (${String(due)} cartes dues)`,
+    categories: {
       repartie: "Repartie",
       structuration: "Structuration",
       vocabulaire: "Vocabulaire",
       figures: "Figures de style",
     },
-    formats: {
-      repartie: {
-        drill: "Drill éclair",
-        imposed: "Drill à technique imposée",
-        joute: "Joute",
-        cards: "Cartes des techniques",
-        notebook: "Carnet",
-      },
-      structuration: { talk: "Prise de parole", cards: "Carte du cadre" },
-      vocabulaire: { cards: "Cartes de mots", production: "Production libre" },
-      figures: { cards: "Cartes de figures", production: "Production guidée" },
+    count: (acquired: number, total: number) => `${String(acquired)} sur ${String(total)}`,
+    progressLabel: (category: string) => `Étapes acquises : ${category}`,
+    currentStep: (name: string) => `En cours : ${name}`,
+    nextStep: (name: string) => `À découvrir : ${name}`,
+    currentLevel: (level: number, seen: string, acquired: string) =>
+      `Niveau ${String(level)} : ${seen}, ${acquired}`,
+    seen: {
+      vocabulaire: (n: number) => `${String(n)} ${n > 1 ? "vus" : "vu"}`,
+      figures: (n: number) => `${String(n)} ${n > 1 ? "vues" : "vue"}`,
     },
+    acquired: {
+      vocabulaire: (n: number) => `${String(n)} acquis`,
+      figures: (n: number) => `${String(n)} ${n > 1 ? "acquises" : "acquise"}`,
+    },
+    allAcquired: "Toutes les étapes sont acquises.",
+    noCurrent: "Aucune étape en cours.",
+    home: "Retour au parcours",
+    back: (name: string) => `Retour : ${name}`,
+    level: (n: number) => `Niveau ${String(n)}`,
+    repartieLevels: {
+      1: "Fondations",
+      2: "Pression",
+      3: "Informel",
+      4: "Humour",
+      5: "Maîtrise",
+    } as Record<number, string>,
+    upcoming: "Niveaux 2 à 6",
+    upcomingHint: "À venir.",
+    opensAfter: (level: number) => `S'ouvre après le niveau ${String(level)}.`,
+    opensWhenPresented: (level: number) =>
+      `S'ouvre quand tout le niveau ${String(level)} a été présenté.`,
+    requires: (framework: string) => `S'ouvre quand le cadre ${framework} est reconnu.`,
+    states: {
+      locked: "Verrouillée",
+      "to-discover": "À découvrir",
+      "in-progress": "En cours",
+      acquired: "Acquise",
+    },
+    acquiredMark: "OK",
+    levelName: {
+      vocabulaire: (n: number) => `${String(n)} ${n > 1 ? "mots et expressions" : "mot"}`,
+      figures: (n: number) => `${String(n)} ${n > 1 ? "figures" : "figure"}`,
+    },
+    mixedDrill: "Drill mélangé",
+    joute: "Joute",
+    notebook: "Carnet",
+    understand: "Comprendre",
+    train: "S'entraîner",
+    trainScope:
+      "Pour l'instant, ces exercices portent sur toute la catégorie, pas sur cette seule étape.",
+    formats: {
+      imposed: "Drill à technique imposée",
+      techniqueCards: "Cartes des techniques",
+      talk: "Prise de parole",
+      frameworkCard: "Carte du cadre",
+      wordCards: "Cartes de mots",
+      production: "Production libre",
+      figureCards: "Cartes de figures",
+      guidedProduction: "Production guidée",
+    },
+    levelProgress: {
+      vocabulaire: (seen: number, total: number, acquired: number) =>
+        `${String(seen)} ${seen > 1 ? "vus" : "vu"} sur ${String(total)}, ${String(acquired)} acquis`,
+      figures: (seen: number, total: number, acquired: number) =>
+        `${String(seen)} ${seen > 1 ? "vues" : "vue"} sur ${String(total)}, ${String(acquired)} ${acquired > 1 ? "acquises" : "acquise"}`,
+    },
+    items: (n: number) => `Les éléments du niveau (${String(n)})`,
   },
   session: {
     title: "Session du jour",
@@ -276,7 +333,7 @@ export const fr = {
       total === 1 ? step : `${step} : ${String(number)} sur ${String(total)}`,
     continue: "Continuer",
     offline: "Hors-ligne, seules les révisions se font. Le reste t'attend au retour du réseau.",
-    nothing: "Rien au programme aujourd'hui. Le mode libre reste ouvert.",
+    nothing: "Rien au programme aujourd'hui. Le parcours reste ouvert.",
     finished: "Session terminée.",
     done: "Ce que tu as fait",
     doneCards: (n: number) => (n === 1 ? "1 carte révisée" : `${String(n)} cartes révisées`),
@@ -292,7 +349,7 @@ export const fr = {
       "production-v1": "production",
     },
     criterion: (name: string, rubric: string) => `${name} (${rubric})`,
-    toFree: "Continuer en mode libre",
+    toPath: "Continuer dans le parcours",
   },
   progress: {
     title: "Progression",
@@ -388,10 +445,6 @@ export const fr = {
     minutes: (n: number) => `${String(n)} minutes`,
   },
   catalogue: {
-    title: "Techniques",
-    intro:
-      "Les techniques de repartie débloquées, par niveau. Elles restent consultables hors-ligne.",
-    level: (n: number) => `Niveau ${String(n)}`,
     status: {
       new: "Nouvelle",
       learning: "En apprentissage",
@@ -399,7 +452,6 @@ export const fr = {
       acquired: "Acquise",
     },
     statusLabel: "Statut",
-    back: "Retour aux techniques",
     principle: "Principe",
     whenToUse: "Quand l'utiliser",
     whenToAvoid: "Quand l'éviter",
@@ -407,12 +459,9 @@ export const fr = {
     theySay: "On dit",
     answer: "Réponse",
     notes: "À retenir",
-    empty: "Aucune technique débloquée pour l'instant.",
   },
   frameworks: {
-    title: "Cadres",
-    intro: "Les structures de prise de parole débloquées. Elles restent consultables hors-ligne.",
-    // "Cadre" is masculine: these replace the feminine labels of the techniques.
+    // "Cadre" is masculine: these replace the feminine labels of the techniques. Words too.
     status: {
       new: "Nouveau",
       learning: "En apprentissage",
@@ -425,8 +474,6 @@ export const fr = {
     target: (min: number, max: number) => `${String(min)} à ${String(max)} s`,
     example: "Exemple annoté",
     counterExample: "À éviter",
-    back: "Retour",
-    empty: "Aucun cadre débloqué pour l'instant.",
   },
   reviews: {
     title: "Révisions du jour",

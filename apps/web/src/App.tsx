@@ -32,15 +32,12 @@ import { useRegisterSW } from "virtual:pwa-register/react";
 
 import { AssessmentCard } from "./features/assessment/AssessmentCard.tsx";
 import { AssessmentScreen } from "./features/assessment/AssessmentScreen.tsx";
-import { TechniquesPage } from "./features/catalogue/TechniquesPage.tsx";
 import { DataSettings } from "./features/data/DataSettings.tsx";
 import { PrivacyNotice } from "./features/privacy/PrivacyNotice.tsx";
-import { FreeMode } from "./features/free/FreeMode.tsx";
 import { MicTest } from "./features/mic-test/MicTest.tsx";
+import { PathScreen } from "./features/path/PathScreen.tsx";
 import {
-  frameworkCatalogue,
   reviewCatalogue,
-  techniqueCatalogue,
   toEngineState,
   toStoredState,
   upsertState,
@@ -55,7 +52,7 @@ import { Streak } from "./features/streak/Streak.tsx";
 import { messages } from "./i18n/index.ts";
 import { type Store, requestPersistentStorage, store as defaultStore } from "./storage/index.ts";
 
-const VIEWS = ["today", "free", "progress", "settings"] as const;
+const VIEWS = ["today", "path", "progress", "settings"] as const;
 type View = (typeof VIEWS)[number];
 
 export function App({ store = defaultStore }: { store?: Store }) {
@@ -78,12 +75,11 @@ export function App({ store = defaultStore }: { store?: Store }) {
     shown: boolean;
   } | null>(null);
   const [view, setView] = useState<View>("today");
-  // The last of "today" and "free" seen stays mounted under the other views, so that an exercise
+  // The last of "today" and "path" seen stays mounted under the other views, so that an exercise
   // in progress survives a look elsewhere. The two are never mounted together.
-  const [practice, setPractice] = useState<"today" | "free">("today");
-  const [freeTab, setFreeTab] = useState<"exercises" | "techniques">("exercises");
-  /** Counts the returns to the list of formats. */
-  const [freeHome, setFreeHome] = useState(0);
+  const [practice, setPractice] = useState<"today" | "path">("today");
+  /** Counts the returns to the home page of the paths. */
+  const [pathHome, setPathHome] = useState(0);
 
   useEffect(() => {
     void store.getProfile().then(setProfile);
@@ -233,13 +229,10 @@ export function App({ store = defaultStore }: { store?: Store }) {
   }
 
   function open(target: View) {
-    // A second tap on "Libre" leads back to the list; coming from another view does not.
-    if (target === "free" && view === "free") {
-      setFreeTab("exercises");
-      setFreeHome((n) => n + 1);
-    }
+    // A second tap on "Parcours" leads back to its home page; coming from another view does not.
+    if (target === "path" && view === "path") setPathHome((n) => n + 1);
     setView(target);
-    if (target === "today" || target === "free") setPractice(target);
+    if (target === "today" || target === "path") setPractice(target);
   }
 
   function keepState(record: ReviewStateRecord) {
@@ -358,58 +351,34 @@ export function App({ store = defaultStore }: { store?: Store }) {
                     onProduction={recordProductionOf}
                     onTechniqueProduction={recordTechniqueProduction}
                     onAnswerModeChange={changeAnswerMode}
-                    onOpenFree={() => {
-                      open("free");
+                    onOpenPath={() => {
+                      open("path");
                     }}
                   />
                 </div>
               </div>
             )}
-            {practice === "free" && reviews && reviewStates && log && (
-              <div hidden={view !== "free"}>
-                <nav className="tabs" aria-label={messages.nav.freeLabel}>
-                  {(["exercises", "techniques"] as const).map((target) => (
-                    <button
-                      key={target}
-                      type="button"
-                      className="tab"
-                      aria-current={freeTab === target ? "page" : undefined}
-                      onClick={() => {
-                        setFreeTab(target);
-                      }}
-                    >
-                      {messages.nav[target]}
-                    </button>
-                  ))}
-                </nav>
-                {/* Hidden rather than unmounted: a drill in progress survives a look at the catalogue. */}
-                <div hidden={freeTab !== "exercises"}>
-                  <FreeMode
-                    key={freeHome}
-                    corpus={corpus}
-                    notebook={notebook}
-                    onNotebookAdd={addToNotebook}
-                    onNotebookDelete={deleteFromNotebook}
-                    items={items}
-                    profile={profile}
-                    states={reviewStates}
-                    unlocked={unlocked}
-                    reviews={reviews}
-                    log={log}
-                    store={exerciseStore}
-                    onCardAnswer={saveCardReview}
-                    onProduction={recordProductionOf}
-                    onTechniqueProduction={recordTechniqueProduction}
-                    onAnswerModeChange={changeAnswerMode}
-                  />
-                </div>
-                {freeTab === "techniques" && (
-                  <TechniquesPage
-                    catalogue={techniqueCatalogue(corpus, profile.levels.repartie, unlocked)}
-                    frameworks={frameworkCatalogue(corpus, profile.levels.structuration)}
-                    states={reviewStates}
-                  />
-                )}
+            {practice === "path" && reviews && reviewStates && log && (
+              <div hidden={view !== "path"}>
+                <PathScreen
+                  visible={view === "path"}
+                  key={pathHome}
+                  corpus={corpus}
+                  notebook={notebook}
+                  onNotebookAdd={addToNotebook}
+                  onNotebookDelete={deleteFromNotebook}
+                  items={items}
+                  profile={profile}
+                  states={reviewStates}
+                  unlocked={unlocked}
+                  reviews={reviews}
+                  log={log}
+                  store={exerciseStore}
+                  onCardAnswer={saveCardReview}
+                  onProduction={recordProductionOf}
+                  onTechniqueProduction={recordTechniqueProduction}
+                  onAnswerModeChange={changeAnswerMode}
+                />
               </div>
             )}
             {view === "progress" && (

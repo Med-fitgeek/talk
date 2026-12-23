@@ -1,4 +1,4 @@
-// T4.2, F-51: outside the daily session, the learner picks a module and a format.
+// T4.2, F-51: outside the daily session, the learner picks a format, from the paths (T6.3b).
 import {
   cardsLeftToday,
   planModuleReviews,
@@ -15,9 +15,8 @@ import type {
   Profile,
   ReviewLogData,
 } from "@talk/shared";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 
-import { messages } from "../../i18n/index.ts";
 import type { Store } from "../../storage/index.ts";
 import { DrillScreen } from "../flash-drill/DrillScreen.tsx";
 import { JouteScreen } from "../joute/JouteScreen.tsx";
@@ -31,21 +30,15 @@ import {
 import { ReviewsScreen } from "../reviews/ReviewsScreen.tsx";
 import { SpeakingScreen } from "../speaking/SpeakingScreen.tsx";
 
-const t = messages.free;
+export type Format = "cards" | "talk" | "production" | "joute" | "notebook" | "drill" | "imposed";
 
-const FORMATS = {
-  repartie: ["drill", "imposed", "joute", "cards", "notebook"],
-  structuration: ["talk", "cards"],
-  vocabulaire: ["cards", "production"],
-  figures: ["cards", "production"],
-} as const;
-type Module = keyof typeof FORMATS;
-type Format = (typeof FORMATS)[Module][number];
+export interface ExerciseChoice {
+  /** Left out for the reviews of every module, mixed (pedagogy.md: entrelacement). */
+  module?: ModuleId;
+  format: Format;
+}
 
-/** "all" is the reviews of every module, mixed (pedagogy.md: entrelacement). */
-type Choice = "all" | { module: Module; format: Format };
-
-export interface FreeModeProps {
+export interface ExerciseProps {
   corpus: readonly CorpusEntry[];
   notebook: readonly EscalierEntry[];
   onNotebookAdd: (entry: NewEscalierEntry) => Promise<void>;
@@ -64,63 +57,7 @@ export interface FreeModeProps {
   onAnswerModeChange: (mode: AnswerMode) => void;
 }
 
-export function FreeMode(props: FreeModeProps) {
-  const [choice, setChoice] = useState<Choice | null>(null);
-
-  if (choice === null) {
-    return (
-      <>
-        <section className="card">
-          <button
-            type="button"
-            className="button"
-            onClick={() => {
-              setChoice("all");
-            }}
-          >
-            {t.allReviews}
-          </button>
-        </section>
-        {(Object.keys(FORMATS) as Module[]).map((module) => (
-          <section key={module} className="card" aria-labelledby={`free-${module}`}>
-            <h2 id={`free-${module}`}>{t.modules[module]}</h2>
-            <div className="actions">
-              {FORMATS[module].map((format) => (
-                <button
-                  key={format}
-                  type="button"
-                  className="button button-secondary"
-                  onClick={() => {
-                    setChoice({ module, format });
-                  }}
-                >
-                  {t.formats[module][format as keyof (typeof t.formats)[Module]]}
-                </button>
-              ))}
-            </div>
-          </section>
-        ))}
-      </>
-    );
-  }
-
-  return (
-    <>
-      <button
-        type="button"
-        className="button button-secondary back"
-        onClick={() => {
-          setChoice(null);
-        }}
-      >
-        {t.back}
-      </button>
-      <Exercise choice={choice} {...props} />
-    </>
-  );
-}
-
-function Exercise({
+export function Exercise({
   choice,
   corpus,
   notebook,
@@ -137,7 +74,7 @@ function Exercise({
   onProduction,
   onTechniqueProduction,
   onAnswerModeChange,
-}: FreeModeProps & { choice: Choice }): ReactNode {
+}: ExerciseProps & { choice: ExerciseChoice }): ReactNode {
   const cards = (module?: ModuleId) => (
     <ReviewsScreen
       items={items}
@@ -158,8 +95,6 @@ function Exercise({
         : {})}
     />
   );
-  if (choice === "all") return cards();
-
   const { module, format } = choice;
   switch (format) {
     case "cards":

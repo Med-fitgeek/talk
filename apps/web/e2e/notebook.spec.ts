@@ -1,7 +1,7 @@
 import { type Page, expect, test } from "@playwright/test";
 
 import { fakeNotebook } from "./fakes.ts";
-import { openFree } from "./framework.ts";
+import { openFormat } from "./framework.ts";
 
 // T5.4 (F-23) on a phone-sized screen, fictitious data only. /anonymize and /generate are answered
 // here: e2e runs must not spend API credit.
@@ -38,7 +38,7 @@ function stored(page: Page) {
   });
 }
 
-const openNotebook = (page: Page) => openFree(page, "Carnet");
+const openNotebook = (page: Page) => openFormat(page, "Carnet");
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");

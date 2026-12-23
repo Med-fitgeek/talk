@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 import { fakeEvaluate, fakeJoute, fakeNotebook, history, importFile } from "./fakes.ts";
-import { openFree } from "./framework.ts";
+import { openFormat } from "./framework.ts";
 
 test.use({ viewport: { width: 375, height: 812 } });
 
@@ -29,7 +29,7 @@ test("joute, notebook, level 2 and a disputed evaluation, all in writing", async
   };
 
   // Joute: four written turns, one debrief, one turn marked.
-  await openFree(page, "Joute");
+  await openFormat(page, "Joute");
   await page.getByRole("radio", { name: "À l'écrit" }).check();
   await page.getByRole("button", { name: "Lancer la joute" }).click();
   for (const turn of [1, 2, 3, 4]) {
@@ -44,7 +44,7 @@ test("joute, notebook, level 2 and a disputed evaluation, all in writing", async
   );
 
   // Notebook: a fictitious situation anonymized and turned into drills.
-  await openFree(page, "Carnet");
+  await openFormat(page, "Carnet");
   await page.getByRole("button", { name: "Noter une situation" }).click();
   await page.getByLabel(/Le contexte/).fill("Point d'équipe fictif.");
   await page.getByLabel(/La phrase de l'autre/).fill("Tu as encore oublié ?");
@@ -58,7 +58,7 @@ test("joute, notebook, level 2 and a disputed evaluation, all in writing", async
   await page.evaluate(() => {
     Math.random = () => 0;
   });
-  await openFree(page, "Drill éclair");
+  await openFormat(page, "Drill éclair");
   await expect(page.getByText("Scène fictive")).toHaveCount(0);
   await page.getByRole("button", { name: "Lancer le drill" }).click();
   await send("Sur quel dossier ?");

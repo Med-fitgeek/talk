@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { introducePrep, openFree, reloadFree } from "./framework.ts";
+import { introducePrep, openFormat, reloadFormat } from "./framework.ts";
 
 // T2.4a (F-40): the word cards, on the validated corpus. A technique is introduced the first day,
 // the first word the next.
@@ -10,10 +10,10 @@ test("a word is introduced on the second day and reviewed both ways", async ({ p
   await page.clock.setFixedTime(new Date("2026-12-21T08:00:00Z"));
   await page.goto("/");
   await page.getByRole("button", { name: "J'ai compris" }).click();
-  await openFree(page);
+  await openFormat(page);
   await introducePrep(page, "2026-12-20T08:00:00Z");
   await page.clock.setFixedTime(new Date("2026-12-21T08:00:00Z"));
-  await reloadFree(page);
+  await reloadFormat(page);
   await page.getByRole("button", { name: "Commencer" }).click();
   await page.getByRole("button", { name: "Passer à la carte" }).click();
   await page
@@ -23,7 +23,7 @@ test("a word is introduced on the second day and reviewed both ways", async ({ p
   await page.getByRole("button", { name: "Suivant" }).click();
 
   await page.clock.setFixedTime(new Date("2026-12-22T09:00:00Z"));
-  await reloadFree(page);
+  await reloadFormat(page);
   // The technique rightly recognised yesterday is not due yet (FSRS).
   await page.getByRole("button", { name: "Commencer" }).click();
 

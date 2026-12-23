@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { openFree } from "./framework.ts";
+import { openFormat, openPaths } from "./framework.ts";
 
 // T5.0: the defects of the milestone 4 acceptance run, on a phone-sized screen.
 test.use({ viewport: { width: 375, height: 812 } });
@@ -20,7 +20,7 @@ test("the home screen of the first day announces no production time", async ({ p
 });
 
 test("the Valider button of a written drill is on screen", async ({ page }) => {
-  await openFree(page, "Drill éclair");
+  await openFormat(page, "Drill éclair");
   await page.getByRole("radio", { name: "À l'écrit" }).check();
   await page.getByRole("button", { name: "Lancer le drill" }).click();
   await expect(page.getByRole("textbox", { name: "Ta réponse" })).toBeFocused();
@@ -33,16 +33,16 @@ test("the Valider button of a written drill is on screen", async ({ page }) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/2-drill-clavier.png` });
 });
 
-test("the Libre tab leads back to the list of formats", async ({ page }) => {
-  await openFree(page, "Drill éclair");
+test("the Parcours tab leads back to its home page", async ({ page }) => {
+  await openFormat(page, "Drill éclair");
   await expect(page.getByRole("button", { name: "Lancer le drill" })).toBeVisible();
   // A look at another view keeps the exercise.
   await page.getByRole("button", { name: "Réglages" }).click();
-  await page.getByRole("button", { name: "Libre" }).click();
+  await page.getByRole("button", { name: "Parcours" }).click();
   await expect(page.getByRole("button", { name: "Lancer le drill" })).toBeVisible();
-  await page.getByRole("button", { name: "Libre" }).click();
-  await expect(page.getByRole("button", { name: "Drill éclair" })).toBeVisible();
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/3-libre.png` });
+  await page.getByRole("button", { name: "Parcours" }).click();
+  await expect(page.getByRole("heading", { name: "Parcours" })).toBeVisible();
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/3-parcours.png` });
 });
 
 test("an answer given offline is evaluated from the history", async ({ page, context }) => {
@@ -69,7 +69,7 @@ test("an answer given offline is evaluated from the history", async ({ page, con
       })}\n\n`,
     }),
   );
-  await openFree(page, "Drill éclair");
+  await openFormat(page, "Drill éclair");
   await context.setOffline(true);
   await page.getByRole("button", { name: "Lancer le drill" }).click();
   await page.getByRole("textbox", { name: "Ta réponse" }).fill("Tu parles de quel délai ?");
@@ -87,8 +87,8 @@ test("an answer given offline is evaluated from the history", async ({ page, con
 });
 
 test("the PREP sheet addresses the learner as tu", async ({ page }) => {
-  await page.getByRole("button", { name: "Libre" }).click();
-  await page.getByRole("button", { name: "Techniques", exact: true }).click();
+  await openPaths(page);
+  await page.getByRole("button", { name: /^Structuration/ }).click();
   await page.getByRole("button", { name: /PREP/ }).click();
   const guidance = page.getByText("Pourquoi tu penses cela.");
   await expect(guidance).toBeVisible();
