@@ -13,8 +13,8 @@ export function DurationSettings({
   onChange: (minutes: Profile["sessionMinutes"]) => void;
 }) {
   return (
-    <section className="card">
-      <fieldset className="choice">
+    <div className="setting">
+      <fieldset className="choice pills">
         <legend>{t.duration}</legend>
         {([10, 15] as const).map((choice) => (
           <label key={choice}>
@@ -25,12 +25,12 @@ export function DurationSettings({
               onChange={() => {
                 onChange(choice);
               }}
-            />{" "}
+            />
             {t.minutes(choice)}
           </label>
         ))}
       </fieldset>
       <p className="hint">{t.durationHint}</p>
-    </section>
+    </div>
   );
 }

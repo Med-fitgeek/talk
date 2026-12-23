@@ -2,6 +2,8 @@
 // chart: no colour carries a meaning.
 import { type Series, weekOf } from "@talk/engine";
 
+import { useState } from "react";
+
 import { messages } from "../../i18n/index.ts";
 
 const t = messages.progress;
@@ -33,6 +35,8 @@ export function WeeklyChart({
   /** A day (YYYY-MM-DD) the measure changed: marked on its week, and explained. */
   change?: { day: string; note: (day: string) => string };
 }) {
+  /** The week whose point was touched; the latest value otherwise. */
+  const [touched, setTouched] = useState<number | null>(null);
   const points = values.flatMap((value, i) => (value === null ? [] : [{ value, i }]));
   const last = points.at(-1);
   const top = max ?? Math.max(1, ...points.map((p) => p.value));
@@ -47,6 +51,8 @@ export function WeeklyChart({
     )
     .join(" ");
   const latest = last && t.latest(format(last.value), shortDate(weeks[last.i] ?? ""));
+  const selected = points.find((p) => p.i === touched) ?? last;
+  const step = weeks.length === 1 ? WIDTH : (RIGHT - LEFT) / (weeks.length - 1);
   const changedAt = change ? weeks.indexOf(weekOf(new Date(`${change.day}T12:00:00Z`))) : -1;
   const note = change && changedAt >= 0 ? change.note(shortDate(change.day)) : null;
   return (
@@ -56,7 +62,14 @@ export function WeeklyChart({
         <p className="hint">{t.noData}</p>
       ) : (
         <>
-          <p className="hint">{latest}</p>
+          <p className="chart-value" role="status">
+            {selected && (
+              <>
+                <strong>{format(selected.value)}</strong>{" "}
+                <span>{t.week(shortDate(weeks[selected.i] ?? ""))}</span>
+              </>
+            )}
+          </p>
           {note !== null && <p className="hint">{note}</p>}
           <svg
             viewBox={`0 0 ${String(WIDTH)} ${String(HEIGHT)}`}
@@ -87,11 +100,35 @@ export function WeeklyChart({
             )}
             <path className="chart-line" d={path} />
             {points.map((p) => (
-              <circle key={p.i} className="chart-point" cx={x(p.i)} cy={y(p.value)} r={4}>
+              <circle
+                key={p.i}
+                className="chart-point"
+                cx={x(p.i)}
+                cy={y(p.value)}
+                r={p === selected ? 6 : 4}
+              />
+            ))}
+            {/* The whole column of a week answers a touch, not its point alone. */}
+            {points.map((p) => (
+              <rect
+                key={p.i}
+                className="chart-hit"
+                x={x(p.i) - step / 2}
+                y={0}
+                width={step}
+                height={HEIGHT}
+                onClick={() => {
+                  setTouched(p.i);
+                }}
+                onPointerEnter={() => {
+                  setTouched(p.i);
+                }}
+              >
                 <title>{`${t.week(shortDate(weeks[p.i] ?? ""))} : ${format(p.value)}`}</title>
-              </circle>
+              </rect>
             ))}
           </svg>
+          <p className="hint">{t.touch}</p>
           <details>
             <summary>{t.values}</summary>
             <table>

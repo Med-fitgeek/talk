@@ -145,6 +145,9 @@ test("offline, what needs the network says so", async ({ page, context }) => {
 
   await leaveExercise(page);
   await page.getByRole("button", { name: "Réglages" }).click();
+  for (const name of ["Rappel quotidien", "Test du micro"]) {
+    await page.getByRole("heading", { name }).click();
+  }
   await expect(page.getByText("La transcription demande une connexion réseau.")).toBeVisible();
   await expect(page.getByText("Régler le rappel demande une connexion réseau.")).toBeVisible();
   await openFormat(page, "Drill éclair");

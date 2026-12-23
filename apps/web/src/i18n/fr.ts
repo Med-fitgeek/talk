@@ -403,10 +403,24 @@ export const fr = {
     tabs: { curves: "Courbes", history: "Historique" },
     failed: "La progression n'a pas pu être lue.",
     regularity: "Régularité",
+    measure: "Mesure affichée",
+    measures: {
+      sessions: "Sessions",
+      pertinence: "Pertinence",
+      ton: "Ton",
+      concision: "Concision",
+      effet: "Effet",
+      rapidite: "Rapidité",
+      latencyVoice: "Délai à l'oral",
+      latencyText: "Délai à l'écrit",
+      rate: "Débit",
+      structure: "Structure",
+      vocabulary: "Vocabulaire",
+      retention: "Révisions",
+      selfGap: "Auto-évaluation",
+    },
+    touch: "Touche un point pour lire sa valeur.",
     sessions: "Sessions du jour terminées par semaine",
-    repartie: "Repartie",
-    speech: "Parole",
-    memory: "Vocabulaire et mémoire",
     chronoChange: (day: string) =>
       `Pointillés au ${day} : depuis, le chrono part après la lecture ; les mesures d'avant l'incluent`,
     latency: {
@@ -461,6 +475,11 @@ export const fr = {
   history: {
     title: "Historique",
     empty: "Aucune réponse pour l'instant.",
+    today: "Aujourd'hui",
+    yesterday: "Hier",
+    pending: "Non évalué",
+    valid: "Validé",
+    invalid: "Non validé",
     types: {
       "flash-drill": "Drill éclair",
       production: "Production libre",
@@ -485,6 +504,9 @@ export const fr = {
     noAnswer: "Sans réponse",
   },
   settings: {
+    title: "Réglages",
+    session: "Session",
+    reminderAndMic: "Rappel et micro",
     voiceTitle: "Joute",
     opponentVoice: "Lire les répliques de l'adversaire à voix haute",
     duration: "Durée de la session",
@@ -733,6 +755,8 @@ export const fr = {
     again: "Nouvelle prise de parole",
   },
   reminder: {
+    offState: "Désactivé",
+    onState: (time: string) => `Chaque jour à ${time}`,
     title: "Rappel quotidien",
     intro: "Une notification chaque jour à l'heure choisie pour lancer ta session.",
     timeLabel: "Heure du rappel",

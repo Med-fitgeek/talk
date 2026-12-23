@@ -378,19 +378,26 @@ export function App({ store = defaultStore }: { store?: Store }) {
             )}
             {view === "settings" && (
               <>
-                <DurationSettings
-                  minutes={profile.sessionMinutes}
-                  onChange={(sessionMinutes) => void updateProfile({ sessionMinutes })}
-                />
-                <VoiceSettings
-                  opponentVoice={profile.opponentVoice}
-                  onChange={(opponentVoice) => void updateProfile({ opponentVoice })}
-                />
-                <ReminderSettings
-                  reminderTime={profile.reminderTime}
-                  onReminderTimeChange={(reminderTime) => updateProfile({ reminderTime })}
-                />
-                <MicTest />
+                <h1 className="page-title">{messages.settings.title}</h1>
+                <h2 className="group-title">{messages.settings.session}</h2>
+                <div className="group">
+                  <DurationSettings
+                    minutes={profile.sessionMinutes}
+                    onChange={(sessionMinutes) => void updateProfile({ sessionMinutes })}
+                  />
+                  <VoiceSettings
+                    opponentVoice={profile.opponentVoice}
+                    onChange={(opponentVoice) => void updateProfile({ opponentVoice })}
+                  />
+                </div>
+                <h2 className="group-title">{messages.settings.reminderAndMic}</h2>
+                <div className="group">
+                  <ReminderSettings
+                    reminderTime={profile.reminderTime}
+                    onReminderTimeChange={(reminderTime) => updateProfile({ reminderTime })}
+                  />
+                  <MicTest />
+                </div>
                 <DataSettings store={store} />
               </>
             )}

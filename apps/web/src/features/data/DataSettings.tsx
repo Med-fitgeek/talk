@@ -47,6 +47,13 @@ function downloadFile(name: string, content: string) {
   URL.revokeObjectURL(url);
 }
 
+/** A confirmation is brought above the tab bar. */
+function reveal(element: HTMLElement | null) {
+  // jsdom has no scrolling.
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+  element?.scrollIntoView?.({ block: "nearest" });
+}
+
 export function DataSettings({
   store,
   client = api,
@@ -152,8 +159,10 @@ export function DataSettings({
 
   if (state.kind === "erased") {
     return (
-      <section className="card" aria-labelledby="data-title">
-        <h2 id="data-title">{t.title}</h2>
+      <section aria-labelledby="data-title">
+        <h2 id="data-title" className="group-title">
+          {t.title}
+        </h2>
         <p role="alert">{state.silenced ? t.erasedServerKept : t.erasedMayRing}</p>
         <button type="button" className="button" onClick={reload}>
           {t.reload}
@@ -165,43 +174,54 @@ export function DataSettings({
   const busy = state.kind === "busy";
 
   return (
-    <section className="card" aria-labelledby="data-title">
-      <h2 id="data-title">{t.title}</h2>
+    <section aria-labelledby="data-title">
+      <h2 id="data-title" className="group-title">
+        {t.title}
+      </h2>
       <p>{t.intro}</p>
       <p className="hint">{t.inClear}</p>
-      <button type="button" className="button" disabled={busy} onClick={() => void exportAll()}>
-        {t.export}
-      </button>
-      <button
-        type="button"
-        className="button button-secondary"
-        disabled={busy}
-        onClick={() => void exportDisputed()}
-      >
-        {t.exportDisputed}
-      </button>
-      {state.kind === "no-dispute" && <p role="status">{t.noDispute}</p>}
-      <label className="field">
-        <span>{t.import}</span>
-        <input
-          type="file"
-          accept="application/json,.json"
+      <div className="group">
+        <button
+          type="button"
+          className="setting link"
           disabled={busy}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            // Lets the same file be chosen again.
-            event.target.value = "";
-            if (file) void read(file);
-          }}
-        />
-      </label>
+          onClick={() => void exportAll()}
+        >
+          {t.export}
+        </button>
+        <button
+          type="button"
+          className="setting link"
+          disabled={busy}
+          onClick={() => void exportDisputed()}
+        >
+          {t.exportDisputed}
+        </button>
+        {/* The app's row stands for the browser's file chooser. */}
+        <label className="setting link file">
+          {t.import}
+          <input
+            type="file"
+            className="visually-hidden"
+            accept="application/json,.json"
+            disabled={busy}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              // Lets the same file be chosen again.
+              event.target.value = "";
+              if (file) void read(file);
+            }}
+          />
+        </label>
+      </div>
+      {state.kind === "no-dispute" && <p role="status">{t.noDispute}</p>}
       {state.kind === "refused" && (
         <p role="alert">
           {t.refused[state.reason]} {t.unchanged}
         </p>
       )}
       {state.kind === "confirm-import" && (
-        <>
+        <div className="card confirm" ref={reveal}>
           <p>{t.confirmImport(state.data.attempts.length)}</p>
           <div className="actions">
             <button type="button" className="button" onClick={() => void replace(state.data)}>
@@ -209,20 +229,20 @@ export function DataSettings({
             </button>
             {cancel}
           </div>
-        </>
+        </div>
       )}
       {state.kind === "confirm-erase" ? (
-        <>
+        <div className="card confirm" ref={reveal}>
           <p>{t.confirmErase}</p>
           <div className="actions">
-            <button type="button" className="button" onClick={() => void erase()}>
+            <button type="button" className="button button-danger" onClick={() => void erase()}>
               {t.eraseForGood}
             </button>
             {cancel}
           </div>
-        </>
+        </div>
       ) : state.kind === "reminder-on" ? (
-        <>
+        <div className="card confirm" ref={reveal}>
           <p role="alert">{t.reminderStillOn}</p>
           <div className="actions">
             <button type="button" className="button" onClick={() => void erase()}>
@@ -230,25 +250,27 @@ export function DataSettings({
             </button>
             <button
               type="button"
-              className="button button-secondary"
+              className="button button-danger"
               onClick={() => void eraseAnyway()}
             >
               {t.eraseAnyway}
             </button>
             {cancel}
           </div>
-        </>
+        </div>
       ) : (
-        <button
-          type="button"
-          className="button button-secondary erase"
-          disabled={busy}
-          onClick={() => {
-            setState({ kind: "confirm-erase" });
-          }}
-        >
-          {t.erase}
-        </button>
+        <div className="group erase">
+          <button
+            type="button"
+            className="setting link danger"
+            disabled={busy}
+            onClick={() => {
+              setState({ kind: "confirm-erase" });
+            }}
+          >
+            {t.erase}
+          </button>
+        </div>
       )}
       {state.kind === "failed" && <p role="alert">{t.failed}</p>}
     </section>

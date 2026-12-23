@@ -23,6 +23,23 @@ import { LevelCard } from "./LevelCard.tsx";
 import { TestComparison } from "./TestComparison.tsx";
 import { WeeklyChart } from "./WeeklyChart.tsx";
 
+const MEASURES = [
+  "sessions",
+  "pertinence",
+  "ton",
+  "concision",
+  "effet",
+  "rapidite",
+  "latencyVoice",
+  "latencyText",
+  "rate",
+  "structure",
+  "vocabulary",
+  "retention",
+  "selfGap",
+] as const;
+type Measure = (typeof MEASURES)[number];
+
 const t = messages.progress;
 
 interface Data {
@@ -68,6 +85,7 @@ export function ProgressScreen({
   const [data, setData] = useState<Data | null>(null);
   const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<"curves" | "history">("curves");
+  const [measure, setMeasure] = useState<Measure>("sessions");
 
   useEffect(() => {
     void Promise.all([
@@ -135,7 +153,8 @@ export function ProgressScreen({
 
   return (
     <>
-      <nav className="tabs" aria-label={t.title}>
+      <h1 className="page-title">{t.title}</h1>
+      <nav className="tabs segmented" aria-label={t.title}>
         {(["curves", "history"] as const).map((target) => (
           <button
             key={target}
@@ -151,9 +170,25 @@ export function ProgressScreen({
         ))}
       </nav>
       {tab === "history" ? (
-        <History attempts={data.attempts} onEvaluate={evaluate} onDispute={dispute} />
+        <History
+          attempts={data.attempts}
+          corpus={corpus}
+          now={now}
+          onEvaluate={evaluate}
+          onDispute={dispute}
+        />
       ) : (
         <>
+          <section className="card" aria-labelledby="regularity-title">
+            <h2 id="regularity-title">{t.regularity}</h2>
+            <Streak
+              answers={[
+                ...data.attempts.filter((a) => a.answerText !== "").map((a) => a.createdAt),
+                ...data.logs.map((l) => l.reviewedAt),
+              ]}
+              now={now}
+            />
+          </section>
           <LevelCard
             corpus={corpus}
             level={level}
@@ -161,7 +196,8 @@ export function ProgressScreen({
             attempts={data.attempts}
             states={data.states}
           />
-          <Curves data={data} now={now} />
+          <Curve data={data} now={now} measure={measure} onMeasure={setMeasure} />
+          <TestComparison assessments={data.assessments} />
         </>
       )}
     </>
@@ -171,90 +207,69 @@ export function ProgressScreen({
 /** The measures that included the reading of the situation until that day (ADR 0014). */
 const chronoChange = { day: CHRONO_CHANGE_DAY, note: t.chronoChange };
 
-function Curves({ data, now }: { data: Data; now: Date }) {
+/** One measure at a time, chosen by its pill (ADR 0015). */
+function Curve({
+  data,
+  now,
+  measure,
+  onMeasure,
+}: {
+  data: Data;
+  now: Date;
+  measure: Measure;
+  onMeasure: (measure: Measure) => void;
+}) {
   const progress = weeklyProgress({ ...data, now });
-  const { weeks } = progress;
-  const answers = [
-    ...data.attempts.filter((a) => a.answerText !== "").map((a) => a.createdAt),
-    ...data.logs.map((l) => l.reviewedAt),
-  ];
+  const criterion = (name: keyof typeof progress.repartie) => ({
+    title: messages.feedback.criteria[name],
+    values: progress.repartie[name],
+    format: format.grade,
+    max: 3,
+  });
+  const latency = (mode: "voice" | "text") => ({
+    title: t.latency[mode],
+    values: progress.latencyMs[mode],
+    format: format.delay,
+    change: chronoChange,
+  });
+  const chart = {
+    sessions: { title: t.sessions, values: progress.sessions, format: format.count },
+    pertinence: criterion("pertinence"),
+    ton: criterion("ton"),
+    concision: criterion("concision"),
+    effet: criterion("effet"),
+    rapidite: { ...criterion("rapidite"), change: chronoChange },
+    latencyVoice: latency("voice"),
+    latencyText: latency("text"),
+    rate: { title: t.rate, values: progress.wordsPerMinute, format: format.rate },
+    structure: { title: t.structure, values: progress.structure, format: format.grade, max: 3 },
+    vocabulary: { title: t.vocabulary, values: progress.activeVocabulary, format: format.count },
+    retention: { title: t.retention, values: progress.retention, format: format.share, max: 1 },
+    selfGap: { title: t.selfGap, values: progress.selfGap, format: format.points, max: 3 },
+  }[measure];
   return (
-    <>
-      <section className="card" aria-labelledby="regularity-title">
-        <h2 id="regularity-title">{t.regularity}</h2>
-        <Streak answers={answers} now={now} />
-        <WeeklyChart
-          title={t.sessions}
-          weeks={weeks}
-          values={progress.sessions}
-          format={format.count}
-        />
-      </section>
-      <section className="card" aria-labelledby="repartie-title">
-        <h2 id="repartie-title">{t.repartie}</h2>
-        {(["pertinence", "ton", "concision", "effet", "rapidite"] as const).map((name) => (
-          <WeeklyChart
-            key={name}
-            title={messages.feedback.criteria[name]}
-            weeks={weeks}
-            values={progress.repartie[name]}
-            format={format.grade}
-            max={3}
-            {...(name === "rapidite" ? { change: chronoChange } : {})}
-          />
+    <section aria-labelledby="curves-title">
+      <h2 id="curves-title" className="visually-hidden">
+        {t.tabs.curves}
+      </h2>
+      <div className="categories" role="group" aria-label={t.measure}>
+        {MEASURES.map((other) => (
+          <button
+            key={other}
+            type="button"
+            aria-pressed={other === measure}
+            onClick={() => {
+              onMeasure(other);
+            }}
+          >
+            {t.measures[other]}
+          </button>
         ))}
-      </section>
-      <section className="card" aria-labelledby="speech-title">
-        <h2 id="speech-title">{t.speech}</h2>
-        {(["voice", "text"] as const).map((mode) => (
-          <WeeklyChart
-            key={mode}
-            title={t.latency[mode]}
-            weeks={weeks}
-            values={progress.latencyMs[mode]}
-            format={format.delay}
-            change={chronoChange}
-          />
-        ))}
-        <WeeklyChart
-          title={t.rate}
-          weeks={weeks}
-          values={progress.wordsPerMinute}
-          format={format.rate}
-        />
-        <WeeklyChart
-          title={t.structure}
-          weeks={weeks}
-          values={progress.structure}
-          format={format.grade}
-          max={3}
-        />
-      </section>
-      <section className="card" aria-labelledby="memory-title">
-        <h2 id="memory-title">{t.memory}</h2>
-        <p>{t.acquired(acquiredItems(data.states))}</p>
-        <WeeklyChart
-          title={t.vocabulary}
-          weeks={weeks}
-          values={progress.activeVocabulary}
-          format={format.count}
-        />
-        <WeeklyChart
-          title={t.retention}
-          weeks={weeks}
-          values={progress.retention}
-          format={format.share}
-          max={1}
-        />
-        <WeeklyChart
-          title={t.selfGap}
-          weeks={weeks}
-          values={progress.selfGap}
-          format={format.points}
-          max={3}
-        />
-      </section>
-      <TestComparison assessments={data.assessments} />
-    </>
+      </div>
+      <div className="card">
+        <WeeklyChart key={measure} weeks={progress.weeks} {...chart} />
+      </div>
+      <p className="hint">{t.acquired(acquiredItems(data.states))}</p>
+    </section>
   );
 }

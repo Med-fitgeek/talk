@@ -40,8 +40,10 @@ export function MicTest({ client = api }: { client?: Pick<ApiClient, "transcribe
   const busy = phase.kind === "transcribing";
 
   return (
-    <section className="card" aria-labelledby="mic-test-title">
-      <h2 id="mic-test-title">{t.title}</h2>
+    <details className="setting fold">
+      <summary>
+        <h3>{t.title}</h3>
+      </summary>
       <p>{t.intro}</p>
       <p className="notice">{t.privacy}</p>
 
@@ -79,7 +81,7 @@ export function MicTest({ client = api }: { client?: Pick<ApiClient, "transcribe
               }}
             />
           </label>
-          <h3>{t.wordsTitle}</h3>
+          <h4>{t.wordsTitle}</h4>
           <ol className="words">
             {phase.transcript.words.map((word, index) => (
               <li key={`${String(index)}-${word.word}`}>
@@ -89,7 +91,7 @@ export function MicTest({ client = api }: { client?: Pick<ApiClient, "transcribe
           </ol>
         </>
       )}
-    </section>
+    </details>
   );
 }
 
