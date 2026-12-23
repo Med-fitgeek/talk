@@ -50,6 +50,8 @@ export interface LevelStep extends Step {
   /** Items presented by one of their cards. */
   seen: number;
   acquired: number;
+  /** The corpus text that presents the level; null when the level has none. */
+  introduction: string | null;
 }
 
 export type PathStep = TechniqueStep | FrameworkStep | LevelStep;
@@ -135,7 +137,12 @@ export function learningPaths({ corpus, states, levels }: LearningPathsInput): L
       else if (acquired === ofLevel.length) state = "acquired";
       else if (seen === 0) state = "to-discover";
       const id = `${module}.${String(level)}`;
-      return { kind: "level", id, level, state, items: ofLevel, seen, acquired };
+      const intro = validated.find(
+        (entry): entry is Entry<"introduction"> =>
+          entry.kind === "introduction" && entry.module === module && entry.level === level,
+      );
+      const introduction = intro?.text ?? null;
+      return { kind: "level", id, level, state, items: ofLevel, seen, acquired, introduction };
     });
   };
 

@@ -170,6 +170,20 @@ describe("vocabulary and figures paths: one step per level", () => {
     ).toMatchObject({ acquired: 1, total: 2 });
   });
 
+  test("gives each level its introduction, when it has one", () => {
+    const introduction = entry({
+      id: "introduction.vocabulaire-2",
+      kind: "introduction",
+      module: "vocabulaire",
+      level: 2,
+      text: "Ce niveau.",
+    });
+    const { vocabulaire, figures } = paths([...corpus, introduction]);
+    expect(vocabulaire.steps.map((step) => step.introduction)).toEqual([null, "Ce niveau."]);
+    expect(vocabulaire.steps.map((step) => step.items.length)).toEqual([2, 1]);
+    expect(figures.steps[0]?.introduction).toBeNull();
+  });
+
   test("reads an item's status from the card that carries its productions", () => {
     // Seen through its other card only: in progress, not new.
     const step = paths(corpus, [state("word.a", "word-to-definition", "recognized")]).vocabulaire

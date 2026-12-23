@@ -23,6 +23,7 @@ export const CONTENT_KINDS = [
   "topic",
   "sentence",
   "excerpt",
+  "introduction",
 ] as const;
 export type ContentKind = (typeof CONTENT_KINDS)[number];
 
@@ -193,6 +194,13 @@ export const Excerpt = Base.extend({
   figure: text, // id of a validated figure
 });
 
+/** The short text that presents a level of words or figures on its step page (T6.3d). */
+export const Introduction = Base.extend({
+  kind: z.literal("introduction"),
+  module: z.enum(["vocabulaire", "figures"]),
+  text,
+});
+
 export const ContentItem = z
   .discriminatedUnion("kind", [
     Technique,
@@ -204,6 +212,7 @@ export const ContentItem = z
     Topic,
     Sentence,
     Excerpt,
+    Introduction,
   ])
   .check((ctx) => {
     // A validation trace exists exactly when the item is validated: an item sent back to draft

@@ -128,3 +128,24 @@ describe("test versions (ADR 0012)", () => {
     expect(ContentItem.safeParse(scenario).success).toBe(true);
   });
 });
+
+describe("Introduction (T6.3d)", () => {
+  const introduction = {
+    id: "introduction.vocabulaire-1",
+    kind: "introduction",
+    module: "vocabulaire",
+    level: 1,
+    version: 1,
+    status: "draft",
+    text: "Ce niveau réunit des verbes précis.",
+  };
+
+  test("presents a level of words or of figures", () => {
+    expect(ContentItem.safeParse(introduction).success).toBe(true);
+    expect(ContentItem.safeParse({ ...introduction, module: "figures" }).success).toBe(true);
+  });
+
+  test.each([{ text: "" }, { module: "repartie" }])("rejects %o", (override) => {
+    expect(ContentItem.safeParse({ ...introduction, ...override }).success).toBe(false);
+  });
+});

@@ -162,6 +162,7 @@ function Elements({ step, module }: { step: LevelStep; module: "vocabulaire" | "
   return (
     <>
       <h3>{t.understand}</h3>
+      {step.introduction !== null && <p>{step.introduction}</p>}
       <p>{t.levelProgress[module](step.seen, step.items.length, step.acquired)}</p>
       <details>
         <summary>{t.items(step.items.length)}</summary>
