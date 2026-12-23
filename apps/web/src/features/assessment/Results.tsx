@@ -79,7 +79,7 @@ export function Results({
 
   return (
     <section className="card" aria-labelledby="results-title">
-      <h2 id="results-title">{t.results}</h2>
+      <h1 id="results-title">{t.results}</h1>
       {assessment.scores === null ? (
         !online ? (
           <p role="status">{tf.offline}</p>
@@ -139,7 +139,7 @@ function Summary({ scores }: { scores: AssessmentScores }) {
     [t.excerpts, t.right(scores.excerpts.correct, scores.excerpts.total)],
   ];
   return (
-    <dl className="measures">
+    <dl className="tiles">
       {rows.map(([label, value]) => (
         <div key={label}>
           <dt>{label}</dt>

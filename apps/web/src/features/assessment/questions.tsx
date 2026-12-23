@@ -21,11 +21,12 @@ export function SentenceQuestion({
   const [text, setText] = useState("");
   return (
     <section className="card" aria-labelledby="sentence-title">
-      <h2 id="sentence-title">{t.sentenceTitle}</h2>
+      <h1 id="sentence-title">{t.sentenceTitle}</h1>
       <p>{t.sentenceInstruction}</p>
       <blockquote className="their-line">{item.sentence}</blockquote>
       <p className="hint">{t.sentenceNature(item.partOfSpeech)}</p>
       <form
+        className="fill"
         onSubmit={(event) => {
           event.preventDefault();
           if (text.trim() !== "") onSubmit(text.trim());
@@ -46,13 +47,13 @@ export function SentenceQuestion({
             }}
           />
         </label>
-        <div className="actions">
+        <div className="actions foot">
           <button type="submit" className="button" disabled={text.trim() === ""}>
             {t.validate}
           </button>
           <button
             type="button"
-            className="button button-secondary"
+            className="button button-ghost"
             onClick={() => {
               onSubmit("");
             }}
@@ -85,7 +86,7 @@ export function ExcerptQuestion({
   });
   return (
     <section className="card" aria-labelledby="excerpt-title">
-      <h2 id="excerpt-title">{t.excerptTitle}</h2>
+      <h1 id="excerpt-title">{t.excerptTitle}</h1>
       <blockquote className="their-line">{item.text}</blockquote>
       <p>{t.excerptQuestion}</p>
       <div className="choices">

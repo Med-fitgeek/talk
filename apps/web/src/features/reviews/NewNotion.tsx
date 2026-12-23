@@ -97,9 +97,11 @@ export function NewNotion({ item, onContinue }: { item: ReviewItem; onContinue: 
     <>
       <p className="tag">{t.newTitle[item.kind]}</p>
       <Sheet item={item} />
-      <button type="button" className="button" onClick={onContinue}>
-        {item.kind === "technique" || item.kind === "framework" ? t.toCard : t.toCards}
-      </button>
+      <div className="foot sticky">
+        <button type="button" className="button" onClick={onContinue}>
+          {item.kind === "technique" || item.kind === "framework" ? t.toCard : t.toCards}
+        </button>
+      </div>
     </>
   );
 }

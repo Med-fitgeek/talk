@@ -25,7 +25,11 @@ export function ExerciseFrame({
         </button>
         {progress && (
           <>
-            <span className="segments" aria-hidden="true">
+            {/* Past a dozen, the segments join into a bar. */}
+            <span
+              className={progress.total > 12 ? "segments segments-bar" : "segments"}
+              aria-hidden="true"
+            >
               {Array.from({ length: progress.total }, (_, i) => (
                 <i key={i} data-done={i < progress.done} />
               ))}

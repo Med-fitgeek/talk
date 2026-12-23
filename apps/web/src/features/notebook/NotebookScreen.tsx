@@ -11,7 +11,7 @@ import {
   type NewEscalierEntry,
   type Register,
 } from "@talk/shared";
-import { type SyntheticEvent, useState } from "react";
+import { type SyntheticEvent, useRef, useState } from "react";
 
 import { type ApiClient, ApiError, api } from "../../api/client.ts";
 import { messages } from "../../i18n/index.ts";
@@ -97,13 +97,17 @@ export function NotebookScreen({
   const [failure, setFailure] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const text = textOf(draft);
+  /** Changes when the form is left: a call that answers later is dropped. */
+  const form = useRef(0);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
     setFailure(null);
+    const started = form.current;
     try {
       await action();
     } catch (error: unknown) {
+      if (started !== form.current) return;
       // The name only: an error could quote the text (NF-04).
       console.error("The notebook call failed", error instanceof Error ? error.name : "");
       setFailure(failureMessage(error));
@@ -115,7 +119,9 @@ export function NotebookScreen({
     event.preventDefault();
     if (!text) return;
     void run(async () => {
+      const started = form.current;
       const { anonymization } = await client.anonymize(text);
+      if (started !== form.current) return;
       // The proposal replaces what was typed: the raw text is gone from here on.
       setDraft(draftOf(anonymization, draft.register));
       setStep({ kind: "check", privacyFlag: anonymization.privacyFlag });
@@ -127,11 +133,13 @@ export function NotebookScreen({
     if (!text) return;
     const { register } = draft;
     void run(async () => {
+      const started = form.current;
       const { variants } = await client.generate({
         exerciseType: "flash-drill",
         register,
         source: text,
       });
+      if (started !== form.current) return;
       const key = newKey();
       await onAdd({
         ...text,
@@ -145,6 +153,8 @@ export function NotebookScreen({
   }
 
   function cancel() {
+    form.current += 1;
+    setBusy(false);
     setDraft(EMPTY);
     setFailure(null);
     setStep({ kind: "list" });
@@ -170,80 +180,72 @@ export function NotebookScreen({
   if (step.kind === "write" || step.kind === "check") {
     const checking = step.kind === "check";
     return (
-      <section className="card" aria-labelledby="notebook-title">
-        <h2 id="notebook-title">{checking ? t.checkTitle : t.writeTitle}</h2>
-        <p className="notice">{checking ? t.checkHint : t.warning}</p>
-        {step.kind === "check" && step.privacyFlag && <p role="alert">{t.privacyFlag}</p>}
-        <form onSubmit={checking ? save : anonymize} autoComplete="off">
-          {FIELDS.map((field) => (
-            <label key={field} className="field">
-              <span>{t.fields[field]}</span>
-              <textarea
-                rows={field === "context" ? 3 : 2}
-                maxLength={MAX_LENGTH[field]}
-                required={field === "context" || field === "theirLine"}
-                aria-describedby={`notebook-${field}`}
+      <ExerciseFrame quitLabel={t.backToList} onQuit={cancel}>
+        <section className="card" aria-labelledby="notebook-title">
+          <h1 id="notebook-title">{checking ? t.checkTitle : t.writeTitle}</h1>
+          <p className="notice">{checking ? t.checkHint : t.warning}</p>
+          {step.kind === "check" && step.privacyFlag && <p role="alert">{t.privacyFlag}</p>}
+          <form onSubmit={checking ? save : anonymize} autoComplete="off">
+            {FIELDS.map((field) => (
+              <label key={field} className="field">
+                <span>{t.fields[field]}</span>
+                <textarea
+                  rows={field === "context" ? 3 : 2}
+                  maxLength={MAX_LENGTH[field]}
+                  required={field === "context" || field === "theirLine"}
+                  aria-describedby={`notebook-${field}`}
+                  disabled={busy}
+                  value={draft[field]}
+                  onChange={(event) => {
+                    setDraft({ ...draft, [field]: event.target.value });
+                  }}
+                />
+                <FieldReminder id={`notebook-${field}`} />
+              </label>
+            ))}
+            <label className="field">
+              <span>{t.register}</span>
+              <select
                 disabled={busy}
-                value={draft[field]}
+                value={draft.register}
                 onChange={(event) => {
-                  setDraft({ ...draft, [field]: event.target.value });
+                  setDraft({ ...draft, register: event.target.value as Register });
                 }}
-              />
-              <FieldReminder id={`notebook-${field}`} />
+              >
+                {REGISTERS.map((register) => (
+                  <option key={register} value={register}>
+                    {messages.flashDrill.register[register]}
+                  </option>
+                ))}
+              </select>
             </label>
-          ))}
-          <label className="field">
-            <span>{t.register}</span>
-            <select
-              disabled={busy}
-              value={draft.register}
-              onChange={(event) => {
-                setDraft({ ...draft, register: event.target.value as Register });
-              }}
-            >
-              {REGISTERS.map((register) => (
-                <option key={register} value={register}>
-                  {messages.flashDrill.register[register]}
-                </option>
-              ))}
-            </select>
-          </label>
-          {failure && <p role="alert">{failure}</p>}
-          {!online && <p className="hint">{t.needsNetwork}</p>}
-          {busy ? (
-            <p role="status" className="status">
-              {checking ? t.generating : t.anonymizing}
-            </p>
-          ) : (
-            <div className="actions">
-              <button type="submit" className="button" disabled={!online || !text}>
-                {checking ? t.validate : t.anonymize}
-              </button>
-              <button type="button" className="button button-secondary" onClick={cancel}>
-                {t.cancel}
-              </button>
-            </div>
-          )}
-        </form>
-      </section>
+            {failure && <p role="alert">{failure}</p>}
+            {!online && <p className="hint">{t.needsNetwork}</p>}
+            {busy ? (
+              <p role="status" className="status loading">
+                {checking ? t.generating : t.anonymizing}
+              </p>
+            ) : (
+              <div className="actions">
+                <button type="submit" className="button" disabled={!online || !text}>
+                  {checking ? t.validate : t.anonymize}
+                </button>
+                <button type="button" className="button button-secondary" onClick={cancel}>
+                  {t.cancel}
+                </button>
+              </div>
+            )}
+          </form>
+        </section>
+      </ExerciseFrame>
     );
   }
 
   return (
-    <section className="card" aria-labelledby="notebook-title">
-      <h2 id="notebook-title">{t.title}</h2>
+    <section className="card notebook" aria-labelledby="notebook-title">
+      <h1 id="notebook-title">{t.title}</h1>
       <p>{t.intro}</p>
       {!online && <p className="hint">{t.needsNetwork}</p>}
-      <button
-        type="button"
-        className="button"
-        disabled={!online}
-        onClick={() => {
-          setStep({ kind: "write" });
-        }}
-      >
-        {t.add}
-      </button>
       {failure && <p role="alert">{failure}</p>}
       {entries.length === 0 && <p className="hint">{t.empty}</p>}
       {entries.map((entry) => (
@@ -321,6 +323,18 @@ export function NotebookScreen({
           )}
         </details>
       ))}
+      <div className="foot">
+        <button
+          type="button"
+          className="button"
+          disabled={!online}
+          onClick={() => {
+            setStep({ kind: "write" });
+          }}
+        >
+          {t.add}
+        </button>
+      </div>
     </section>
   );
 }

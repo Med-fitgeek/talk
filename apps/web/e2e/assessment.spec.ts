@@ -1,3 +1,4 @@
+import { writeAnswers } from "./framework.ts";
 import { expect, test } from "@playwright/test";
 
 // T4.3b (F-54, ADR 0012): the start test is offered on the home screen and resumes where it was
@@ -11,7 +12,7 @@ test("an interrupted start test resumes at the next question", async ({ page }) 
   await page.goto("/");
   await page.getByRole("button", { name: "J'ai compris" }).click();
   await page.getByRole("button", { name: "Faire le test de départ" }).click();
-  await page.getByRole("radio", { name: "À l'écrit" }).check();
+  await writeAnswers(page);
   await page.getByRole("button", { name: "Commencer" }).click();
   await expect(page.getByText("Question 1 sur 27")).toBeVisible();
 

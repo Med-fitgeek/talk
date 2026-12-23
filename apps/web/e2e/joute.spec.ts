@@ -1,7 +1,7 @@
 import { type Page, expect, test } from "@playwright/test";
 
 import { fakeJoute } from "./fakes.ts";
-import { leaveExercise, openFormat } from "./framework.ts";
+import { leaveExercise, openFormat, writeAnswers } from "./framework.ts";
 
 // T5.2b and T5.3 (F-21, F-14) on a phone-sized screen. /joute is answered here and the voice is
 // faked: e2e runs must not spend API credit, and headless Chrome reads nothing aloud.
@@ -38,7 +38,7 @@ test.beforeEach(async ({ page }) => {
 
 async function start(page: Page) {
   await openFormat(page, "Joute");
-  await page.getByRole("radio", { name: "À l'écrit" }).check();
+  await writeAnswers(page);
   await page.getByRole("button", { name: "Lancer la joute" }).click();
 }
 
@@ -75,6 +75,8 @@ test("a joute of 4 turns: the line is read before the chrono, then one debrief",
   }
   await expect(page.getByRole("heading", { name: "Debrief" })).toBeVisible();
   await expect(page.getByText("Termine sur une question.")).toBeVisible();
+  await expect(page.getByText("Une version plus nette.")).toBeHidden();
+  await page.locator("summary", { hasText: "Tour 2 sur 4" }).click();
   await expect(page.getByText("Une version plus nette.")).toBeVisible();
   await expect(page.getByText(/^Rapidité : 3/)).toHaveCount(4);
   await noOverflow(page);
