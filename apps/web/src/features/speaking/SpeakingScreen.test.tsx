@@ -183,7 +183,7 @@ describe("in writing", () => {
       target: { value: " Je pars tôt. " },
     });
     await advance(1000);
-    await click("Enregistrer");
+    await click("Valider");
 
     expect(saved).toHaveLength(1);
     expect(saved[0]).toMatchObject({
@@ -237,7 +237,7 @@ describe("aloud", () => {
     expect(field).toHaveValue("Oui, parce que.");
     fireEvent.change(field, { target: { value: "Oui, car." } });
     expect(saved).toHaveLength(0);
-    await click("Enregistrer");
+    await click("Valider la réponse");
     expect(saved[0]).toMatchObject({
       answerMode: "voice",
       answerText: "Oui, car.",
@@ -252,7 +252,7 @@ describe("aloud", () => {
     await click("Lancer la prise de parole");
     await advance(90_000);
     expect(transcribe).toHaveBeenCalledOnce();
-    await click("Enregistrer");
+    await click("Valider la réponse");
     expect(saved[0]).toMatchObject({ metrics: { durationMs: 90_000, cutAtLimit: true } });
     expect(screen.getByText(/coupée à la limite/)).toBeInTheDocument();
   });
@@ -278,7 +278,7 @@ describe("feedback (F-60, F-61)", () => {
     await click("Lancer la prise de parole");
     await advance(forMs);
     await click("J'ai fini");
-    await click("Enregistrer");
+    await click("Valider la réponse");
     return rendered;
   }
 

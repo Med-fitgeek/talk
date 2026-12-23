@@ -233,6 +233,19 @@ export function SessionScreen({
     }
   }
 
+  function compose(list: readonly Session[]) {
+    return composeSession({
+      minutes: profile.sessionMinutes,
+      corpus,
+      items,
+      states,
+      levels: profile.levels,
+      log,
+      lastProduction: lastProductionType(list),
+      now: now(),
+    });
+  }
+
   async function begin() {
     if (!sessions) return;
     const today = dailySession(sessions, now());
@@ -240,16 +253,7 @@ export function SessionScreen({
     if (today.status === "resume") {
       keep(today.session);
     } else {
-      const plan = composeSession({
-        minutes: profile.sessionMinutes,
-        corpus,
-        items,
-        states,
-        levels: profile.levels,
-        log,
-        lastProduction: lastProductionType(sessions),
-        now: now(),
-      });
+      const plan = compose(sessions);
       if (plan.steps.length === 0) {
         setEmpty(true);
         return;
@@ -385,7 +389,12 @@ export function SessionScreen({
           ))}
         </ul>
       ) : (
-        <p>{t.intro(profile.sessionMinutes)}</p>
+        <p>
+          {t.intro(
+            profile.sessionMinutes,
+            compose(sessions).steps.map((step) => step.kind),
+          )}
+        </p>
       )}
       {!online && <p className="hint">{t.offline}</p>}
       {empty ? (

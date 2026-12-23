@@ -178,6 +178,44 @@ input[type="text"]:focus-visible {
   color: var(--color-accent);
 }
 
+/* While a drill is answered, everything down to "Valider" fits above a phone's keyboard. */
+.drill-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.card-answering {
+  padding-top: 0.75rem;
+}
+
+.card-answering .drill-head h2,
+.card-answering .drill-head .timer,
+.card-answering .tag {
+  margin-bottom: 0.25rem;
+}
+
+.card-answering .drill-head .timer {
+  font-size: 1.75rem;
+}
+
+.card-answering p,
+.card-answering .their-line {
+  margin-top: 0;
+  margin-bottom: 0.5rem;
+}
+
+.card-answering .their-line {
+  padding-block: 0.25rem;
+  font-size: 1.125rem;
+}
+
+.card-answering .field {
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
 .choice {
   display: flex;
   gap: 1.5rem;

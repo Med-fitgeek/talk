@@ -132,9 +132,17 @@ export function FlashDrill({
 
   // The chrono starts once the situation is on screen (F-13: latency runs from there).
   const answeringMode = phase.kind === "answering" ? phase.mode : null;
+  const card = useRef<HTMLElement>(null);
   useEffect(() => {
     if (answeringMode === null) return;
     situationShownAt.current = now();
+    // The header of the app would push "Valider" below a phone's screen, more so once the
+    // keyboard opens. jsdom has neither scrolling nor a visual viewport.
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    const showCard = () => card.current?.scrollIntoView?.({ block: "start" });
+    const viewport = window.visualViewport as VisualViewport | null | undefined;
+    showCard();
+    viewport?.addEventListener("resize", showCard);
     const end = setTimeout(() => {
       finish(answeringMode);
     }, limitMs);
@@ -145,6 +153,7 @@ export function FlashDrill({
     return () => {
       clearTimeout(end);
       clearInterval(tick);
+      viewport?.removeEventListener("resize", showCard);
     };
     // `now` and `finish` are stable for one answer; restarting the chrono on their identity is wrong.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -207,8 +216,19 @@ export function FlashDrill({
   }
 
   return (
-    <section className="card" aria-labelledby="flash-drill-title">
-      <h2 id="flash-drill-title">{t.title}</h2>
+    <section
+      ref={card}
+      className={phase.kind === "answering" ? "card card-answering" : "card"}
+      aria-labelledby="flash-drill-title"
+    >
+      <div className="drill-head">
+        <h2 id="flash-drill-title">{t.title}</h2>
+        {phase.kind === "answering" && (
+          <p className="timer" role="timer" aria-label={t.timerLabel}>
+            {t.secondsLeft(secondsLeft)}
+          </p>
+        )}
+      </div>
       <p className="tag">{t.register[scenario.register]}</p>
       {imposedName && <p className="imposed">{t.imposedTechnique(imposedName)}</p>}
       <p>
@@ -221,9 +241,6 @@ export function FlashDrill({
 
       {phase.kind === "answering" && (
         <>
-          <p className="timer" role="timer" aria-label={t.timerLabel}>
-            {t.secondsLeft(secondsLeft)}
-          </p>
           {phase.mode === "voice" ? (
             <>
               <p role="status" className="status">
@@ -244,7 +261,7 @@ export function FlashDrill({
               <label className="field">
                 <span>{t.answerLabel}</span>
                 <textarea
-                  rows={3}
+                  rows={2}
                   aria-describedby="answer-privacy"
                   // The situation and the field arrive together; typing starts at once.
                   autoFocus
@@ -256,7 +273,6 @@ export function FlashDrill({
                   }}
                 />
               </label>
-              <FieldReminder id="answer-privacy" />
               <button
                 type="button"
                 className="button"
@@ -266,6 +282,7 @@ export function FlashDrill({
               >
                 {t.finishText}
               </button>
+              <FieldReminder id="answer-privacy" />
             </>
           )}
         </>

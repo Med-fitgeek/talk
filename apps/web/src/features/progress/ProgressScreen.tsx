@@ -1,10 +1,20 @@
 // F-55 and F-56, from what is stored on the device only: everything works offline.
 import { acquiredItems, weeklyProgress } from "@talk/engine";
-import type { Assessment, Attempt, ReviewLogData, ReviewStateRecord, Session } from "@talk/shared";
+import type {
+  Assessment,
+  Attempt,
+  CorpusEntry,
+  ReviewLogData,
+  ReviewStateRecord,
+  Session,
+} from "@talk/shared";
 import { useEffect, useState } from "react";
 
+import { type ApiClient, api } from "../../api/client.ts";
 import { messages } from "../../i18n/index.ts";
 import type { Store } from "../../storage/index.ts";
+import { evaluateStored, productionOf } from "../feedback/stored-evaluation.ts";
+import { techniqueCatalogue } from "../reviews/review-states.ts";
 import { Streak } from "../streak/Streak.tsx";
 import { format } from "./formats.ts";
 import { History } from "./History.tsx";
@@ -21,16 +31,35 @@ interface Data {
   assessments: Assessment[];
 }
 
-export function ProgressScreen({
-  store,
-  now = new Date(),
-}: {
+export interface ProgressScreenProps {
   store: Pick<
     Store,
-    "listAttempts" | "listReviewLogs" | "listSessions" | "listAssessments" | "listReviewStates"
+    | "listAttempts"
+    | "listReviewLogs"
+    | "listSessions"
+    | "listAssessments"
+    | "listReviewStates"
+    | "updateAttempt"
   >;
+  corpus: readonly CorpusEntry[];
+  /** The learner's repartie level and opened techniques, for the model answers of a drill. */
+  level?: number;
+  unlockedTechniqueIds?: ReadonlySet<string>;
+  /** An answer evaluated from the history counts as it would have at once (ADR 0010). */
+  onProduction?: (itemId: string, cardType: string, valid: boolean, at: Date) => void;
+  client?: Pick<ApiClient, "evaluate">;
   now?: Date;
-}) {
+}
+
+export function ProgressScreen({
+  store,
+  corpus,
+  level = 1,
+  unlockedTechniqueIds = new Set(),
+  onProduction,
+  client = api,
+  now = new Date(),
+}: ProgressScreenProps) {
   const [data, setData] = useState<Data | null>(null);
   const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<"curves" | "history">("curves");
@@ -55,6 +84,24 @@ export function ProgressScreen({
   if (failed) return <p role="alert">{t.failed}</p>;
   if (!data) return null;
 
+  async function evaluate(attempt: Attempt) {
+    const techniques = techniqueCatalogue(corpus, level, unlockedTechniqueIds);
+    const changes = await evaluateStored(corpus, attempt, techniques, client);
+    const updated = await store.updateAttempt(attempt.id, changes);
+    setData(
+      (current) =>
+        current && {
+          ...current,
+          attempts: current.attempts.map((a) => (a.id === updated.id ? updated : a)),
+        },
+    );
+    const production = productionOf(updated);
+    if (production) {
+      const { itemId, cardType, valid } = production;
+      onProduction?.(itemId, cardType, valid, updated.createdAt);
+    }
+  }
+
   return (
     <>
       <nav className="tabs" aria-label={t.title}>
@@ -72,7 +119,11 @@ export function ProgressScreen({
           </button>
         ))}
       </nav>
-      {tab === "history" ? <History attempts={data.attempts} /> : <Curves data={data} now={now} />}
+      {tab === "history" ? (
+        <History attempts={data.attempts} onEvaluate={evaluate} />
+      ) : (
+        <Curves data={data} now={now} />
+      )}
     </>
   );
 }

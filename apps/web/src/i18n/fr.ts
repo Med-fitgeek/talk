@@ -181,8 +181,20 @@ export const fr = {
   },
   session: {
     title: "Session du jour",
-    intro: (minutes: number) =>
-      `${String(minutes)} minutes environ : tes révisions, un temps de production, puis des drills.`,
+    /** Only the steps the session will have. */
+    intro: (minutes: number, kinds: readonly ("warmup" | "production" | "repartie")[]) => {
+      const names = {
+        warmup: "tes révisions",
+        production: "un temps de production",
+        repartie: "des drills",
+      };
+      const parts = kinds.map((kind) => names[kind]);
+      const last = parts.pop();
+      const list = parts.length === 0 ? last : `${parts.join(", ")}, puis ${String(last)}`;
+      return list === undefined
+        ? `${String(minutes)} minutes environ.`
+        : `${String(minutes)} minutes environ : ${list}.`;
+    },
     start: "Commencer la session",
     resume: "Reprendre la session",
     steps: {
@@ -257,6 +269,8 @@ export const fr = {
     },
     test: "Test",
     notEvaluated: "Pas d'évaluation pour cette réponse.",
+    evaluate: "Évaluer",
+    evaluateNeedsNetwork: "L'évaluation demande une connexion réseau.",
     more: "Voir plus",
   },
   attempt: {
@@ -490,7 +504,7 @@ export const fr = {
       `${String(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, "0")}`,
     targetReached: "Temps visé atteint : conclus.",
     answerLabel: "Ta prise de parole",
-    save: "Enregistrer",
+    save: "Valider",
     retry: "Réessayer la transcription",
     abandon: "Abandonner",
     nothing: "Aucune réponse : rien n'est enregistré.",
