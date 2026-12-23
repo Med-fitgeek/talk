@@ -33,17 +33,25 @@ test("the catalogue follows level, then order, up to the learner's level", () =>
     technique("reformuler", 1, 1),
     technique("silence-assume", 1, 5),
   ];
-  expect(techniqueCatalogue(corpus, 1).map((t) => t.id)).toEqual([
+  expect(techniqueCatalogue(corpus, 1, new Set()).map((t) => t.id)).toEqual([
     "technique.reformuler",
     "technique.conceder-puis-contrer",
     "technique.silence-assume",
   ]);
-  expect(techniqueCatalogue(corpus, 2).map((t) => t.id)).toEqual([
+  expect(techniqueCatalogue(corpus, 2, new Set()).map((t) => t.id)).toEqual([
     "technique.reformuler",
     "technique.conceder-puis-contrer",
     "technique.silence-assume",
     "technique.recadrer",
   ]);
+});
+
+test("a technique opened by its framework joins the catalogue below its level (F-32)", () => {
+  const express = { ...technique("express", 2, 4), requires: "framework.prep" } as CorpusEntry;
+  const ids = (level: number, unlocked: string[]) =>
+    techniqueCatalogue([express], level, new Set(unlocked)).map((t) => t.id);
+  expect(ids(1, [express.id])).toEqual([express.id]);
+  expect(ids(2, [])).toEqual([]);
 });
 
 test("the reviews also draw words and figures, up to the level of their module", () => {
@@ -64,7 +72,7 @@ test("the reviews also draw words and figures, up to the level of their module",
     technique("reformuler", 1, 1),
   ];
   const levels = { repartie: 1, structuration: 1, vocabulaire: 2, figures: 1, aisance: 1 };
-  expect(reviewCatalogue(corpus, levels).map((i) => i.id)).toEqual([
+  expect(reviewCatalogue(corpus, levels, new Set()).map((i) => i.id)).toEqual([
     "technique.reformuler",
     "figure.litote",
     "word.etayer",
@@ -79,5 +87,7 @@ test("frameworks follow the structuration level, and a draft one stays out (F-30
     { ...framework, id: "framework.brouillon", status: "draft" } as CorpusEntry,
   ];
   const levels = { repartie: 2, structuration: 1, vocabulaire: 2, figures: 2, aisance: 2 };
-  expect(reviewCatalogue(corpus, levels).map((i) => i.id)).toEqual(["framework.trois-temps"]);
+  expect(reviewCatalogue(corpus, levels, new Set()).map((i) => i.id)).toEqual([
+    "framework.trois-temps",
+  ]);
 });

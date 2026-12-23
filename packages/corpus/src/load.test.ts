@@ -243,6 +243,25 @@ describe("rejects", () => {
     expect(await errorsOf(files)).toEqual(['overlaps: no figure "figure.inconnue"']);
   });
 
+  test("a technique requiring a missing or unvalidated framework (F-32)", async () => {
+    const files = { "technique/recadrer.md": technique({ requires: "framework.inconnu" }) };
+    expect(await errorsOf(files)).toEqual(['requires: no framework "framework.inconnu"']);
+
+    const prep = await readFile(join(SPECS_CONTENT, "examples", "framework.prep.md"), "utf8").then(
+      (text) =>
+        text.replace(/^status: .*$/m, "status: draft").replace(/^validated(By|At): .*\n/gm, ""),
+    );
+    expect(
+      await errorsOf(
+        {
+          "technique/recadrer.md": technique({ requires: "framework.prep" }),
+          "framework/prep.md": prep,
+        },
+        await readFile(join(SPECS_CONTENT, "SOURCES.md"), "utf8"),
+      ),
+    ).toEqual(['requires: "framework.prep" is not validated yet']);
+  });
+
   test("a scenario pointing to a missing or unvalidated technique", async () => {
     expect(
       await errorsOf({ "scenario/retard.md": scenario("draft", "technique.inconnue") }),

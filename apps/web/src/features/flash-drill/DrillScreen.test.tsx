@@ -2,6 +2,7 @@ import type { CorpusEntry, NewAttempt, Transcript } from "@talk/shared";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { framework } from "../catalogue/framework-fixture.ts";
 import { DrillScreen, type DrillScreenProps } from "./DrillScreen.tsx";
 
 class FakeMediaRecorder extends EventTarget {
@@ -377,4 +378,31 @@ test("a drill with an imposed technique names it, and its evaluation counts as a
     true,
     expect.any(Date),
   );
+});
+
+test("a technique opened by its framework asks for a short answer along its steps (F-32)", () => {
+  const express = {
+    id: "technique.express",
+    kind: "technique",
+    module: "repartie",
+    level: 2,
+    status: "validated",
+    name: "Express",
+    requires: framework.id,
+    examples: [],
+  } as unknown as CorpusEntry;
+  renderDrill({
+    corpus: [
+      { ...scenario("avis", "Ton avis ?"), suggestedTechniques: [express.id] } as CorpusEntry,
+      express,
+      framework,
+    ],
+    imposableTechniqueIds: [express.id],
+    unlockedTechniqueIds: new Set([express.id]),
+  });
+  expect(
+    screen.getByText(
+      "Objectif : répondre en Trois temps court (Départ, Détour, Arrivée) en moins de 20 secondes.",
+    ),
+  ).toBeInTheDocument();
 });

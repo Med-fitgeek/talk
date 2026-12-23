@@ -3,13 +3,14 @@ id: scenario.mauvais-outil
 kind: scenario
 module: repartie
 level: 1
-version: 1
+version: 2
 status: validated
-validatedBy: user
-validatedAt: 2026-12-17
+validatedBy: agent
+validatedAt: 2026-12-23
 sources: [redaction-interne]
 register: pro-assertif
 context: "Bilan d'un projet terminé."
 theirLine: "Ton choix d'outil était une erreur."
-suggestedTechniques: [technique.conceder-puis-contrer, technique.demander-une-precision]
+suggestedTechniques:
+  [technique.conceder-puis-contrer, technique.demander-une-precision, technique.prep-express]
 ---

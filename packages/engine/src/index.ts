@@ -59,3 +59,4 @@ export {
   WORD_TO_DEFINITION,
   gradeTypedWord,
 } from "./word-review.ts";
+export { isTechniqueAvailable, unlockedTechniqueIds } from "./unlock.ts";
