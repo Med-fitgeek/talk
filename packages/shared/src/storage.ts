@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { ModuleId } from "./content.ts";
+import { Form, ModuleId } from "./content.ts";
 import { Transcript } from "./transcription.ts";
 
 // Local data model (specs/docs/architecture.md, "Modèle de données"). Stored on the device only
@@ -10,6 +10,9 @@ import { Transcript } from "./transcription.ts";
 export const EXERCISE_TYPES = ["flash-drill", "production", "speaking"] as const;
 export const ExerciseType = z.enum(EXERCISE_TYPES);
 export type ExerciseType = z.infer<typeof ExerciseType>;
+
+/** Marks, among its constraints, an attempt made in a test (ADR 0012). */
+export const ASSESSMENT_CONSTRAINT = "assessment";
 
 export const AnswerMode = z.enum(["text", "voice"]);
 export type AnswerMode = z.infer<typeof AnswerMode>;
@@ -239,3 +242,69 @@ export const SessionUpdate = Session.pick({
   attemptIds: true,
 }).partial();
 export type SessionUpdate = z.infer<typeof SessionUpdate>;
+
+// Assessment (architecture.md, ADR 0012): the start test and the check-ups.
+
+const Mean = z.number().min(0).max(3);
+const Right = z.object({ correct: Count, total: Count });
+
+/** One aggregate per indicator a test measures (pedagogy.md, "Indicateurs suivis"). */
+export const AssessmentScores = z.object({
+  /** Mean grade of each repartie criterion over the drills; "rapidite" is measured by the app. */
+  repartie: z.object({
+    pertinence: Mean,
+    ton: Mean,
+    concision: Mean,
+    effet: Mean,
+    rapidite: Mean.nullable(),
+  }),
+  /** Mean structure score of the talks. */
+  structure: Mean,
+  /** Median delay before the first word or keystroke. */
+  latencyMs: z.number().nonnegative().nullable(),
+  wordsPerMinute: z.number().nonnegative().nullable(),
+  sentences: Right,
+  excerpts: Right,
+});
+export type AssessmentScores = z.infer<typeof AssessmentScores>;
+
+export const AssessmentKind = z.enum(["baseline", "monthly"]);
+export type AssessmentKind = z.infer<typeof AssessmentKind>;
+
+/** A sentence or an excerpt answered, graded on the device. */
+export const AssessmentAnswer = z.object({
+  itemId: z.string(),
+  answer: z.string(),
+  correct: z.boolean(),
+});
+export type AssessmentAnswer = z.infer<typeof AssessmentAnswer>;
+
+export const Assessment = Record.extend({
+  kind: AssessmentKind,
+  form: Form,
+  /** Chosen at the start, for the whole test. */
+  answerMode: AnswerMode,
+  /** Drills and talks. */
+  attemptIds: z.array(z.string()),
+  answers: z.array(AssessmentAnswer),
+  completedAt: z.date().nullable(),
+  /** null as long as an evaluation is missing. */
+  scores: AssessmentScores.nullable(),
+});
+export type Assessment = z.infer<typeof Assessment>;
+
+export const NewAssessment = Assessment.omit({
+  id: true,
+  profileId: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type NewAssessment = z.infer<typeof NewAssessment>;
+
+export const AssessmentUpdate = Assessment.pick({
+  attemptIds: true,
+  answers: true,
+  completedAt: true,
+  scores: true,
+}).partial();
+export type AssessmentUpdate = z.infer<typeof AssessmentUpdate>;

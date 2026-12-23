@@ -1,4 +1,7 @@
 import type {
+  Assessment,
+  AssessmentUpdate,
+  NewAssessment,
   Attempt,
   AttemptUpdate,
   NewAttempt,
@@ -42,4 +45,9 @@ export interface Store {
   updateSession(id: string, changes: SessionUpdate): Promise<Session>;
   /** Latest started first. */
   listSessions(): Promise<Session[]>;
+
+  addAssessment(assessment: NewAssessment): Promise<Assessment>;
+  updateAssessment(id: string, changes: AssessmentUpdate): Promise<Assessment>;
+  /** Newest first. */
+  listAssessments(): Promise<Assessment[]>;
 }

@@ -32,6 +32,15 @@ export function figureCard({
   const examples = [...figure.classicExamples, ...figure.conversationExamples];
   const example = examples[Math.floor(random() * examples.length)];
   if (!example) throw new Error(`${figure.id} has no example`);
+  return { figureId: figure.id, example, choices: figureChoices(figure, catalogue, random) };
+}
+
+/** The figures offered for an example of `figure`, itself among them, in a random order. */
+export function figureChoices(
+  figure: Figure,
+  catalogue: readonly Figure[],
+  random: () => number,
+): string[] {
   // Never two right answers: an overlap counts whichever of the two figures declares it.
   const others = catalogue
     .filter(
@@ -40,5 +49,5 @@ export function figureCard({
     )
     .map((f) => f.id);
   const ids = [figure.id, ...shuffle(others, random).slice(0, MAX_CHOICES - 1)];
-  return { figureId: figure.id, example, choices: shuffle(ids, random) };
+  return shuffle(ids, random);
 }

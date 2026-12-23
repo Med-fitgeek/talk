@@ -41,6 +41,7 @@ export {
   FIGURE_TO_DEFINITION,
   type FigureCard,
   figureCard,
+  figureChoices,
 } from "./figure-review.ts";
 export {
   type PlannedCard,
@@ -93,3 +94,12 @@ export {
   recordSessionCard,
   warmupLeft,
 } from "./session-progress.ts";
+export {
+  type AssessmentItem,
+  type AssessmentProposal,
+  assessmentItems,
+  assessmentScores,
+  gradeSentence,
+  nextAssessmentItem,
+  proposeAssessment,
+} from "./assessment.ts";

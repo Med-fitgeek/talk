@@ -293,7 +293,7 @@ function completeSelfScores(
   return technique === undefined ? null : { pertinence, ton, concision, effet, technique };
 }
 
-function newAttempt(drill: FlashDrill, answer: DrillAnswer): NewAttempt {
+export function newAttempt(drill: FlashDrill, answer: DrillAnswer): NewAttempt {
   return {
     sessionId: null,
     exerciseType: "flash-drill",
@@ -319,7 +319,7 @@ function newAttempt(drill: FlashDrill, answer: DrillAnswer): NewAttempt {
   };
 }
 
-function evaluateRequest(drill: FlashDrill, answer: DrillAnswer): EvaluateRequest {
+export function evaluateRequest(drill: FlashDrill, answer: DrillAnswer): EvaluateRequest {
   const { scenario } = drill;
   return {
     exerciseType: "flash-drill",

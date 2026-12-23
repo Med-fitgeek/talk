@@ -1,5 +1,10 @@
 import { capConcision, prepScore, type TalkGrades } from "@talk/engine";
-import { type Attempt, type AnswerMode, StructurationEvaluation } from "@talk/shared";
+import {
+  ASSESSMENT_CONSTRAINT,
+  type Attempt,
+  type AnswerMode,
+  StructurationEvaluation,
+} from "@talk/shared";
 
 import type { TalkAnswer } from "./TimedTalk.tsx";
 
@@ -39,12 +44,16 @@ export function pastTalk(
   return { answerMode: answer.answerMode, targetMs: answer.metrics.targetMs, score };
 }
 
-/** The evaluated talks among stored attempts, in the order given (newest first). */
+/**
+ * The evaluated talks among stored attempts, in the order given (newest first). Those of a test do
+ * not count towards shortening the talks (ADR 0012).
+ */
 export function pastTalks(attempts: readonly Attempt[]): PastTalk[] {
   return attempts.flatMap((attempt) => {
     const evaluation = StructurationEvaluation.safeParse(attempt.evaluation);
     const { durationMs, targetMs, cutAtLimit } = attempt.metrics;
     if (attempt.exerciseType !== "speaking" || !evaluation.success) return [];
+    if (attempt.prompt.constraints.includes(ASSESSMENT_CONSTRAINT)) return [];
     if (durationMs === undefined || targetMs === undefined) return [];
     const metrics = { ...attempt.metrics, durationMs, targetMs, cutAtLimit: cutAtLimit === true };
     return [pastTalk(evaluation.data, { answerMode: attempt.answerMode, metrics })];

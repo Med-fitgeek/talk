@@ -292,7 +292,7 @@ function preview(text: string): Partial<StructurationEvaluation> {
   return typeof value === "object" && value !== null ? value : {};
 }
 
-function newAttempt({ framework, topic }: Talk, answer: TalkAnswer): NewAttempt {
+export function newAttempt({ framework, topic }: Talk, answer: TalkAnswer): NewAttempt {
   const { targetMs } = answer.metrics;
   const seconds = Math.round(targetMs / 1000);
   return {
@@ -322,7 +322,7 @@ function newAttempt({ framework, topic }: Talk, answer: TalkAnswer): NewAttempt 
   };
 }
 
-function evaluateRequest(
+export function evaluateRequest(
   { framework: { id, name, steps }, topic }: Talk,
   { answerMode, answerText, metrics: { durationMs, targetMs } }: TalkAnswer,
 ): StructurationEvaluateRequest {

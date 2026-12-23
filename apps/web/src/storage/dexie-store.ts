@@ -1,4 +1,7 @@
 import {
+  Assessment,
+  AssessmentUpdate,
+  NewAssessment,
   Attempt,
   AttemptUpdate,
   DEFAULT_PROFILE_SETTINGS,
@@ -25,6 +28,7 @@ export class TalkDatabase extends Dexie {
   reviewStates!: EntityTable<ReviewStateRecord, "id">;
   reviewLogs!: EntityTable<ReviewLogRecord, "id">;
   sessions!: EntityTable<Session, "id">;
+  assessments!: EntityTable<Assessment, "id">;
 
   constructor(name = DATABASE_NAME) {
     super(name);
@@ -41,6 +45,10 @@ export class TalkDatabase extends Dexie {
     this.version(3).stores({
       reviewLogs: "id, [profileId+reviewedAt]",
       sessions: "id, [profileId+startedAt]",
+    });
+    // T4.3b: the start test and the check-ups (ADR 0012).
+    this.version(4).stores({
+      assessments: "id, [profileId+createdAt]",
     });
   }
 }
@@ -201,6 +209,43 @@ export class DexieStore implements Store {
     const { id } = await this.getProfile();
     return this.db.sessions
       .where("[profileId+startedAt]")
+      .between([id, Dexie.minKey], [id, Dexie.maxKey])
+      .reverse()
+      .toArray();
+  }
+
+  async addAssessment(assessment: NewAssessment): Promise<Assessment> {
+    const { id: profileId } = await this.getProfile();
+    const at = this.now();
+    const record = Assessment.parse({
+      ...NewAssessment.parse(assessment),
+      id: this.newId(),
+      profileId,
+      createdAt: at,
+      updatedAt: at,
+    });
+    await this.db.assessments.add(record);
+    return record;
+  }
+
+  async updateAssessment(id: string, changes: AssessmentUpdate): Promise<Assessment> {
+    return this.db.transaction("rw", this.db.assessments, async () => {
+      const current = await this.db.assessments.get(id);
+      if (!current) throw new Error(`No assessment ${id}`);
+      const next = Assessment.parse({
+        ...current,
+        ...AssessmentUpdate.parse(changes),
+        updatedAt: this.now(),
+      });
+      await this.db.assessments.put(next);
+      return next;
+    });
+  }
+
+  async listAssessments(): Promise<Assessment[]> {
+    const { id } = await this.getProfile();
+    return this.db.assessments
+      .where("[profileId+createdAt]")
       .between([id, Dexie.minKey], [id, Dexie.maxKey])
       .reverse()
       .toArray();
