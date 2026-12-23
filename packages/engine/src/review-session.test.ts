@@ -1,7 +1,7 @@
 import type { CorpusEntry } from "@talk/shared";
 import { beforeAll, describe, expect, test } from "vitest";
 
-import { planModuleReviews, planReviews } from "./review-session.ts";
+import { discovery, planItemReviews, planReviews } from "./review-session.ts";
 import { type ReviewGrade, type Reviews, createReviews } from "./review.ts";
 
 type Item = Extract<CorpusEntry, { kind: "framework" | "technique" | "word" | "figure" }>;
@@ -159,30 +159,68 @@ describe("planReviews", () => {
   });
 });
 
-describe("planModuleReviews: the reviews of one module in free mode (F-51)", () => {
-  const inModule = (id: string, module: string) => ({ ...item(id), module }) as Item;
-  const all = [
-    inModule("technique.reformuler", "repartie"),
-    inModule("word.elaborer", "vocabulaire"),
+describe("planItemReviews: the due cards of one step (T6.3c)", () => {
+  const states = () => [
+    ...wordSeen("word.elaborer", sunday),
+    seen("technique.reformuler", "example-to-technique", sunday),
   ];
-  test("keeps the cards of the module, and the new notion only when it is its turn", () => {
-    const states = wordSeen("word.elaborer", sunday);
-    const repartie = planModuleReviews({
-      items: all,
-      states,
+
+  test("keeps the cards of the step's items, and never introduces", () => {
+    const plan = planItemReviews({
+      items,
+      states: states(),
       now: tuesday,
       limit: 10,
-      module: "repartie",
+      itemIds: new Set(["technique.reformuler", "word.etayer"]),
     });
-    expect(repartie).toEqual({ cards: [], newItemId: "technique.reformuler" });
-    const words = planModuleReviews({
-      items: all,
-      states,
+    expect(keys(plan)).toEqual(["technique.reformuler example-to-technique"]);
+    expect(plan.newItemId).toBeNull();
+  });
+
+  test("applies the day's limit after the step is picked", () => {
+    const plan = planItemReviews({
+      items,
+      states: states(),
       now: tuesday,
       limit: 1,
-      module: "vocabulaire",
+      itemIds: new Set(["word.elaborer"]),
     });
-    expect(words.cards).toHaveLength(1);
-    expect(words.newItemId).toBeNull();
+    expect(keys(plan)).toEqual(["word.elaborer definition-to-word"]);
+  });
+});
+
+describe("discovery: when a step's next notion comes (T6.3c)", () => {
+  const of = (ids: string[], states: ReturnType<typeof seen>[] = [], now = monday) =>
+    discovery({ items, states, now, itemIds: new Set(ids) });
+
+  test("today, when it is the notion the daily rule picks", () => {
+    expect(of(["technique.reformuler"])).toEqual({
+      kind: "today",
+      itemId: "technique.reformuler",
+    });
+    expect(of(["word.elaborer", "word.etayer"], [], monday)).toEqual({
+      kind: "later",
+      days: 1,
+    });
+  });
+
+  test("counts one notion a day, the kinds taking turns", () => {
+    // reformuler, elaborer, litote, recadrer, etayer.
+    expect(of(["figure.litote"])).toEqual({ kind: "later", days: 2 });
+    expect(of(["technique.recadrer"])).toEqual({ kind: "later", days: 3 });
+  });
+
+  test("not before tomorrow once today's notion was taken", () => {
+    const taken = [seen("technique.reformuler", "example-to-technique", monday)];
+    expect(of(["word.elaborer"], taken)).toEqual({ kind: "later", days: 1 });
+    expect(of(["word.elaborer"], taken, tuesday)).toEqual({
+      kind: "today",
+      itemId: "word.elaborer",
+    });
+  });
+
+  test("nothing once every item of the step was presented", () => {
+    const taken = [seen("technique.reformuler", "example-to-technique", sunday)];
+    expect(of(["technique.reformuler"], taken)).toBeNull();
   });
 });

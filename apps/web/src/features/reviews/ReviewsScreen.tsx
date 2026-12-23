@@ -39,6 +39,10 @@ export interface ReviewsScreenProps {
   /** Offers to go on once the cards are done (the daily session). */
   onFinished?: () => void;
   title?: string;
+  /** Said once the cards are done. */
+  doneText?: string;
+  /** Opens straight on the new item's sheet, when there is no card to announce. */
+  discovering?: boolean;
   now?: () => Date;
   random?: () => number;
 }
@@ -53,6 +57,8 @@ export function ReviewsScreen({
   planned,
   onFinished,
   title = t.title,
+  doneText = t.done,
+  discovering = false,
   now = () => new Date(),
   random = Math.random,
 }: ReviewsScreenProps) {
@@ -60,10 +66,11 @@ export function ReviewsScreen({
   const [plan] = useState(
     () => planned ?? planReviews({ items, states, now: now(), limit: cardsLeftToday(log, now()) }),
   );
-  const [queue, setQueue] = useState<PlannedCard[]>(plan.cards);
-  const [pendingNew, setPendingNew] = useState(plan.newItemId);
-  const [step, setStep] = useState<Step>({ kind: "intro" });
   const byId = new Map(items.map((item) => [item.id, item]));
+  const first = discovering && plan.newItemId ? byId.get(plan.newItemId) : undefined;
+  const [queue, setQueue] = useState<PlannedCard[]>(plan.cards);
+  const [pendingNew, setPendingNew] = useState(first ? null : plan.newItemId);
+  const [step, setStep] = useState<Step>(first ? { kind: "new", item: first } : { kind: "intro" });
   const total = plan.cards.length + (plan.newItemId ? 1 : 0);
 
   function advance(rest: PlannedCard[] = queue) {
@@ -146,7 +153,7 @@ export function ReviewsScreen({
 
       {step.kind === "done" && (
         <>
-          <p role="status">{t.done}</p>
+          <p role="status">{doneText}</p>
           {onFinished && (
             <button type="button" className="button" onClick={onFinished}>
               {messages.session.continue}

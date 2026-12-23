@@ -188,9 +188,9 @@ test("a technique step opens its sheet and its exercises, then leads back", () =
   expect(within(sheet).getByText("Pourquoi Reformuler marche.")).toBeInTheDocument();
   expect(within(sheet).getByText("Second paragraphe.")).toBeInTheDocument();
 
-  open(/Cartes des techniques/);
-  expect(screen.getByRole("heading", { name: "Révisions du jour" })).toBeInTheDocument();
-  open(/Retour : Reformuler/);
+  // Learning: the drill waits for the card to be right once.
+  expect(within(sheet).getByRole("button", { name: "Drill à technique imposée" })).toBeDisabled();
+  expect(sheet).toHaveTextContent("Aucune carte due sur cette étape.");
   open(/Retour : Repartie/);
   open(/Retour au parcours/);
   expect(screen.getByRole("heading", { name: "Parcours" })).toBeInTheDocument();
@@ -212,8 +212,9 @@ test("a framework step opens its sheet; the later levels are announced (F-30)", 
       .map((li) => li.textContent),
   ).toEqual(["Départ : Partis tôt.", "Détour : Passés par le col.", "Arrivée : On est là."]);
   expect(within(sheet).getByText("Une note sur Trois temps.")).toBeInTheDocument();
-  expect(within(sheet).getByRole("button", { name: "Prise de parole" })).toBeInTheDocument();
-  expect(within(sheet).getByRole("button", { name: "Carte du cadre" })).toBeInTheDocument();
+  // Not discovered yet: nothing to train, but today's notion can be discovered.
+  expect(within(sheet).getByRole("button", { name: "Prise de parole" })).toBeDisabled();
+  expect(within(sheet).getByRole("button", { name: "Découvrir" })).toBeEnabled();
 });
 
 test("a level of words shows what was seen and acquired, and each word's status", () => {
@@ -225,7 +226,7 @@ test("a level of words shows what was seen and acquired, and each word's status"
   const sheet = screen.getByRole("article", { name: "1 mot" });
   expect(sheet).toHaveTextContent("1 vu sur 1, 0 acquis");
   expect(within(sheet).getByRole("listitem")).toHaveTextContent("jalonEn apprentissage");
-  expect(within(sheet).getByRole("button", { name: "Production libre" })).toBeInTheDocument();
+  expect(within(sheet).getByRole("button", { name: "Production libre" })).toBeEnabled();
 });
 
 test("the next closed level says what opens it, past an empty one", () => {
@@ -235,6 +236,42 @@ test("the next closed level says what opens it, past an empty one", () => {
   expect(screen.getByRole("region", { name: "Niveau 4" })).toHaveTextContent(
     "S'ouvre quand tout le niveau 2 a été présenté.",
   );
+});
+
+const dueState = (itemId: string, cardType = "example-to-technique") => {
+  const state = stateOf(itemId, "recognized");
+  return { ...state, cardType, fsrs: { ...state.fsrs, reps: 1, dueAt: new Date("2026-01-01") } };
+};
+
+test("a step's cards are its own due ones (T6.3c)", () => {
+  renderPaths({
+    states: [dueState("technique.reformuler"), dueState("technique.silence-assume")],
+  });
+  open(/^Repartie/);
+  open(/Reformuler/);
+  expect(screen.getByRole("button", { name: "Drill à technique imposée" })).toBeEnabled();
+  open(/^Carte de la technique \(1 due\)$/);
+  open(/^Commencer$/);
+  expect(screen.getByText(/Réponse avec Reformuler/)).toBeInTheDocument();
+  expect(screen.queryByText(/Réponse avec Silence assumé/)).not.toBeInTheDocument();
+});
+
+test("the day's notion is discovered from its step, without a detour (T6.3c)", () => {
+  renderPaths();
+  open(/^Structuration/);
+  open(/Trois temps/);
+  open(/^Découvrir$/);
+  expect(screen.getByRole("heading", { name: "Découvrir" })).toBeInTheDocument();
+  expect(screen.getByText("Nouveau cadre")).toBeInTheDocument();
+});
+
+test("a step to discover says when its turn comes (T6.3c)", () => {
+  renderPaths();
+  open(/^Repartie/);
+  // Behind the framework of the day.
+  open(/Reformuler/);
+  expect(screen.getByRole("article")).toHaveTextContent("Au plus tôt demain");
+  expect(screen.queryByRole("button", { name: "Découvrir" })).not.toBeInTheDocument();
 });
 
 test("every unlocked technique has an open step", () => {

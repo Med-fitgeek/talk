@@ -1,6 +1,6 @@
 // Today's review cards for frameworks, techniques, words and figures (specs/docs/pedagogy.md, "Composition
 // d'une session quotidienne").
-import type { CorpusEntry, ModuleId } from "@talk/shared";
+import type { CorpusEntry } from "@talk/shared";
 
 import { EXAMPLE_TO_FIGURE, FIGURE_TO_DEFINITION } from "./figure-review.ts";
 import { FRAMEWORK_STEPS } from "./framework-review.ts";
@@ -47,6 +47,25 @@ export interface ReviewPlan {
   newItemId: string | null;
 }
 
+/** The cards of the items on offer, and when each item was first shown. */
+function introductions(items: readonly ReviewItem[], states: readonly ReviewState[]) {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const offered = states.filter((state) => {
+    const item = byId.get(state.itemId);
+    return item && cardTypesOf(item).includes(state.cardType);
+  });
+  const introducedAt = new Map<string, Date>();
+  for (const { itemId, firstReviewedAt } of offered) {
+    if (firstReviewedAt === null) continue;
+    const known = introducedAt.get(itemId);
+    if (!known || firstReviewedAt < known) introducedAt.set(itemId, firstReviewedAt);
+  }
+  return { offered, introducedAt };
+}
+
+const introducedOn = (day: string, introducedAt: ReadonlyMap<string, Date>) =>
+  [...introducedAt.values()].some((at) => parisDayOf(at) === day);
+
 /**
  * The due cards (most overdue first), then the cards of introduced items never answered; at most
  * one new item a day, all kinds together (pedagogy.md: one new notion per session; T4.1 will
@@ -65,18 +84,7 @@ export function planReviews({
   limit?: number;
 }): ReviewPlan {
   const byId = new Map(items.map((item) => [item.id, item]));
-  const offered = states.filter((state) => {
-    const item = byId.get(state.itemId);
-    return item && cardTypesOf(item).includes(state.cardType);
-  });
-
-  /** When each item was first shown. */
-  const introducedAt = new Map<string, Date>();
-  for (const { itemId, firstReviewedAt } of offered) {
-    if (firstReviewedAt === null) continue;
-    const known = introducedAt.get(itemId);
-    if (!known || firstReviewedAt < known) introducedAt.set(itemId, firstReviewedAt);
-  }
+  const { offered, introducedAt } = introductions(items, states);
 
   const due: PlannedCard[] = dueReviews(offered, now).map((state) => ({
     itemId: state.itemId,
@@ -95,7 +103,7 @@ export function planReviews({
         .map((cardType) => ({ itemId: item.id, cardType, state: null }))
     );
   });
-  const startedToday = [...introducedAt.values()].some((at) => parisDayOf(at) === today);
+  const startedToday = introducedOn(today, introducedAt);
   return {
     cards: siblingsApart([...due, ...missing].slice(0, limit), byId),
     newItemId: startedToday ? null : nextItem(items, introducedAt),
@@ -135,20 +143,54 @@ function nextItem(
 }
 
 /**
- * The reviews of one module (F-51). The day's new notion is still chosen among all kinds together:
- * it shows in the module whose turn it is.
+ * The due cards of some items only: those of a step (T6.3c). The new notion is left out; a step
+ * offers it apart (discovery).
  */
-export function planModuleReviews({
-  module,
+export function planItemReviews({
+  itemIds,
   limit,
   ...input
-}: Parameters<typeof planReviews>[0] & { module: ModuleId; limit: number }): ReviewPlan {
-  const inModule = new Set(
-    input.items.filter((item) => item.module === module).map((item) => item.id),
-  );
-  const { cards, newItemId } = planReviews(input);
+}: Parameters<typeof planReviews>[0] & {
+  itemIds: ReadonlySet<string>;
+  limit: number;
+}): ReviewPlan {
+  const { cards } = planReviews(input);
   return {
-    cards: cards.filter((card) => inModule.has(card.itemId)).slice(0, limit),
-    newItemId: newItemId !== null && inModule.has(newItemId) ? newItemId : null,
+    cards: cards.filter((card) => itemIds.has(card.itemId)).slice(0, limit),
+    newItemId: null,
   };
+}
+
+export type Discovery =
+  | { kind: "today"; itemId: string }
+  /** At the earliest: one new notion a day, on the days the learner takes one. */
+  | { kind: "later"; days: number };
+
+/**
+ * When the next new notion among `itemIds` comes, by the order the daily rule will follow; null
+ * when all were presented.
+ */
+export function discovery({
+  itemIds,
+  items,
+  states,
+  now,
+}: {
+  itemIds: ReadonlySet<string>;
+  items: readonly ReviewItem[];
+  states: readonly ReviewState[];
+  now: Date;
+}): Discovery | null {
+  const introducedAt = new Map(introductions(items, states).introducedAt);
+  const startedToday = introducedOn(parisDayOf(now), introducedAt);
+  // Plays the coming introductions one after the other.
+  for (let ahead = 0; ; ahead++) {
+    const next = nextItem(items, introducedAt);
+    if (next === null) return null;
+    if (itemIds.has(next)) {
+      const days = ahead + (startedToday ? 1 : 0);
+      return days === 0 ? { kind: "today", itemId: next } : { kind: "later", days };
+    }
+    introducedAt.set(next, new Date(now.getTime() + ahead));
+  }
 }

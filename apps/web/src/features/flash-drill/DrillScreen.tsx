@@ -91,7 +91,7 @@ export function DrillScreen({
     return (
       <section className="card">
         <h2>{t.title}</h2>
-        <p>{imposeTechnique ? t.noImposed : t.noScenario}</p>
+        <p>{imposeTechnique && imposableTechniqueIds.length === 0 ? t.noImposed : t.noScenario}</p>
       </section>
     );
   }

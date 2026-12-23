@@ -1,55 +1,40 @@
 import {
+  cardsLeftToday,
+  discovery,
   FRAMEWORK_STEPS,
   type ItemStatus,
   type LevelStep,
   type PathCategory,
   type PathStep,
+  planItemReviews,
+  type ReviewItem,
   type ReviewState,
   TECHNIQUE_CARD_TYPE,
 } from "@talk/engine";
+import type { ReviewLogData } from "@talk/shared";
 
 import { messages } from "../../i18n/index.ts";
 import { FrameworkSheet } from "../catalogue/FrameworkSheet.tsx";
 import { TechniqueSheet } from "../catalogue/TechniqueSheet.tsx";
-import type { ExerciseChoice, Format } from "./Exercise.tsx";
+import { imposableTechniques } from "../reviews/review-states.ts";
+import type { ExerciseChoice } from "./Exercise.tsx";
 import { stepName } from "./names.ts";
 
 const t = messages.path;
 
-const FORMATS: Record<PathCategory, readonly (readonly [Format, string])[]> = {
-  repartie: [
-    ["imposed", t.formats.imposed],
-    ["cards", t.formats.techniqueCards],
-  ],
-  structuration: [
-    ["talk", t.formats.talk],
-    ["cards", t.formats.frameworkCard],
-  ],
-  vocabulaire: [
-    ["cards", t.formats.wordCards],
-    ["production", t.formats.production],
-  ],
-  figures: [
-    ["cards", t.formats.figureCards],
-    ["production", t.formats.guidedProduction],
-  ],
-};
-
-/**
- * A step: what to understand, then the exercises. They still cover the whole category; T6.3c
- * narrows them to the step.
- */
-export function StepPage({
-  step,
-  category,
-  states,
-  onTrain,
-}: {
+interface StepPageProps {
   step: PathStep;
   category: PathCategory;
   states: readonly ReviewState[];
+  /** What the learner's levels give access to (reviewCatalogue). */
+  items: readonly ReviewItem[];
+  log: readonly ReviewLogData[];
   onTrain: (choice: ExerciseChoice) => void;
-}) {
+}
+
+/** A step: what to understand, then the exercises limited to it (T6.3c). */
+export function StepPage(props: StepPageProps) {
+  const { step, category, states } = props;
   const statusOf = (id: string, cardType: string): ItemStatus =>
     states.find((s) => s.itemId === id && s.cardType === cardType)?.status ?? "new";
 
@@ -77,23 +62,88 @@ export function StepPage({
       {step.kind === "level" && (
         <Elements step={step} module={category === "figures" ? "figures" : "vocabulaire"} />
       )}
+      <Training {...props} />
+    </article>
+  );
+}
+
+/** The step's main exercise, its due cards, and the day's new notion when it belongs here. */
+function Training({ step, category, states, items, log, onTrain }: StepPageProps) {
+  const now = new Date();
+  const itemIds = step.kind === "level" ? step.items.map(({ item }) => item.id) : [step.id];
+  const ids = new Set(itemIds);
+  const fresh = step.state === "to-discover";
+  const left = cardsLeftToday(log, now);
+  const due = planItemReviews({ items, states, now, limit: left, itemIds: ids }).cards.length;
+  const next = discovery({ items, states, now, itemIds: ids });
+
+  let main: { label: string; choice: ExerciseChoice; closed: boolean };
+  if (step.kind === "technique") {
+    main = {
+      label: t.formats.imposed,
+      choice: { format: "imposed", techniqueId: step.id },
+      closed: !imposableTechniques(states).includes(step.id),
+    };
+  } else if (step.kind === "framework") {
+    main = {
+      label: t.formats.talk,
+      choice: { format: "talk", frameworkId: step.id },
+      closed: fresh,
+    };
+  } else {
+    main = {
+      label: category === "figures" ? t.formats.guidedProduction : t.formats.production,
+      choice: { format: "production", itemIds },
+      closed: fresh,
+    };
+  }
+
+  return (
+    <>
       <h3>{t.train}</h3>
-      <p className="hint">{t.trainScope}</p>
+      {fresh && <p className="hint">{t.afterDiscovery}</p>}
+      {!fresh && step.kind === "technique" && main.closed && (
+        <p className="hint">{t.afterRecognition}</p>
+      )}
       <div className="actions">
-        {FORMATS[category].map(([format, label]) => (
+        <button
+          type="button"
+          className="button button-secondary"
+          disabled={fresh || main.closed}
+          onClick={() => {
+            onTrain(main.choice);
+          }}
+        >
+          {main.label}
+        </button>
+        {due > 0 && (
           <button
-            key={format}
             type="button"
             className="button button-secondary"
             onClick={() => {
-              onTrain({ module: category, format });
+              onTrain({ format: "step-cards", itemIds });
             }}
           >
-            {label}
+            {t.dueCards(t.cards[category], due)}
           </button>
-        ))}
+        )}
+        {next?.kind === "today" && (
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              onTrain({ format: "discover", itemId: next.itemId });
+            }}
+          >
+            {fresh || step.kind !== "level"
+              ? t.discover
+              : t.discoverMore[category === "figures" ? "figures" : "vocabulaire"]}
+          </button>
+        )}
       </div>
-    </article>
+      {!fresh && due === 0 && <p className="hint">{left === 0 ? t.dayCapReached : t.noCardDue}</p>}
+      {fresh && next?.kind === "later" && <p className="hint">{t.discoverLater(next.days)}</p>}
+    </>
   );
 }
 

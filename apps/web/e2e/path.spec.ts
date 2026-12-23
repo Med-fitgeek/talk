@@ -1,6 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 
-import { PREP_SHIPPED, openPaths } from "./framework.ts";
+import { PREP_SHIPPED, answerSteps, openPaths } from "./framework.ts";
 
 // T6.3b (F-22, F-30, F-02): the paths and the sheets of their steps, on a phone, without network.
 test.use({ viewport: { width: 375, height: 812 } });
@@ -47,6 +47,9 @@ test("the paths open offline and every open step can be read", async ({ page, co
     "Marquer une pause volontaire",
   );
   await fits(page);
+  // T6.3c: behind the framework of the day, nothing to train yet.
+  await expect(page.getByRole("button", { name: "Drill à technique imposée" })).toBeDisabled();
+  await expect(page.getByText(/Au plus tôt dans \d+ jours/)).toBeVisible();
   await shot(page, "technique");
   await shot(page, "technique-full", true);
   await page.getByRole("button", { name: "Retour : Repartie" }).click();
@@ -61,6 +64,20 @@ test("the paths open offline and every open step can be read", async ({ page, co
     await expect(sheet).toContainText("Ta réponse ou ta position");
     await expect(sheet).toContainText("Faut-il passer les réunions d'équipe à 30 minutes ?");
     await fits(page);
+    // Today's notion: discovered from its step, offline, then the talk opens.
+    await expect(sheet.getByRole("button", { name: "Prise de parole" })).toBeDisabled();
+    await sheet.getByRole("button", { name: "Découvrir" }).scrollIntoViewIfNeeded();
+    await shot(page, "prep-to-discover");
+    await sheet.getByRole("button", { name: "Découvrir" }).click();
+    await page.getByRole("button", { name: "Passer à la carte" }).click();
+    await answerSteps(page, "Découvrir");
+    await page.getByRole("button", { name: "Suivant" }).click();
+    await expect(page.getByText("Découverte faite.")).toBeVisible();
+    await page.getByRole("button", { name: "Retour : PREP" }).click();
+    await expect(sheet).toContainText("En cours");
+    await expect(sheet.getByRole("button", { name: "Prise de parole" })).toBeEnabled();
+    await sheet.getByRole("button", { name: "Prise de parole" }).scrollIntoViewIfNeeded();
+    await shot(page, "prep-in-progress");
     await page.getByRole("button", { name: "Retour : Structuration" }).click();
   }
   await page.getByRole("button", { name: "Retour au parcours" }).click();

@@ -204,17 +204,46 @@ describe("privacy notice (F-05)", () => {
     expect(screen.getByRole("heading", { name: "Rappel quotidien" })).toBeInTheDocument();
   });
 
-  test("the paths lead to each module's formats (F-51)", async () => {
+  test("a step trains on itself once discovered (T6.3c)", async () => {
     const store = new DexieStore(db);
     await store.updateProfile({ privacyAcknowledgedAt: new Date() });
     render(<App store={store} />);
 
+    await openPath(/^Repartie/, /Reformuler/);
+    expect(screen.getByRole("button", { name: "Drill à technique imposée" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Découvrir" }));
+    fireEvent.click(screen.getByRole("button", { name: "Passer à la carte" }));
+    const choices = screen.getByRole("group", { name: /Quelle technique/ });
+    fireEvent.click(within(choices).getByRole("button", { name: "Reformuler" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Suivant" }));
+    expect(screen.getByText("Découverte faite.")).toBeInTheDocument();
+
+    // In progress; the drill waits for a success on a later day (ADR 0010).
+    fireEvent.click(screen.getByRole("button", { name: "Retour : Reformuler" }));
+    // The answer is being saved.
+    await waitFor(() => {
+      expect(screen.getByRole("article", { name: "Reformuler" })).toHaveTextContent("En cours");
+    });
+    expect(screen.getByRole("button", { name: "Drill à technique imposée" })).toBeDisabled();
+  });
+
+  test("a recognized technique's step drills that technique (T6.3c)", async () => {
+    const store = new DexieStore(db);
+    await store.updateProfile({ privacyAcknowledgedAt: new Date() });
+    await store.saveReviewState({
+      itemId: "technique.reformuler",
+      cardType: "example-to-technique",
+      fsrs: { dueAt: new Date("2027-06-01"), reps: 3, lapses: 0, state: 2 },
+      status: "recognized",
+      firstReviewedAt: new Date("2026-12-01T08:00:00Z"),
+      validProductions: [],
+      lastFailedAt: null,
+    });
+    render(<App store={store} />);
+
     await openPath(/^Repartie/, /Reformuler/, "Drill à technique imposée");
-    expect(screen.getByText(/une fois reconnue en révision/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Parcours" }));
-    await openPath(/^Figures de style/, /9 figures/, "Production guidée");
-    expect(screen.getByRole("heading", { name: "Production libre" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Drill éclair" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Drill éclair" })).toBeInTheDocument();
+    expect(screen.getByText(/appliquer « Reformuler »/)).toBeInTheDocument();
   });
 
   test("the home view shows the streak, from cards and exercises (F-53)", async () => {

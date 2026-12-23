@@ -54,8 +54,8 @@ export async function reloadFormat(page: Page, format?: Format) {
 }
 
 /** Types the steps of the card on screen. */
-export async function answerSteps(page: Page) {
-  const reviews = page.getByRole("region", { name: "Révisions du jour" });
+export async function answerSteps(page: Page, title = "Révisions du jour") {
+  const reviews = page.getByRole("region", { name: title });
   for (const [i, step] of PREP_STEPS.entries()) {
     await reviews.getByRole("textbox", { name: `Étape ${String(i + 1)}` }).fill(step);
   }

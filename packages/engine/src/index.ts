@@ -48,7 +48,9 @@ export {
   REVIEW_CARD_TYPES,
   type ReviewItem,
   type ReviewPlan,
-  planModuleReviews,
+  planItemReviews,
+  type Discovery,
+  discovery,
   planReviews,
 } from "./review-session.ts";
 export {
