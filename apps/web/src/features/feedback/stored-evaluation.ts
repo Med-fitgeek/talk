@@ -7,6 +7,7 @@ import {
   isValidProduction,
   isValidTechniqueProduction,
   nameCardType,
+  storedScenario,
 } from "@talk/engine";
 import {
   type Attempt,
@@ -43,11 +44,13 @@ function requestOf(
 ): EvaluateRequest {
   const { answerMode, answerText, transcript, metrics } = attempt;
   const [first, second] = attempt.itemIds.map((id) => corpus.find((e) => e.id === id));
-  if (attempt.exerciseType === "flash-drill" && first?.kind === "scenario") {
+  // A drill of the notebook carries its own situation: its entry may be gone (F-23).
+  const scenario = first?.kind === "scenario" ? first : storedScenario(attempt);
+  if (attempt.exerciseType === "flash-drill" && scenario) {
     const imposed = second?.kind === "technique" ? second : null;
     return drillRequest(
       {
-        scenario: first,
+        scenario,
         timeLimitSeconds: Number(constraint(attempt, "timeLimitSeconds") ?? 20),
         techniques:
           imposed && !techniques.some((t) => t.id === imposed.id)

@@ -35,6 +35,7 @@ const data: BackupData = {
   reviewLogs: [],
   sessions: [],
   assessments: [],
+  escalierEntries: [],
 };
 
 const file = () => JSON.parse(serializeBackup(data)) as Record<string, unknown>;
@@ -51,6 +52,30 @@ describe("backup (F-04)", () => {
   test("refuses a file that is not JSON", () => {
     expect(parseBackup("Bonjour")).toEqual({ ok: false, reason: "unreadable" });
     expect(parseBackup('"Bonjour"')).toEqual({ ok: false, reason: "unreadable" });
+  });
+
+  test("reads a file written before the notebook", () => {
+    const { escalierEntries: _none, ...old } = file();
+    expect(parseBackup(JSON.stringify(old))).toEqual({ ok: true, data });
+  });
+
+  test("keeps the entries of the notebook, dates as Date", () => {
+    const withEntry: BackupData = {
+      ...data,
+      escalierEntries: [
+        {
+          ...record,
+          context: "Réunion.",
+          theirLine: "Encore ?",
+          myLine: null,
+          wishedLine: "Oui.",
+          register: "informel",
+          variants: [{ id: "carnet.a.1", context: "Déjeuner.", theirLine: "Toujours toi ?" }],
+          anonymizedAt: at,
+        },
+      ],
+    };
+    expect(parseBackup(serializeBackup(withEntry))).toEqual({ ok: true, data: withEntry });
   });
 
   test("refuses an unknown version", () => {

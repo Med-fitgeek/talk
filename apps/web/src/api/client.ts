@@ -1,7 +1,11 @@
 import {
+  AnonymizeDone,
+  type AnonymizeRequest,
   EvaluateDelta,
   EvaluateDone,
   type EvaluateRequest,
+  GenerateDone,
+  type GenerateRequest,
   JouteDone,
   type JouteRequest,
   type PushSubscriptionJson,
@@ -77,6 +81,16 @@ export function createApiClient({ baseUrl, token, fetch: fetchImpl = fetch }: Ap
     ): Promise<EvaluateDone> {
       const res = await sendJson("POST", "/evaluate", request);
       return EvaluateDone.parse(await doneOf(res, handlers));
+    },
+    /** POST /anonymize: the anonymized version of a notebook entry, to validate (F-23). */
+    async anonymize(request: AnonymizeRequest): Promise<AnonymizeDone> {
+      const res = await sendJson("POST", "/anonymize", request);
+      return AnonymizeDone.parse(await doneOf(res, {}));
+    },
+    /** POST /generate: variants of a validated entry. */
+    async generate(request: GenerateRequest): Promise<GenerateDone> {
+      const res = await sendJson("POST", "/generate", request);
+      return GenerateDone.parse(await doneOf(res, {}));
     },
     /** POST /joute: the character's next line, or the debrief after the last answer (F-21). */
     async joute(request: JouteRequest, handlers: EvaluateHandlers = {}): Promise<JouteDone> {

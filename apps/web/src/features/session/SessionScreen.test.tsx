@@ -253,5 +253,9 @@ describe("daily session with a joute (ADR 0013)", () => {
     expect(attempts.map((a) => [a.joute?.turn, a.evaluation !== null]).sort()).toEqual(
       [1, 2, 3, 4].map((turn) => [turn, true]),
     );
+    // The end of the session is written after it shows: the database must outlive it.
+    await waitFor(async () => {
+      expect((await store.listSessions())[0]?.endedAt).not.toBeNull();
+    });
   });
 });

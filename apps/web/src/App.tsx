@@ -12,6 +12,8 @@ import {
 import type {
   AnswerMode,
   Assessment,
+  EscalierEntry,
+  NewEscalierEntry,
   Profile,
   ProfileSettings,
   ReviewLogData,
@@ -65,6 +67,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
   /** When exercises were answered, for the streak; cards are in the log. */
   const [exercised, setExercised] = useState<Date[] | null>(null);
   const [assessments, setAssessments] = useState<Assessment[] | null>(null);
+  const [notebook, setNotebook] = useState<EscalierEntry[]>([]);
   /** The test on screen, in place of the session; kept mounted so that evaluations go on. */
   const [test, setTest] = useState<{
     initial: Parameters<typeof AssessmentScreen>[0]["initial"];
@@ -103,6 +106,12 @@ export function App({ store = defaultStore }: { store?: Store }) {
       .then(setAssessments)
       .catch((error: unknown) => {
         console.error("Could not read the tests", error);
+      });
+    void store
+      .listEscalierEntries()
+      .then(setNotebook)
+      .catch((error: unknown) => {
+        console.error("Could not read the notebook", error);
       });
     // ADR 0002: data lives only here, so ask the browser to keep it.
     void requestPersistentStorage();
@@ -149,6 +158,16 @@ export function App({ store = defaultStore }: { store?: Store }) {
       assessment,
       ...(current ?? []).filter((a) => a.id !== assessment.id),
     ]);
+  }
+
+  async function addToNotebook(entry: NewEscalierEntry) {
+    const saved = await store.addEscalierEntry(entry);
+    setNotebook((current) => [saved, ...current]);
+  }
+
+  async function deleteFromNotebook(id: string) {
+    await store.deleteEscalierEntry(id);
+    setNotebook((current) => current.filter((entry) => entry.id !== id));
   }
 
   async function updateProfile(changes: Partial<ProfileSettings>) {
@@ -273,6 +292,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
                   {offered && <AssessmentCard proposal={offered} onOpen={openTest} />}
                   <SessionScreen
                     corpus={corpus}
+                    notebook={notebook}
                     items={items}
                     profile={profile}
                     states={reviewStates}
@@ -313,6 +333,9 @@ export function App({ store = defaultStore }: { store?: Store }) {
                   <FreeMode
                     key={freeHome}
                     corpus={corpus}
+                    notebook={notebook}
+                    onNotebookAdd={addToNotebook}
+                    onNotebookDelete={deleteFromNotebook}
                     items={items}
                     profile={profile}
                     states={reviewStates}

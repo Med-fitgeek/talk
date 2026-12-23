@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { Form, ModuleId } from "./content.ts";
+import { Form, ModuleId, Register } from "./content.ts";
+import { NotebookText } from "./notebook.ts";
 import { Transcript } from "./transcription.ts";
 
 // Local data model (specs/docs/architecture.md, "Modèle de données"). Stored on the device only
@@ -323,6 +324,25 @@ export const AssessmentUpdate = Assessment.pick({
 }).partial();
 export type AssessmentUpdate = z.infer<typeof AssessmentUpdate>;
 
+// EscalierEntry (architecture.md, F-23): a real situation, anonymized, and its variants.
+export const EscalierEntry = Record.extend({
+  ...NotebookText.shape,
+  register: Register,
+  /** Scenarios generated from the entry, played as drills. */
+  variants: z.array(z.object({ id: z.string(), context: z.string(), theirLine: z.string() })),
+  /** When the learner validated the anonymized version. */
+  anonymizedAt: z.date(),
+});
+export type EscalierEntry = z.infer<typeof EscalierEntry>;
+
+export const NewEscalierEntry = EscalierEntry.omit({
+  id: true,
+  profileId: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type NewEscalierEntry = z.infer<typeof NewEscalierEntry>;
+
 // Export (architecture.md, "Export"; F-04): every table of the device.
 export const BackupData = z.object({
   profile: Profile,
@@ -331,6 +351,8 @@ export const BackupData = z.object({
   reviewLogs: z.array(ReviewLogRecord),
   sessions: z.array(Session),
   assessments: z.array(Assessment),
+  /** Absent from the files written before the notebook (T5.4). */
+  escalierEntries: z.array(EscalierEntry).default([]),
 });
 export type BackupData = z.infer<typeof BackupData>;
 

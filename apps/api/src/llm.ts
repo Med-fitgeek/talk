@@ -33,8 +33,11 @@ export function anthropicLlmClient(apiKey: string): LlmClient {
           ...(prompt.outputSchema && { format: betaZodOutputFormat(prompt.outputSchema) }),
         },
         // If the model declines, the API retries on a fallback with the same prices.
-        betas: [FALLBACK_BETA],
-        fallbacks: [{ model: fallbackModel }],
+        // A model given as its own fallback has none.
+        ...(fallbackModel !== model && {
+          betas: [FALLBACK_BETA],
+          fallbacks: [{ model: fallbackModel }],
+        }),
       });
       for await (const event of stream) {
         if (event.type === "content_block_delta" && event.delta.type === "text_delta") {

@@ -1,5 +1,6 @@
-import type { CorpusEntry } from "@talk/shared";
+import type { CorpusEntry, EscalierEntry } from "@talk/shared";
 
+import { notebookVariants, notebookWeights } from "./notebook.ts";
 import { isTechniqueAvailable } from "./unlock.ts";
 
 type ScenarioEntry = Extract<CorpusEntry, { kind: "scenario" }>;
@@ -30,6 +31,10 @@ export interface PickFlashDrillInput {
   unlockedTechniqueIds?: ReadonlySet<string>;
   /** The "drill à technique imposée" asked for: always impose one, or offer no drill. */
   imposeTechnique?: boolean;
+  /** The learner's notebook: its variants join the rotation, whatever the level (F-23). */
+  notebook?: readonly EscalierEntry[];
+  /** Needed with `notebook`, to favour the entries of the week. */
+  now?: Date;
   /** Returns a number in [0, 1), like Math.random. */
   random: () => number;
 }
@@ -42,16 +47,21 @@ export function pickFlashDrill({
   imposableTechniqueIds = [],
   unlockedTechniqueIds = new Set(),
   imposeTechnique = false,
+  notebook = [],
+  now = new Date(0),
   random,
 }: PickFlashDrillInput): FlashDrill | null {
   const repartie = corpus.filter(
     (entry) => entry.module === "repartie" && entry.status === "validated",
   );
-  const scenarios = repartie.filter(
-    (entry): entry is ScenarioEntry =>
-      // A scenario with a form is reserved for a test (ADR 0012).
-      entry.kind === "scenario" && entry.level <= level && entry.form === undefined,
-  );
+  const scenarios = [
+    ...repartie.filter(
+      (entry): entry is ScenarioEntry =>
+        // A scenario with a form is reserved for a test (ADR 0012).
+        entry.kind === "scenario" && entry.level <= level && entry.form === undefined,
+    ),
+    ...notebookVariants(notebook),
+  ];
   const techniques = repartie.filter(
     (entry): entry is TechniqueEntry =>
       entry.kind === "technique" && isTechniqueAvailable(entry, level, unlockedTechniqueIds),
@@ -63,7 +73,7 @@ export function pickFlashDrill({
     : scenarios;
   const fresh = usable.filter((entry) => !recentScenarioIds.includes(entry.id));
   const pool = fresh.length > 0 ? fresh : usable;
-  const scenario = pool[Math.floor(random() * pool.length)];
+  const scenario = draw(pool, notebookWeights(notebook, now), random);
   if (!scenario) return null;
   const imposedTechniqueId = pickImposedTechnique(
     scenario,
@@ -84,6 +94,17 @@ export function pickFlashDrill({
     imposedTechniqueId,
     imposedFramework,
   };
+}
+
+/** One of the pool, each in proportion of its weight (1 unless said). */
+function draw(
+  pool: readonly ScenarioEntry[],
+  weights: ReadonlyMap<string, number>,
+  random: () => number,
+): ScenarioEntry | undefined {
+  const weightOf = (entry: ScenarioEntry) => weights.get(entry.id) ?? 1;
+  let left = random() * pool.reduce((sum, entry) => sum + weightOf(entry), 0);
+  return pool.find((entry) => (left -= weightOf(entry)) < 0);
 }
 
 /** Level 1: 20 s; from level 2 ("Pression") on: 15 s. The optional 10 s of level 4 is not used yet. */

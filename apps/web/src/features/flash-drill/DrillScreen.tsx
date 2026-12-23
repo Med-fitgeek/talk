@@ -1,5 +1,5 @@
 import { type FlashDrill as Drill, isValidTechniqueProduction, pickFlashDrill } from "@talk/engine";
-import type { AnswerMode, CorpusEntry } from "@talk/shared";
+import type { AnswerMode, CorpusEntry, EscalierEntry } from "@talk/shared";
 import { useState } from "react";
 
 import { type ApiClient, api } from "../../api/client.ts";
@@ -33,6 +33,8 @@ export interface DrillScreenProps {
   nextLabel?: string;
   /** The "drill à technique imposée": every drill imposes one. */
   imposeTechnique?: boolean;
+  /** The notebook's entries, whose variants join the draw (F-23). */
+  notebook?: readonly EscalierEntry[];
   random?: () => number;
   now?: () => number;
 }
@@ -52,21 +54,24 @@ export function DrillScreen({
   onNext,
   nextLabel,
   imposeTechnique = false,
+  notebook = [],
   random = Math.random,
   now,
 }: DrillScreenProps) {
   const [recent, setRecent] = useState<string[]>(() => [...initialRecent]);
-  const [drill, setDrill] = useState<Drill | null>(() =>
+  const pick = (recentScenarioIds: readonly string[]) =>
     pickFlashDrill({
       corpus,
       level,
-      recentScenarioIds: initialRecent,
+      recentScenarioIds,
       imposableTechniqueIds,
       imposeTechnique,
+      notebook,
+      now: new Date(),
       ...(unlockedTechniqueIds ? { unlockedTechniqueIds } : {}),
       random,
-    }),
-  );
+    });
+  const [drill, setDrill] = useState<Drill | null>(() => pick(initialRecent));
   const [answer, setAnswer] = useState<DrillAnswer | null>(null);
   const [round, setRound] = useState(0);
 
@@ -77,17 +82,7 @@ export function DrillScreen({
     }
     const nextRecent = drill ? [drill.scenario.id, ...recent].slice(0, RECENT_LIMIT) : recent;
     setRecent(nextRecent);
-    setDrill(
-      pickFlashDrill({
-        corpus,
-        level,
-        recentScenarioIds: nextRecent,
-        imposableTechniqueIds,
-        imposeTechnique,
-        ...(unlockedTechniqueIds ? { unlockedTechniqueIds } : {}),
-        random,
-      }),
-    );
+    setDrill(pick(nextRecent));
     setAnswer(null);
     setRound((n) => n + 1);
   }
