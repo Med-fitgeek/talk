@@ -67,13 +67,17 @@ describe("ProgressScreen", () => {
     expect(screen.getByRole("img", { name: /à l'écrit\. 2,0 s/ })).toBeTruthy();
   });
 
-  test("marks the day the chrono changed on the Rapidité curve only (ADR 0014)", async () => {
+  test("marks the day the chrono changed on the Rapidité and delay curves (ADR 0014)", async () => {
     await store.addAttempt(drill);
+    await store.addAttempt({ ...drill, answerMode: "voice" });
     render(<ProgressScreen store={store} corpus={[]} now={NOW} />);
     const rapidite = await screen.findByRole("img", { name: /^Rapidité\..*23\/12/ });
     expect(rapidite.querySelector(".chart-change")).not.toBeNull();
-    expect(screen.getByText(/les mesures d'avant l'incluent/)).toBeTruthy();
-    expect(document.querySelectorAll(".chart-change")).toHaveLength(1);
+    for (const name of [/à l'oral.*23\/12/, /à l'écrit.*23\/12/]) {
+      expect(screen.getByRole("img", { name }).querySelector(".chart-change")).not.toBeNull();
+    }
+    expect(screen.getAllByText(/les mesures d'avant l'incluent/)).toHaveLength(3);
+    expect(document.querySelectorAll(".chart-change")).toHaveLength(3);
   });
 
   test("drops the mark once the change is older than the weeks shown", async () => {
