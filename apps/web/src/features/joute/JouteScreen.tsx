@@ -343,7 +343,7 @@ export function JouteScreen({
         {phase.failure === null ? (
           <>
             {phase.preview !== "" && (
-              <blockquote className="their-line">{phase.preview}</blockquote>
+              <blockquote className="their-line quoted">{phase.preview}</blockquote>
             )}
             <p role="status" className="status loading">
               {t.replying(persona.name)}
@@ -418,7 +418,7 @@ export function JouteScreen({
                 {t.turn(graded.turn, joute.turns)}
                 {bestVersion.turn === graded.turn && ` · ${t.betterVersion}`}
               </summary>
-              <blockquote className="their-line">{said?.line}</blockquote>
+              <blockquote className="their-line quoted">{said?.line}</blockquote>
               <p>
                 <span className="label">{td.answerLabel} : </span>
                 {said?.answer === "" ? messages.attempt.noAnswer : said?.answer}

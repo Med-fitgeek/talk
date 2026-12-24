@@ -155,7 +155,7 @@ export function Feedback({
 
   const said = (
     <>
-      <blockquote className="their-line">{drill.scenario.theirLine}</blockquote>
+      <blockquote className="their-line quoted">{drill.scenario.theirLine}</blockquote>
       {answered ? (
         <p>
           <span className="label">{td.answerLabel} : </span>
@@ -237,24 +237,25 @@ export function Feedback({
               ...evaluation.criteria,
             }}
             self={selfEvaluation?.scores}
-          />
-          {Array.isArray(evaluation.modelAnswers) && evaluation.modelAnswers.length > 0 && (
-            <>
-              <h2>{t.modelAnswers}</h2>
-              <ul className="model-answers">
-                {evaluation.modelAnswers.map((model, index) =>
-                  typeof model.text === "string" ? (
-                    <li key={index}>
-                      {typeof model.technique === "string" && (
-                        <span className="tag">{techniqueName(model.technique)}</span>
-                      )}
-                      <p>{model.text}</p>
-                    </li>
-                  ) : null,
-                )}
-              </ul>
-            </>
-          )}
+          >
+            {Array.isArray(evaluation.modelAnswers) && evaluation.modelAnswers.length > 0 && (
+              <>
+                <h2>{t.modelAnswers}</h2>
+                <ul className="model-answers">
+                  {evaluation.modelAnswers.map((model, index) =>
+                    typeof model.text === "string" ? (
+                      <li key={index}>
+                        {typeof model.technique === "string" && (
+                          <span className="tag">{techniqueName(model.technique)}</span>
+                        )}
+                        <p>{model.text}</p>
+                      </li>
+                    ) : null,
+                  )}
+                </ul>
+              </>
+            )}
+          </CriteriaList>
           {status.kind === "done" && (
             <p>
               <span className="label">{t.detected} : </span>

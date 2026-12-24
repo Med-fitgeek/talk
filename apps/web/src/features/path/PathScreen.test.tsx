@@ -125,6 +125,10 @@ function renderPaths({
   );
 }
 
+/** A sentence of the page, also when its level number is set apart as a Roman numeral. */
+const sentence = (text: string) => (_: string, element: Element | null) =>
+  element?.tagName === "P" && element.textContent === text;
+
 // The tab opens on the last category consulted.
 beforeEach(() => {
   localStorage.clear();
@@ -147,7 +151,7 @@ test("the first visit opens on repartie, with its progress and current step", ()
   expect(screen.getByRole("progressbar")).toHaveAttribute("value", "1");
 
   open(/^Vocabulaire$/);
-  expect(screen.getByText("Niveau 1 : 0 vu, 0 acquis")).toBeInTheDocument();
+  expect(screen.getByText(sentence("Niveau 1 : 0 vu, 0 acquis"))).toBeInTheDocument();
 });
 
 test("the tab comes back to the last category consulted", () => {
@@ -203,7 +207,7 @@ test("a path lists the steps by level, the closed ones locked with their conditi
     "RecadrerVerrouillée",
     "PREP expressVerrouilléeS'ouvre quand le cadre Trois temps est reconnu.",
   ]);
-  expect(await screen.findByText("Pour ouvrir le niveau 2")).toBeInTheDocument();
+  expect(await screen.findByText(sentence("Pour ouvrir le niveau 2"))).toBeInTheDocument();
   expect(screen.getByRole("region", { name: /Niveau 5 · Maîtrise/ })).toHaveTextContent(
     "S'ouvre après le niveau 2.",
   );

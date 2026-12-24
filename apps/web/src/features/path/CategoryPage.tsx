@@ -12,6 +12,7 @@ import type { Attempt, CorpusEntry, Profile } from "@talk/shared";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { messages } from "../../i18n/index.ts";
+import { Roman, RomanLevels } from "../antique/Roman.tsx";
 import { Icon, type IconName } from "../exercise/Icon.tsx";
 import type { Store } from "../../storage/index.ts";
 import { describeCondition } from "../progress/LevelCard.tsx";
@@ -92,7 +93,9 @@ export function CategoryPage(props: CategoryPageProps) {
         />
         <span className="hint">{t.count(path.acquired, path.total)}</span>
       </div>
-      <p className="hint">{currentLine(path, category)}</p>
+      <p className="hint">
+        <RomanLevels text={currentLine(path, category)} />
+      </p>
       {category === "repartie" && (
         <div className="path-formats">
           {formats.map(([format, label, icon]) => (
@@ -121,7 +124,9 @@ export function CategoryPage(props: CategoryPageProps) {
       ))}
       {category === "structuration" && inPath.every((level) => level === 1) && (
         <section className="path-level" aria-labelledby="level-upcoming">
-          <h3 id="level-upcoming">{t.upcoming}</h3>
+          <h3 id="level-upcoming">
+            <RomanLevels text={t.upcoming} />
+          </h3>
           <p className="hint">{t.upcomingHint}</p>
         </section>
       )}
@@ -135,6 +140,14 @@ export function CategoryPage(props: CategoryPageProps) {
         {t.reviewAll(due)}
       </button>
     </section>
+  );
+}
+
+function Hint({ text }: { text: string }) {
+  return (
+    <p className="hint">
+      <RomanLevels text={text} />
+    </p>
   );
 }
 
@@ -153,11 +166,11 @@ function Level({
 
   let condition: ReactNode = null;
   if (!open) {
-    if (!isNext) condition = <p className="hint">{t.opensAfter(previous)}</p>;
+    if (!isNext) condition = <Hint text={t.opensAfter(previous)} />;
     else if (category === "repartie") condition = <RepartieConditions {...props} />;
-    else condition = <p className="hint">{t.opensWhenPresented(previous)}</p>;
+    else condition = <Hint text={t.opensWhenPresented(previous)} />;
   } else if (steps.length === 0) {
-    condition = <p className="hint">{messages.level.content[level]}</p>;
+    condition = <Hint text={messages.level.content[level] ?? ""} />;
   }
 
   const rows = (
@@ -192,7 +205,9 @@ function Level({
               <Icon name="check" />
             </span>
             <span className="path-body">
-              <span className="path-name">{title}</span>
+              <span className="path-name">
+                <RomanLevels text={title} />
+              </span>
               <span className="path-state">{t.levelAcquired(steps.length)}</span>
             </span>
             <span className="hint">{unfolded ? t.hide : t.show}</span>
@@ -201,7 +216,9 @@ function Level({
         </>
       ) : (
         <>
-          <h3 id={id}>{title}</h3>
+          <h3 id={id}>
+            <RomanLevels text={title} />
+          </h3>
           {condition}
           {rows}
         </>
@@ -233,7 +250,12 @@ function StepRow({
       }}
     >
       <span aria-hidden="true" className="path-mark">
-        <Icon name={MARKS[step.state]} />
+        {/* A level of words or figures bears its number; its state is written beside it. */}
+        {step.kind === "level" && step.state !== "acquired" ? (
+          <Roman value={step.level} />
+        ) : (
+          <Icon name={MARKS[step.state]} />
+        )}
       </span>
       <span className="path-body">
         <span className="path-name">{stepName(step, category)}</span>
@@ -269,11 +291,11 @@ function RepartieConditions({ corpus, profile, states, store, visible }: Categor
   });
   return (
     <>
-      <p className="hint">{messages.level.toOpen(profile.levels.repartie + 1)}</p>
+      <Hint text={messages.level.toOpen(profile.levels.repartie + 1)} />
       <ul className="hint">
         {conditions.map((condition) => (
           <li key={condition.kind}>
-            {describeCondition(condition)}
+            <RomanLevels text={describeCondition(condition)} />
             {condition.met && <span className="badge">{messages.level.met}</span>}
           </li>
         ))}
