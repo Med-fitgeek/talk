@@ -115,7 +115,7 @@ function TechniqueChoiceCard({
       <p>
         <span className="label">{t.theySay} : </span>
       </p>
-      <blockquote className="their-line">{card.example.theirLine}</blockquote>
+      <blockquote className="their-line quoted">{card.example.theirLine}</blockquote>
       <p>
         <span className="label">{t.answered} : </span>
         {card.example.answer}

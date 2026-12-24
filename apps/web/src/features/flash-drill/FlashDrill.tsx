@@ -193,7 +193,7 @@ export function FlashDrill({
   const Title = autoStart ? "h2" : "h1";
   const register = <span className="tag">{t.register[scenario.register]}</span>;
   const context = (
-    <p>
+    <p className="context">
       <span className="label">{t.contextLabel} : </span>
       {scenario.context}
     </p>
@@ -254,7 +254,7 @@ export function FlashDrill({
         {imposedName && <span className="imposed">{t.imposedTechnique(imposedName)}</span>}
       </p>
       {context}
-      <blockquote className="their-line" aria-label={t.theirLineLabel}>
+      <blockquote className="their-line quoted" aria-label={t.theirLineLabel}>
         {scenario.theirLine}
       </blockquote>
 

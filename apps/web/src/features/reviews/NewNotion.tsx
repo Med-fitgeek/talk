@@ -48,7 +48,7 @@ function Sheet({ item }: { item: ReviewItem }) {
           {example && (
             <>
               <h4>{t.example}</h4>
-              <blockquote className="their-line">{example.theirLine}</blockquote>
+              <blockquote className="their-line quoted">{example.theirLine}</blockquote>
               <p>{example.answer}</p>
             </>
           )}

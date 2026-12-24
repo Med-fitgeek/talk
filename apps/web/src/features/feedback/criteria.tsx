@@ -1,5 +1,5 @@
 // The rubric as the learner sees it, shared by the exercises graded by Claude (F-60, F-61).
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 
 import { messages } from "../../i18n/index.ts";
 
@@ -62,7 +62,10 @@ export function SelfRating<Key extends CriterionLabel>({
 export function CriteriaList<Key extends CriterionLabel>({
   criteria,
   self,
+  children,
 }: {
+  /** Shown between the grades and their justifications, such as the model answers. */
+  children?: ReactNode;
   /** A null score is one the app could not measure. */
   criteria: Partial<Record<Key, ShownCriterion | undefined>>;
   self?: Partial<Record<Key, number | undefined>> | undefined;
@@ -94,6 +97,7 @@ export function CriteriaList<Key extends CriterionLabel>({
           </li>
         ))}
       </ol>
+      {children}
       {justified.length > 0 && (
         <details>
           <summary>{t.why}</summary>

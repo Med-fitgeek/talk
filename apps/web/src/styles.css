@@ -48,6 +48,7 @@
   --on-accent: #ffffff;
   --danger: #b42318;
   --good: #1f7a3d;
+  --gutter: 1.5rem;
   --radius-card: 0.5rem;
   --radius-field: 0.5rem;
   --font-title: "EB Garamond", Georgia, serif;
@@ -85,6 +86,12 @@
   }
 }
 
+@media (max-width: 379px) {
+  :root {
+    --gutter: 1.125rem;
+  }
+}
+
 *,
 *::before,
 *::after {
@@ -110,11 +117,20 @@ a {
   color: var(--accent);
 }
 
+h1,
+h2,
+h3 {
+  font-family: var(--font-title);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
 .app {
   max-width: 430px;
   margin: 0 auto;
-  padding: max(1.125rem, env(safe-area-inset-top)) max(1.125rem, env(safe-area-inset-right))
-    calc(6rem + env(safe-area-inset-bottom)) max(1.125rem, env(safe-area-inset-left));
+  padding: max(var(--gutter), env(safe-area-inset-top))
+    max(var(--gutter), env(safe-area-inset-right)) calc(6rem + env(safe-area-inset-bottom))
+    max(var(--gutter), env(safe-area-inset-left));
 }
 
 /* Announced when the app is ready offline; takes no room before that. */
@@ -138,8 +154,7 @@ a {
 
 .card h2 {
   margin: 0 0 0.5rem;
-  font-size: 1.3125rem;
-  line-height: 1.25;
+  font-size: 1.75rem;
 }
 
 .notice {
@@ -231,9 +246,9 @@ textarea {
 }
 
 .button-secondary {
-  border-color: var(--line-strong);
+  border-color: var(--accent);
   background: transparent;
-  color: var(--ink);
+  color: var(--accent);
 }
 
 .tag {
@@ -252,14 +267,41 @@ textarea {
 }
 
 .their-line {
-  margin: 1rem 0;
-  padding: 1rem 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--card);
-  font-size: 1.4375rem;
-  font-weight: 700;
+  margin: 1.25rem 0;
+  padding: 0.25rem 0 0.25rem 1rem;
+  border-left: 2px solid var(--accent);
+  font-family: var(--font-title);
+  font-size: 1.6875rem;
+  font-weight: 500;
   line-height: 1.3;
+  animation: appear 250ms ease-out;
+}
+
+.their-line.quoted,
+.model-answers p {
+  margin: 0.5rem 0 0;
+  padding: 0.25rem 0 0.25rem 1rem;
+  border-left: 2px solid var(--accent);
+  font-family: var(--font-title);
+  font-size: 1.3125rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.their-line.quoted::before,
+.model-answers p::before {
+  content: "«\00a0";
+}
+
+.their-line.quoted::after,
+.model-answers p::after {
+  content: "\00a0»";
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 
 .timer {
@@ -379,11 +421,11 @@ textarea {
   align-items: baseline;
   gap: 0.25rem 0.75rem;
   padding: 0.625rem 0;
-  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--line);
 }
 
 .criterion-name {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .criterion-score {
@@ -403,13 +445,12 @@ textarea {
 
 .dots i {
   width: 1.125rem;
-  height: 0.5rem;
-  border-radius: 999px;
+  height: 0.3125rem;
   background: var(--line);
 }
 
 .dots i[data-on="true"] {
-  background: var(--ink);
+  background: var(--accent);
 }
 
 .criterion-self {
@@ -541,9 +582,9 @@ textarea {
 }
 
 .tab[aria-current="page"] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--bg);
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 /* The four views of the app, within reach of the thumb. */
@@ -671,7 +712,7 @@ textarea {
 /* An exercise takes the whole screen: no tabs, a cross to leave (design.md section 2). */
 /* A view kept mounted out of sight does not count. */
 .app:has(.exercise:not([hidden] *)) {
-  padding-bottom: max(1.125rem, env(safe-area-inset-bottom));
+  padding-bottom: max(var(--gutter), env(safe-area-inset-bottom));
 }
 
 .app:has(.exercise:not([hidden] *)) .tab-bar,
@@ -683,7 +724,7 @@ textarea {
 .exercise {
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - 2.25rem);
+  min-height: calc(100dvh - 2 * var(--gutter));
 }
 
 .exercise-head {
@@ -724,7 +765,7 @@ textarea {
 }
 
 .segments i[data-done="true"] {
-  background: var(--ink);
+  background: var(--accent);
 }
 
 .session-progress {
@@ -749,9 +790,7 @@ textarea {
 
 .exercise .card h1 {
   margin: 0 0 0.5rem;
-  font-size: 1.75rem;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  font-size: 2rem;
 }
 
 .exercise .card > .tag {
@@ -760,6 +799,21 @@ textarea {
 
 .card h1.visually-hidden {
   margin: -1px;
+}
+
+.exercise .card .tags .tag {
+  padding: 0;
+  background: none;
+  color: var(--muted);
+}
+
+.context {
+  color: var(--muted);
+}
+
+.exercise .card h2,
+.tip h2 {
+  font-size: 1.3125rem;
 }
 
 .foot {
@@ -913,8 +967,8 @@ textarea {
 }
 
 .card-answering:has(textarea) .their-line {
-  padding-block: 0.5rem;
-  font-size: 1.125rem;
+  padding-block: 0.125rem;
+  font-size: 1.5rem;
 }
 
 .card-answering .field {
@@ -923,8 +977,22 @@ textarea {
 }
 
 .streak {
-  margin: 1rem 0 -0.5rem;
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 1.25rem 0 -0.25rem;
+  font-weight: 700;
+}
+
+.roman::before {
+  content: attr(data-roman);
+}
+
+.laurel {
+  flex: none;
+  width: 1.875rem;
+  height: 1.875rem;
+  color: var(--accent);
 }
 
 .back {
@@ -1057,11 +1125,11 @@ td {
 .week {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.375rem;
-  margin: 0.875rem 0 0;
+  gap: 0.25rem;
+  margin: 1.25rem 0 0;
   padding: 0;
   list-style: none;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   text-align: center;
 }
 
@@ -1071,26 +1139,29 @@ td {
 
 .week-box {
   display: flex;
-  height: 2.125rem;
-  margin-bottom: 0.1875rem;
+  width: 100%;
+  max-width: 2.5rem;
+  aspect-ratio: 1;
+  margin: 0 auto 0.375rem;
   align-items: center;
   justify-content: center;
-  border-radius: 0.75rem;
-  background: var(--soft);
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
 }
 
 .week-counted .week-box {
-  background: var(--ink);
-  color: var(--bg);
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .week-today .week-box {
-  outline: 2px dashed var(--accent);
-  outline-offset: -2px;
+  border: 1.5px dashed var(--accent);
 }
 
 .hero p {
   margin: 0;
+  color: var(--muted);
 }
 
 .hero .button {
@@ -1105,28 +1176,22 @@ td {
 
 .timeline li {
   display: flex;
-  min-height: 3rem;
+  min-height: 3.5rem;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.25rem 0;
+  gap: 0.875rem;
+  padding: 0.625rem 0;
+  border-top: 1px solid var(--line);
 }
 
 .timeline-mark {
   display: flex;
   flex: none;
   width: 1.75rem;
-  height: 1.75rem;
-  align-items: center;
   justify-content: center;
-  border: 1.5px solid var(--line-strong);
-  border-radius: 50%;
-  font-size: 0.8125rem;
-}
-
-.timeline li[data-done="true"] .timeline-mark {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: #111113;
+  color: var(--accent);
+  font-family: var(--font-title);
+  font-size: 1.25rem;
+  font-weight: 600;
 }
 
 .timeline-body {
@@ -1155,19 +1220,23 @@ td {
   display: grid;
   min-height: 4rem;
   align-content: center;
-  padding: 0.5rem 0;
+  padding: 0.75rem 0;
   border: 0;
   border-top: 1px solid var(--line);
   background: none;
   font: inherit;
-  font-weight: 700;
+  font-family: var(--font-title);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.25;
   text-align: left;
 }
 
 .rows small {
   color: var(--muted);
+  font-family: "Nunito", system-ui, sans-serif;
   font-size: 0.875rem;
-  font-weight: 400;
+  font-weight: 500;
 }
 
 /* The closing of a session. */
@@ -1240,9 +1309,8 @@ td {
 /* The learning paths (T6.3b). */
 .page-title {
   margin: 0 0 1rem;
-  font-size: 1.875rem;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  font-size: 2.5rem;
+  line-height: 1.05;
 }
 
 /* The four categories, a row that scrolls to make room for more. */
@@ -1346,11 +1414,7 @@ td {
 
 .path-level h3 {
   margin: 0 0 0.25rem;
-  font-size: 0.78125rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
+  font-size: 1.25rem;
 }
 
 .path-level .hint {
@@ -1363,21 +1427,13 @@ ul.hint {
 }
 
 .path {
-  display: grid;
-  gap: 0.25rem;
   margin: 0.5rem 0 0;
   padding: 0;
   list-style: none;
 }
 
-/* The steps wind down the page. */
-.path li:nth-child(5n + 2),
-.path li:nth-child(5n + 4) {
-  padding-left: 1.75rem;
-}
-
-.path li:nth-child(5n + 3) {
-  padding-left: 2.75rem;
+.path li {
+  border-top: 1px solid var(--line);
 }
 
 .path-step,
@@ -1386,8 +1442,8 @@ ul.hint {
   width: 100%;
   min-height: 3.5rem;
   align-items: center;
-  gap: 0.875rem;
-  padding: 0.4375rem 0;
+  gap: 1.125rem;
+  padding: 1rem 0;
   border: 0;
   background: none;
   font: inherit;
@@ -1402,10 +1458,12 @@ ul.hint {
   height: 4rem;
   align-items: center;
   justify-content: center;
-  border: 4px solid var(--accent);
+  border: 2px solid var(--accent);
   border-radius: 50%;
-  background: var(--card);
   color: var(--accent);
+  font-family: var(--font-title);
+  font-size: 1.5rem;
+  font-weight: 600;
 }
 
 .level-done {
@@ -1428,7 +1486,10 @@ ul.hint {
 }
 
 .path-name {
-  font-weight: 700;
+  font-family: var(--font-title);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.25;
 }
 
 .path-state {
@@ -1537,9 +1598,7 @@ ul.hint {
 
 .notebook h1 {
   margin: 0 0 0.5rem;
-  font-size: 1.75rem;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  font-size: 2rem;
 }
 
 .notebook .attempt {
@@ -1620,11 +1679,10 @@ body:has(.panel[open]) {
 .panel h2 {
   margin: 0.5rem 0;
   font-size: 1.75rem;
-  line-height: 1.15;
 }
 
 .panel .their-line {
-  font-size: 1.125rem;
+  font-size: 1.25rem;
 }
 
 .section {
@@ -1972,15 +2030,6 @@ body:has(.panel[open]) {
   flex-wrap: wrap;
 }
 
-.path li:nth-child(5n + 2),
-.path li:nth-child(5n + 4) {
-  padding-left: min(1.75rem, 8vw);
-}
-
-.path li:nth-child(5n + 3) {
-  padding-left: min(2.75rem, 12vw);
-}
-
 .path-mark {
   width: min(4rem, 18vw);
   height: min(4rem, 18vw);
@@ -2009,4 +2058,13 @@ h2,
 .fold summary h3 {
   flex: 1 0 max-content;
   max-width: calc(100% - 2rem);
+}
+
+/* Small labels and row names are not titles: they stay in the text face. */
+.setting h3,
+.group-title,
+.day,
+.closing h2 {
+  font-family: "Nunito", system-ui, sans-serif;
+  font-weight: 700;
 }
