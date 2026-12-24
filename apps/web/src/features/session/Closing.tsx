@@ -1,10 +1,16 @@
-import { type SessionSummary, type SummaryCriterion, summarizeSession } from "@talk/engine";
+import {
+  type SessionSummary,
+  type SummaryCriterion,
+  currentWeek,
+  summarizeSession,
+} from "@talk/engine";
 import type { Attempt, Session } from "@talk/shared";
 import { useEffect, useState } from "react";
 
 import { messages } from "../../i18n/index.ts";
 import type { Store } from "../../storage/index.ts";
-import { CheckIcon } from "./CheckIcon.tsx";
+import { Laurel } from "../antique/Laurel.tsx";
+import { Week } from "./HomeHeader.tsx";
 
 const t = messages.session;
 
@@ -39,7 +45,18 @@ function doneLines({ done }: SessionSummary): string[] {
 }
 
 /** "Clôture" (pedagogy.md). */
-export function Closing({ onClose, onOpenPath, ...props }: SummaryProps & { onClose: () => void }) {
+export function Closing({
+  answers,
+  now,
+  onClose,
+  onOpenPath,
+  ...props
+}: SummaryProps & {
+  /** The times of every answer, for the week; null until read. */
+  answers: readonly Date[] | null;
+  now: Date;
+  onClose: () => void;
+}) {
   const summary = useSummary(props);
   if (!summary) return null;
   const { strength, weakness } = summary;
@@ -47,9 +64,7 @@ export function Closing({ onClose, onOpenPath, ...props }: SummaryProps & { onCl
 
   return (
     <section className="closing" aria-labelledby="closing-title">
-      <span className="celebrate">
-        <CheckIcon />
-      </span>
+      <Laurel className="wreath" />
       <h1 id="closing-title" className="page-title">
         {t.finished}
       </h1>
@@ -63,6 +78,7 @@ export function Closing({ onClose, onOpenPath, ...props }: SummaryProps & { onCl
           </ul>
         </>
       )}
+      {answers && <Week days={currentWeek(answers, now)} />}
       {strength && (
         <div className="tip">
           <h2>{t.strength}</h2>

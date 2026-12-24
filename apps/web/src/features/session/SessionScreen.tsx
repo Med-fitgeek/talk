@@ -432,6 +432,8 @@ export function SessionScreen({
     return (
       <Closing
         session={today.session}
+        answers={answers}
+        now={now()}
         {...summary}
         onClose={() => {
           setClosing(false);
@@ -453,7 +455,7 @@ export function SessionScreen({
     nextStep(plan, { online }) === null &&
     nextStep(plan, { online: true }) !== null;
   return (
-    <>
+    <div className="cascade">
       <HomeHeader
         title={today.status === "finished" ? messages.home.finished : messages.home.hello}
         answers={answers}
@@ -490,6 +492,6 @@ export function SessionScreen({
         </section>
       )}
       {assessment && !assessment.first && assessment.card}
-    </>
+    </div>
   );
 }

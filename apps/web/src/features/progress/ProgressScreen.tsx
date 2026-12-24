@@ -153,7 +153,7 @@ export function ProgressScreen({
   }
 
   return (
-    <>
+    <div className="cascade">
       <h1 className="page-title">{t.title}</h1>
       <nav className="tabs segmented" aria-label={t.title}>
         {(["curves", "history"] as const).map((target) => (
@@ -201,7 +201,7 @@ export function ProgressScreen({
           <TestComparison assessments={data.assessments} />
         </>
       )}
-    </>
+    </div>
   );
 }
 

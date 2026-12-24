@@ -247,6 +247,7 @@ export function FlashDrill({
           fraction={secondsLeft / timeLimitSeconds}
           label={t.timerLabel}
           text={t.secondsLeft(secondsLeft)}
+          late={secondsLeft <= 5}
         />
       )}
       <p className="tags">

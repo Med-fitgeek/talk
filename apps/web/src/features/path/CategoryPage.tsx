@@ -80,7 +80,7 @@ export function CategoryPage(props: CategoryPageProps) {
   const name = t.categories[category];
 
   return (
-    <section aria-labelledby="category-title">
+    <section className="cascade" aria-labelledby="category-title">
       <h2 id="category-title" className="page-title">
         {name}
       </h2>
