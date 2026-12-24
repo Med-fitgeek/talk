@@ -51,10 +51,14 @@ test("serves its fonts itself, offline too", async ({ page, context, baseURL }) 
   await page.reload();
   const loaded = await page.evaluate(async () => {
     const fonts = await Promise.all(
-      ["600 1rem 'EB Garamond'", "1rem Nunito"].map((font) => document.fonts.load(font, "Été")),
+      ["600 1rem 'EB Garamond'", "italic 500 1rem 'EB Garamond'", "1rem Nunito"].map((font) =>
+        document.fonts.load(font, "Été"),
+      ),
     );
-    const extended = await document.fonts.load("1rem Nunito", "Łódź");
-    return [...fonts, extended].map((faces) => faces.map((face) => face.status));
+    const extended = await Promise.all(
+      ["1rem Nunito", "600 1rem 'EB Garamond'"].map((font) => document.fonts.load(font, "Łódź")),
+    );
+    return [...fonts, ...extended].map((faces) => faces.map((face) => face.status));
   });
   for (const statuses of loaded) {
     expect(statuses.length).toBeGreaterThan(0);
