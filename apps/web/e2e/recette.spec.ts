@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { history, importFile } from "./fakes.ts";
 import { leaveExercise, openFormat, openPaths, writeAnswers } from "./framework.ts";
 
 // T5.0: the defects of the milestone 4 acceptance run, on a phone-sized screen.
@@ -104,4 +105,14 @@ test("the PREP sheet addresses the learner as tu", async ({ page }) => {
   await expect(guidance).toBeVisible();
   await guidance.scrollIntoViewIfNeeded();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/4-fiche-prep.png` });
+});
+
+// T8.3 (WCAG 1.4.4): at twice the text size, a row wraps before its words break letter by letter.
+test("a folded level and the path's progress keep their width at 200% text", async ({ page }) => {
+  await importFile(page, JSON.stringify(history()));
+  await page.getByRole("button", { name: "Parcours", exact: true }).click();
+  await page.addStyleTag({ content: "html { font-size: 200% }" });
+  const width = async (selector: string) => (await page.locator(selector).boundingBox())?.width;
+  expect(await width(".level-done .path-body")).toBeGreaterThan(160);
+  expect(await width(".path-progress")).toBeGreaterThan(90);
 });

@@ -2097,3 +2097,22 @@ h2,
   font-family: "Nunito", system-ui, sans-serif;
   font-weight: 700;
 }
+
+/* At twice the text size, the words move under the mark rather than break (WCAG 1.4.4). */
+.level-done .path-body {
+  flex: 1 1 10rem;
+}
+
+.path-summary {
+  flex-wrap: wrap;
+}
+
+.path-summary .path-progress {
+  flex: 1 1 6rem;
+}
+
+/* Chrome rings the segments of a time field, not the field. */
+input[type="time"]:focus-within {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
