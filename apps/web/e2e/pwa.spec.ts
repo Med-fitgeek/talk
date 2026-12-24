@@ -38,3 +38,31 @@ test("opens offline after the first visit", async ({ page, context }) => {
   await page.reload();
   await expect(page.getByRole("heading", { name: "Avant de commencer" })).toBeVisible();
 });
+
+// T8.1 (design.md section 3): the fonts come with the app, offline included, from nowhere else.
+test("serves its fonts itself, offline too", async ({ page, context, baseURL }) => {
+  const origins = new Set<string>();
+  page.on("request", (request) => origins.add(new URL(request.url()).origin));
+  await page.goto("/");
+  await expect(page.getByText(/prête à fonctionner hors-ligne/)).toBeVisible();
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+
+  await context.setOffline(true);
+  await page.reload();
+  const loaded = await page.evaluate(async () => {
+    const fonts = await Promise.all(
+      ["600 1rem 'EB Garamond'", "italic 500 1rem 'EB Garamond'", "1rem Nunito"].map((font) =>
+        document.fonts.load(font, "Été"),
+      ),
+    );
+    const extended = await Promise.all(
+      ["1rem Nunito", "600 1rem 'EB Garamond'"].map((font) => document.fonts.load(font, "Łódź")),
+    );
+    return [...fonts, ...extended].map((faces) => faces.map((face) => face.status));
+  });
+  for (const statuses of loaded) {
+    expect(statuses.length).toBeGreaterThan(0);
+    expect(statuses.every((status) => status === "loaded")).toBe(true);
+  }
+  expect([...origins]).toEqual([new URL(baseURL ?? "").origin]);
+});

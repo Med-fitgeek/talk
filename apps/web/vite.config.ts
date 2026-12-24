@@ -6,7 +6,7 @@ import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
 
 // A manifest holds one colour: the light background. index.html gives the browser both themes.
-const BACKGROUND_COLOR = "#fafafa";
+const BACKGROUND_COLOR = "#ffffff";
 
 export default defineConfig({
   plugins: [
@@ -21,11 +21,12 @@ export default defineConfig({
       filename: "sw.ts",
       // Icons, favicon and apple-touch-icon generated at build time from public/favicon.svg.
       pwaAssets: {
-        // "minimal-2023" without its white margin: the icon fills the home screen tile.
+        // "minimal-2023" without its added margin: the icon fills the home screen tile.
         preset: {
           transparent: { sizes: [64, 192, 512], favicons: [[48, "favicon.ico"]], padding: 0 },
-          maskable: { sizes: [512], padding: 0, resizeOptions: { background: "#111113" } },
-          apple: { sizes: [180], padding: 0, resizeOptions: { background: "#111113" } },
+          // The margin keeps the logo inside the circle a maskable icon may be cut to.
+          maskable: { sizes: [512], padding: 0.2, resizeOptions: { background: "#ffffff" } },
+          apple: { sizes: [180], padding: 0, resizeOptions: { background: "#ffffff" } },
         },
         image: "public/favicon.svg",
         // It would add a single theme-color meta over the two of index.html.
@@ -46,7 +47,7 @@ export default defineConfig({
       },
       injectManifest: {
         // The plugin adds manifest.webmanifest itself; listing it here too breaks precaching.
-        globPatterns: ["**/*.{js,css,html,svg,png,ico}"],
+        globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2}"],
       },
     }),
   ],
