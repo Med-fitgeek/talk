@@ -305,8 +305,8 @@ export const fr = {
       vocabulaire: "Découvrir un nouveau mot",
       figures: "Découvrir une nouvelle figure",
     },
-    discoverLater: (days: number) =>
-      `${days === 1 ? "Au plus tôt demain" : `Au plus tôt dans ${String(days)} jours`} : une seule nouvelle notion par jour.`,
+    discoverTomorrow: (perDay: number) =>
+      `Tu as fait tes ${String(perDay)} découvertes du jour. Tu pourras en faire d'autres demain.`,
     discoveryTitle: "Découvrir",
     discovered: "Découverte faite.",
     stepCardsDone: "Cartes de cette étape terminées.",

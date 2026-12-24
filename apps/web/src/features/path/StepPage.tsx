@@ -1,5 +1,6 @@
 import {
   cardsLeftToday,
+  DAILY_DISCOVERIES,
   discovery,
   FRAMEWORK_STEPS,
   type ItemStatus,
@@ -90,7 +91,7 @@ export function StepPage(props: StepPageProps) {
   );
 }
 
-/** The step's main exercise, its due cards, and the day's new notion when it belongs here. */
+/** The step's main exercise, its due cards, and a new notion while the day allows one. */
 function Training({ step, category, states, items, log, onTrain }: StepPageProps) {
   const now = new Date();
   const itemIds = step.kind === "level" ? step.items.map(({ item }) => item.id) : [step.id];
@@ -166,7 +167,9 @@ function Training({ step, category, states, items, log, onTrain }: StepPageProps
         )}
       </div>
       {!fresh && due === 0 && <p className="hint">{left === 0 ? t.dayCapReached : t.noCardDue}</p>}
-      {fresh && next?.kind === "later" && <p className="hint">{t.discoverLater(next.days)}</p>}
+      {fresh && next?.kind === "tomorrow" && (
+        <p className="hint">{t.discoverTomorrow(DAILY_DISCOVERIES)}</p>
+      )}
     </>
   );
 }

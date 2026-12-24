@@ -20,6 +20,7 @@ import {
   recordSessionAttempt,
   recordSessionCard,
   warmupLeft,
+  withoutSpentNotion,
 } from "@talk/engine";
 import type {
   AnswerMode,
@@ -223,18 +224,21 @@ export function SessionScreen({
     if (!session || busy.current) return;
     busy.current = true;
     try {
-      const { steps } = session.plan;
-      let index = nextStep(session.plan, { online, skipped: skipped.current });
+      // A notion discovered in the path since the plan was made is not offered again.
+      const plan = withoutSpentNotion(session.plan, { items, states, now: now() });
+      if (plan !== session.plan) await record(() => ({ plan }));
+      const { steps } = plan;
+      let index = nextStep(plan, { online, skipped: skipped.current });
       let step = index === null ? undefined : steps[index];
       while (index !== null && step && !hasContent(step)) {
         skipped.current.add(index);
-        index = nextStep(session.plan, { online, skipped: skipped.current });
+        index = nextStep(plan, { online, skipped: skipped.current });
         step = index === null ? undefined : steps[index];
       }
       if (!step) {
         setRunning(null);
         // Offline, steps may be left: they wait for the network.
-        if (nextStep(session.plan, { online: true, skipped: skipped.current }) === null) {
+        if (nextStep(plan, { online: true, skipped: skipped.current }) === null) {
           setClosing(true);
           document.documentElement.scrollTop = 0;
           await record(() => ({ endedAt: now() }));
@@ -444,7 +448,7 @@ export function SessionScreen({
     today.status === "new"
       ? compose(sessions)
       : today.status === "resume"
-        ? today.session.plan
+        ? withoutSpentNotion(today.session.plan, { items, states, now: now() })
         : null;
   // Offline, only reviews that are left can be done.
   const blocked =
