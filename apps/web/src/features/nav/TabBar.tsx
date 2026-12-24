@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 import { messages } from "../../i18n/index.ts";
 
 export const VIEWS = ["today", "path", "progress", "settings"] as const;
@@ -15,6 +17,11 @@ const ICONS: Record<View, string> = {
 export function TabBar({ view, onOpen }: { view: View; onOpen: (target: View) => void }) {
   return (
     <nav className="tab-bar" aria-label={messages.nav.label}>
+      <span
+        className="tab-line"
+        style={{ "--tab": VIEWS.indexOf(view) } as CSSProperties}
+        aria-hidden="true"
+      />
       {VIEWS.map((target) => (
         <button
           key={target}
