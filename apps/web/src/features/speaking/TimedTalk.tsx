@@ -237,6 +237,10 @@ export function TimedTalk({
           fraction={1 - elapsedMs / time(answering).targetMs}
           label={shared.timerLabel}
           text={timerText(answering, elapsedMs, time(answering).targetMs)}
+          // Not past the target, where the talk goes on without a countdown.
+          late={
+            elapsedMs < time(answering).targetMs && time(answering).targetMs - elapsedMs <= 5000
+          }
         />
       )}
       <p className="tags">{imposed}</p>

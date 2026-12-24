@@ -10,7 +10,7 @@ export function CheckIcon() {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d="M5 13l4 4L19 7" />
+      <path d="M5 13l4 4L19 7" pathLength="1" />
     </svg>
   );
 }

@@ -377,7 +377,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
               />
             )}
             {view === "settings" && (
-              <>
+              <div className="cascade">
                 <h1 className="page-title">{messages.settings.title}</h1>
                 <h2 className="group-title">{messages.settings.session}</h2>
                 <div className="group">
@@ -400,7 +400,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
                 </div>
                 <DataSettings store={store} />
                 <p className="hint">{messages.status.install}</p>
-              </>
+              </div>
             )}
             <TabBar view={view} onOpen={open} />
           </>
