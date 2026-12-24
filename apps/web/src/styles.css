@@ -302,13 +302,7 @@ textarea {
 
 .their-line.quoted,
 .model-answers p {
-  margin: 0.5rem 0 0;
-  padding: 0.25rem 0 0.25rem 1rem;
-  border-left: 2px solid var(--accent);
-  font-family: var(--font-title);
-  font-size: 1.3125rem;
-  font-weight: 500;
-  line-height: 1.35;
+  font-style: italic;
 }
 
 .their-line.quoted::before,
@@ -548,6 +542,12 @@ textarea {
 
 .model-answers p {
   margin: 0.25rem 0 0;
+  padding: 0.25rem 0 0.25rem 1rem;
+  border-left: 2px solid var(--accent);
+  font-family: var(--font-title);
+  font-size: 1.3125rem;
+  font-weight: 500;
+  line-height: 1.35;
 }
 
 .field-hint {
