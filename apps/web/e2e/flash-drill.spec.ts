@@ -62,6 +62,9 @@ test("a written flash drill runs from the situation to the streamed feedback", a
 
   await expect(page.locator(".their-line")).toBeVisible();
   await expect(page.getByRole("timer")).toBeVisible();
+  // design.md: the other's line is an italic quote, smaller while typing, then 27px.
+  await expect(page.locator(".their-line")).toHaveCSS("font-style", "italic");
+  await expect(page.locator(".their-line")).toHaveCSS("font-size", "24px");
   await page
     .getByRole("textbox", { name: "Ta réponse" })
     .fill("Je reformule : tu parles du délai ?");
@@ -72,6 +75,8 @@ test("a written flash drill runs from the situation to the streamed feedback", a
 
   await expect(page.getByRole("heading", { name: "Feedback" })).toBeVisible();
   await expect(page.getByText("Je reformule : tu parles du délai ?")).toBeVisible();
+  await expect(page.locator(".their-line")).toHaveCSS("font-size", "27px");
+  await expect(page.locator(".model-answers p").first()).toHaveCSS("font-style", "italic");
   await page.getByText("Pourquoi ces notes").click();
   await expect(page.getByText("Ferme et courtois.")).toBeVisible();
   await expect(page.getByText("Tu parles de quel délai ?")).toBeVisible();
