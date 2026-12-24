@@ -304,6 +304,12 @@ textarea {
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .their-line {
+    animation: none;
+  }
+}
+
 .timer {
   margin: 0;
   font-weight: 800;
