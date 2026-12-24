@@ -98,15 +98,17 @@ describe("composeSession (F-50)", () => {
 
   test("ten cards a day: those already answered today count (pedagogy.md)", () => {
     const states = words.flatMap((w) => wordSeen(w.id.slice("word.".length)));
-    const log = Array.from({ length: 7 }, (_, i) => ({
+    const line = (i: number, reviewedAt: Date) => ({
       itemId: `word.x${String(i)}`,
       cardType: "definition-to-word",
-      reviewedAt: tuesday,
-    }));
+      reviewedAt,
+    });
+    // Seven cards known since the day before, then reviewed on the day of the session.
+    const before = Array.from({ length: 7 }, (_, i) => line(i, monday));
+    const log = [...before, ...before.map((_, i) => line(i, tuesday))];
     const warmup = step(compose({ states, log }), "warmup");
     expect(warmup?.kind === "warmup" && warmup.cards).toHaveLength(3);
-    const yesterday = log.map((line) => ({ ...line, reviewedAt: monday }));
-    const full = step(compose({ states, log: yesterday }), "warmup");
+    const full = step(compose({ states, log: before }), "warmup");
     expect(full?.kind === "warmup" && full.cards).toHaveLength(8);
   });
 

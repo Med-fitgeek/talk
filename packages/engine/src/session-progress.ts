@@ -8,14 +8,21 @@ import { parisDayOf } from "./review.ts";
 /** pedagogy.md: cards a day at most. */
 const DAILY_CARDS = 10;
 
-/** How many cards may still be reviewed today; the new notion's cards come on top. */
+/**
+ * How many cards may still be reviewed today. Those of a notion discovered today come on top
+ * (pedagogy.md): an item whose first answer of all is today's. `log` is the whole history.
+ */
 export function cardsLeftToday(
   log: readonly Pick<ReviewLogData, "itemId" | "cardType" | "reviewedAt">[],
   now: Date,
 ): number {
   const today = parisDayOf(now);
-  const answered = new Set(log.filter((line) => parisDayOf(line.reviewedAt) === today).map(keyOf));
-  return Math.max(0, DAILY_CARDS - answered.size);
+  const isToday = (line: (typeof log)[number]) => parisDayOf(line.reviewedAt) === today;
+  const known = new Set(log.filter((line) => !isToday(line)).map((line) => line.itemId));
+  const reviewed = new Set(
+    log.filter((line) => isToday(line) && known.has(line.itemId)).map(keyOf),
+  );
+  return Math.max(0, DAILY_CARDS - reviewed.size);
 }
 
 function keyOf({ itemId, cardType }: CardRef): string {
