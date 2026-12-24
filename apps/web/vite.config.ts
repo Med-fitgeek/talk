@@ -24,9 +24,10 @@ export default defineConfig({
         // "minimal-2023" without its added margin: the icon fills the home screen tile.
         preset: {
           transparent: { sizes: [64, 192, 512], favicons: [[48, "favicon.ico"]], padding: 0 },
-          // The margin keeps the logo inside the circle a maskable icon may be cut to.
-          maskable: { sizes: [512], padding: 0.2, resizeOptions: { background: "#ffffff" } },
-          apple: { sizes: [180], padding: 0, resizeOptions: { background: "#ffffff" } },
+          // The drawing already holds in the circle a maskable icon may be cut to, and its own
+          // background reaches the edges: a margin would show as a square.
+          maskable: { sizes: [512], padding: 0, resizeOptions: { background: "#0e0d0b" } },
+          apple: { sizes: [180], padding: 0, resizeOptions: { background: "#0e0d0b" } },
         },
         image: "public/favicon.svg",
         // It would add a single theme-color meta over the two of index.html.
