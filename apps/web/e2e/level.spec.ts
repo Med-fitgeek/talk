@@ -34,7 +34,7 @@ test("level 2 opens after the tenth graded drill, and survives export and import
   // Said on "Aujourd'hui" only, never over an exercise.
   await expect(opened).toBeHidden();
   await leaveExercise(page);
-  await page.getByRole("button", { name: "Aujourd'hui" }).click();
+  await page.getByRole("button", { name: "Accueil" }).click();
   await expect(opened).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/level-opened.png` });
   await opened.getByRole("button", { name: "Compris" }).click();

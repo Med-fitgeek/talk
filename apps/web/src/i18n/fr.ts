@@ -172,7 +172,7 @@ export const fr = {
   },
   nav: {
     label: "Navigation",
-    today: "Aujourd'hui",
+    today: "Accueil",
     path: "Parcours",
     progress: "Progression",
     settings: "Réglages",

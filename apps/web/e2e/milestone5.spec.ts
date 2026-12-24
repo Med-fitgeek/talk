@@ -69,7 +69,7 @@ test("joute, notebook, level 2 and a disputed evaluation, all in writing", async
   // Said on "Aujourd'hui" only, never over an exercise.
   await expect(opened).toBeHidden();
   await leaveExercise(page);
-  await page.getByRole("button", { name: "Aujourd'hui" }).click();
+  await page.getByRole("button", { name: "Accueil" }).click();
   await expect(opened).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/m5-feedback.png`, fullPage: true });
   await opened.getByRole("button", { name: "Compris" }).click();

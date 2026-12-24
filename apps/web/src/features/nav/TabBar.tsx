@@ -1,27 +1,15 @@
-import type { ReactNode } from "react";
-
 import { messages } from "../../i18n/index.ts";
 
 export const VIEWS = ["today", "path", "progress", "settings"] as const;
 export type View = (typeof VIEWS)[number];
 
-const ICONS: Record<View, ReactNode> = {
-  today: <path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
-  path: (
-    <>
-      <circle cx="6" cy="19" r="2.5" />
-      <circle cx="18" cy="5" r="2.5" />
-      <path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5" />
-    </>
-  ),
-  progress: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
-  settings: (
-    <>
-      <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
-      <circle cx="16" cy="7" r="2" />
-      <circle cx="8" cy="17" r="2" />
-    </>
-  ),
+// Line icons: a temple, a winding path, three columns, two sliders.
+const ICONS: Record<View, string> = {
+  today: "M3 8.5 12 3l9 5.5H3zM5.5 11.5v6M10 11.5v6M14 11.5v6M18.5 11.5v6M3 20.5h18",
+  path: "M8 19h8a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h8M6 19h.1M18 5h.1",
+  progress:
+    "M2.8 13h4.4M3.8 13v7M6.2 13v7M9.8 9h4.4M10.8 9v11M13.2 9v11M16.8 4h4.4M17.8 4v16M20.2 4v16M2 20.5h20",
+  settings: "M4 8h10M18 8h2M4 16h2M10 16h10M14 6v4M6 14v4",
 };
 
 export function TabBar({ view, onOpen }: { view: View; onOpen: (target: View) => void }) {
@@ -40,12 +28,12 @@ export function TabBar({ view, onOpen }: { view: View; onOpen: (target: View) =>
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2"
+            strokeWidth="1.6"
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"
           >
-            {ICONS[target]}
+            <path d={ICONS[target]} />
           </svg>
           {messages.nav[target]}
         </button>

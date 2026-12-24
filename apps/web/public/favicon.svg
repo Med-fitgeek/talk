@@ -1,5 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#111113"/>
-  <path d="M126 128h148a56 56 0 0 1 56 56v38a56 56 0 0 1-56 56H166a56 56 0 0 1-56-56v-78a16 16 0 0 1 16-16z" fill="#fff"/>
-  <path d="M238 234h108a56 56 0 0 1 56 56v78a16 16 0 0 1-16 16H238a56 56 0 0 1-56-56v-38a56 56 0 0 1 56-56z" fill="#b8a4ff" stroke="#111113" stroke-width="18"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 312 312">
+  <rect width="312" height="312" fill="#FFFFFF"/>
+  <path d="M58 46H190L208 64V150L190 168H104L66 198L74 168H58L40 150V64Z" fill="#1C1A17" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M72 80H174M72 104H150" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/>
+  <path d="M132 108H250L272 130V216L250 238H240L248 270L206 238H132L110 216V130Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="16" stroke-linejoin="round"/>
+  <path d="M132 108H250L272 130V216L250 238H240L248 270L206 238H132L110 216V130Z" fill="#7A5A24" stroke="#5E4318" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M142 154H240M142 180H240M142 206H200" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/>
 </svg>

@@ -264,7 +264,7 @@ describe("privacy notice (F-05)", () => {
     await waitFor(async () => {
       expect(await store.listReviewLogs()).toHaveLength(1);
     });
-    fireEvent.click(screen.getByRole("button", { name: "Aujourd'hui" }));
+    fireEvent.click(screen.getByRole("button", { name: "Accueil" }));
     expect(await screen.findByText("1 jour d'affilée.")).toBeInTheDocument();
   });
 
