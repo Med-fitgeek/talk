@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 312 312">
-  <rect width="312" height="312" fill="#FFFFFF"/>
-  <path d="M58 46H190L208 64V150L190 168H104L66 198L74 168H58L40 150V64Z" fill="#1C1A17" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M72 80H174M72 104H150" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/>
-  <path d="M132 108H250L272 130V216L250 238H240L248 270L206 238H132L110 216V130Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="16" stroke-linejoin="round"/>
-  <path d="M132 108H250L272 130V216L250 238H240L248 270L206 238H132L110 216V130Z" fill="#8A5F14" stroke="#62430A" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M142 154H240M142 180H240M142 206H200" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><linearGradient id="g" x1="80" y1="40" x2="430" y2="480" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8A5F14"/><stop offset=".3" stop-color="#D9B36C"/><stop offset=".48" stop-color="#FBE9B4"/><stop offset=".68" stop-color="#C89B45"/><stop offset="1" stop-color="#7A5310"/></linearGradient><radialGradient id="bg" cx="256" cy="190" r="400" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2A261F"/><stop offset="1" stop-color="#0E0D0B"/></radialGradient></defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<!-- Slightly smaller than the mockup, so that its corners stay inside the circle a maskable icon may be cut to (radius 40%). -->
+<g transform="translate(256 256) scale(.95) translate(-256 -256)">
+<rect x="128" y="88" width="256" height="20" rx="3" fill="url(#g)"/><path d="M256 132H372C420 132 428 206 384 214C350 220 334 178 362 168C382 162 394 184 378 190" fill="none" stroke="url(#g)" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/><path d="M256 132H140C92 132 84 206 128 214C162 220 178 178 150 168C130 162 118 184 134 190" fill="none" stroke="url(#g)" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/><rect x="220" y="156" width="13" height="236" rx="6" fill="url(#g)"/><rect x="250" y="156" width="13" height="236" rx="6" fill="url(#g)"/><rect x="280" y="156" width="13" height="236" rx="6" fill="url(#g)"/><rect x="196" y="400" width="120" height="16" rx="4" fill="url(#g)"/><rect x="170" y="424" width="172" height="20" rx="3" fill="url(#g)"/>
+</g>
 </svg>
