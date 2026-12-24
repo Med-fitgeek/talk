@@ -1,6 +1,6 @@
 import { type ReviewState, type Reviews, createReviews } from "@talk/engine";
 import type { CorpusEntry, Profile, ReviewLogData } from "@talk/shared";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -89,11 +89,14 @@ afterEach(async () => {
 function Harness({
   entries = corpus,
   api = client,
+  known = [],
 }: {
+  /** Cards already stored when the screen opens. */
+  known?: ReviewState[];
   entries?: CorpusEntry[];
   api?: typeof client | NonNullable<Parameters<typeof SessionScreen>[0]["client"]>;
 }) {
-  const [states, setStates] = useState<ReviewState[]>([]);
+  const [states, setStates] = useState<ReviewState[]>(known);
   const [log, setLog] = useState<ReviewLogData[]>([]);
   return (
     <SessionScreen
@@ -215,6 +218,43 @@ describe("daily session (F-50)", () => {
     await click("Reprendre la session");
     expect(await screen.findByText("Repartie : 1 sur 4")).toBeInTheDocument();
   });
+});
+
+const word: CorpusEntry = {
+  ...base,
+  id: "word.jalon",
+  kind: "word",
+  module: "vocabulaire",
+  form: "jalon",
+  theme: "projet",
+  partOfSpeech: "nom",
+  register: "professionnel",
+  definition: "Une étape repérée.",
+  nuances: [],
+  examples: ["Un jalon."],
+  commonMistakes: [],
+};
+
+test("a resumed session drops its notion once another one was discovered (T10.1)", async () => {
+  const entries = [...corpus, word];
+  render(<Harness entries={entries} />);
+  await click("Commencer la session");
+  await click("Commencer");
+  await click("Quitter la session");
+  expect(screen.getByText("Échauffement")).toBeInTheDocument();
+  cleanup();
+
+  const now = new Date();
+  const found = {
+    ...reviews.newReviewState({ itemId: word.id, cardType: "definition-to-word", now }),
+    firstReviewedAt: now,
+  };
+  render(<Harness entries={entries} known={[found]} />);
+  await screen.findByRole("button", { name: "Reprendre la session" });
+  expect(screen.queryByText("Échauffement")).not.toBeInTheDocument();
+  await click("Reprendre la session");
+  // Straight to the drills: no sheet of the notion.
+  await screen.findByRole("button", { name: "Lancer le drill" });
 });
 
 describe("daily session with a joute (ADR 0013)", () => {

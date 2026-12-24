@@ -156,21 +156,26 @@ describe("privacy notice (F-05)", () => {
   test("ten cards a day on the paths too, after a reload (T4.1b)", async () => {
     const store = new DexieStore(db);
     await store.updateProfile({ privacyAcknowledgedAt: new Date() });
-    for (let i = 0; i < 10; i++) {
+    // Each card was first answered on the 1st, then again today.
+    const introduced = new Date("2026-12-01T08:00:00Z");
+    for (const [i, reviewedAt] of Array.from({ length: 10 }, (_, i) => [
+      [i, introduced] as const,
+      [i, new Date()] as const,
+    ]).flat()) {
       await store.recordCardReview(
         {
           itemId: `word.x${String(i)}`,
           cardType: "definition-to-word",
           fsrs: { dueAt: new Date(), reps: 1, lapses: 0, state: 2 },
           status: "learning",
-          firstReviewedAt: new Date("2026-12-01T08:00:00Z"),
+          firstReviewedAt: introduced,
           validProductions: [],
           lastFailedAt: null,
         },
         {
           itemId: `word.x${String(i)}`,
           cardType: "definition-to-word",
-          reviewedAt: new Date(),
+          reviewedAt,
           success: true,
           firstPresentation: false,
         },

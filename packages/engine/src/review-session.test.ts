@@ -1,7 +1,7 @@
-import type { CorpusEntry } from "@talk/shared";
+import type { CorpusEntry, SessionPlan } from "@talk/shared";
 import { beforeAll, describe, expect, test } from "vitest";
 
-import { discovery, planItemReviews, planReviews } from "./review-session.ts";
+import { discovery, planItemReviews, planReviews, withoutSpentNotion } from "./review-session.ts";
 import { type ReviewGrade, type Reviews, createReviews } from "./review.ts";
 
 type Item = Extract<CorpusEntry, { kind: "framework" | "technique" | "word" | "figure" }>;
@@ -189,38 +189,84 @@ describe("planItemReviews: the due cards of one step (T6.3c)", () => {
   });
 });
 
-describe("discovery: when a step's next notion comes (T6.3c)", () => {
+describe("discovery: up to three a day, on any open step (T10.1, ADR 0018)", () => {
   const of = (ids: string[], states: ReturnType<typeof seen>[] = [], now = monday) =>
     discovery({ items, states, now, itemIds: new Set(ids) });
+  const taken = (itemId: string, at = monday) => seen(itemId, "example-to-technique", at);
 
-  test("today, when it is the notion the daily rule picks", () => {
-    expect(of(["technique.reformuler"])).toEqual({
+  test("the next item of the step, whatever the daily rule would pick", () => {
+    expect(of(["technique.recadrer"])).toEqual({ kind: "today", itemId: "technique.recadrer" });
+    expect(of(["figure.litote"])).toEqual({ kind: "today", itemId: "figure.litote" });
+  });
+
+  test("words and figures keep their order inside a step", () => {
+    const ids = ["word.etayer", "word.elaborer"];
+    expect(of(ids)).toEqual({ kind: "today", itemId: "word.elaborer" });
+    expect(of(ids, wordSeen("word.elaborer", monday))).toEqual({
       kind: "today",
-      itemId: "technique.reformuler",
-    });
-    expect(of(["word.elaborer", "word.etayer"], [], monday)).toEqual({
-      kind: "later",
-      days: 1,
+      itemId: "word.etayer",
     });
   });
 
-  test("counts one notion a day, the kinds taking turns", () => {
-    // reformuler, elaborer, litote, recadrer, etayer.
-    expect(of(["figure.litote"])).toEqual({ kind: "later", days: 2 });
-    expect(of(["technique.recadrer"])).toEqual({ kind: "later", days: 3 });
+  test("a third one is offered, a fourth waits for tomorrow", () => {
+    const two = [taken("technique.reformuler"), ...wordSeen("word.elaborer", monday)];
+    expect(of(["figure.litote"], two)).toEqual({ kind: "today", itemId: "figure.litote" });
+    const three = [...two, taken("technique.recadrer")];
+    expect(of(["figure.litote"], three)).toEqual({ kind: "tomorrow" });
+    expect(of(["figure.litote"], three, tuesday)).toEqual({
+      kind: "today",
+      itemId: "figure.litote",
+    });
   });
 
-  test("not before tomorrow once today's notion was taken", () => {
-    const taken = [seen("technique.reformuler", "example-to-technique", monday)];
-    expect(of(["word.elaborer"], taken)).toEqual({ kind: "later", days: 1 });
-    expect(of(["word.elaborer"], taken, tuesday)).toEqual({
-      kind: "today",
-      itemId: "word.elaborer",
-    });
+  test("counts the day in Paris", () => {
+    const lateSunday = new Date("2026-12-20T23:30:00Z"); // Monday in Paris.
+    const states = ["technique.reformuler", "technique.recadrer"].map((id) =>
+      taken(id, lateSunday),
+    );
+    states.push(...wordSeen("word.elaborer", lateSunday));
+    expect(of(["figure.litote"], states)).toEqual({ kind: "tomorrow" });
   });
 
   test("nothing once every item of the step was presented", () => {
-    const taken = [seen("technique.reformuler", "example-to-technique", sunday)];
-    expect(of(["technique.reformuler"], taken)).toBeNull();
+    expect(of(["technique.reformuler"], [taken("technique.reformuler", sunday)])).toBeNull();
+  });
+});
+
+describe("the session's notion after a discovery (T10.1)", () => {
+  const cardTypes = ["definition-to-word", "word-to-definition"];
+  const plan: SessionPlan = {
+    minutes: 10,
+    steps: [
+      {
+        kind: "warmup",
+        cards: [],
+        newItem: { itemId: "word.elaborer", cardTypes },
+        done: [],
+      },
+    ],
+  };
+  const notion = (of: SessionPlan) => (of.steps[0]?.kind === "warmup" ? of.steps[0].newItem : null);
+  const spent = (states: ReturnType<typeof seen>[], now = monday) =>
+    withoutSpentNotion(plan, { items, states, now });
+
+  test("stays while nothing was discovered today", () => {
+    expect(spent([])).toBe(plan);
+    expect(spent(wordSeen("word.etayer", sunday))).toBe(plan);
+  });
+
+  test("goes once anything was discovered today, the notion itself included", () => {
+    expect(notion(spent(wordSeen("word.etayer", monday)))).toBeNull();
+    expect(notion(spent(wordSeen("word.elaborer", monday)))).toBeNull();
+  });
+
+  test("stays once the session has started on it", () => {
+    const step = plan.steps[0] as Extract<SessionPlan["steps"][number], { kind: "warmup" }>;
+    const started: SessionPlan = {
+      ...plan,
+      steps: [{ ...step, done: [{ itemId: "word.elaborer", cardType: "definition-to-word" }] }],
+    };
+    const states = wordSeen("word.elaborer", monday);
+    expect(withoutSpentNotion(started, { items, states, now: monday })).toBe(started);
   });
 });

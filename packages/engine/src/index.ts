@@ -49,8 +49,10 @@ export {
   type ReviewItem,
   type ReviewPlan,
   planItemReviews,
+  DAILY_DISCOVERIES,
   type Discovery,
   discovery,
+  withoutSpentNotion,
   planReviews,
 } from "./review-session.ts";
 export {

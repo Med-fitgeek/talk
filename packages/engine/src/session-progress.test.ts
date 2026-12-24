@@ -97,18 +97,38 @@ describe("nextStep", () => {
 });
 
 describe("cardsLeftToday", () => {
+  const now = new Date("2026-12-22T10:00:00Z");
+  const before = new Date("2026-12-19T12:00:00Z");
+  const line = (itemId: string, reviewedAt: Date, cardType?: string) => ({
+    ...card(itemId, cardType),
+    reviewedAt,
+  });
+  /** A card of an item known before, answered again. */
+  const review = (itemId: string, at = now) => [line(itemId, before), line(itemId, at)];
+
   test("ten a day, each card counted once, by Paris day", () => {
-    const now = new Date("2026-12-22T10:00:00Z");
-    const line = (itemId: string, reviewedAt: Date) => ({ ...card(itemId), reviewedAt });
     expect(cardsLeftToday([], now)).toBe(10);
     const log = [
+      ...review("word.a"),
       line("word.a", now),
-      line("word.a", now),
-      line("word.b", new Date("2026-12-21T23:30:00Z")),
-      line("word.c", new Date("2026-12-21T12:00:00Z")),
+      // Already the 22nd in Paris, then the 21st.
+      ...review("word.b", new Date("2026-12-21T23:30:00Z")),
+      ...review("word.c", new Date("2026-12-21T12:00:00Z")),
     ];
     expect(cardsLeftToday(log, now)).toBe(8);
-    const many = Array.from({ length: 12 }, (_, i) => line(`word.${String(i)}`, now));
+    const many = Array.from({ length: 12 }, (_, i) => review(`word.${String(i)}`)).flat();
     expect(cardsLeftToday(many, now)).toBe(0);
+  });
+
+  test("the cards of a notion discovered today come on top (T10.1)", () => {
+    const discovered = ["word.a", "word.b", "word.c"].flatMap((id) => [
+      line(id, now),
+      line(id, now, "word-to-definition"),
+    ]);
+    expect(cardsLeftToday(discovered, now)).toBe(10);
+    expect(cardsLeftToday([...discovered, ...review("word.d")], now)).toBe(9);
+    // The next day they are reviews like any other.
+    const tomorrow = new Date("2026-12-23T10:00:00Z");
+    expect(cardsLeftToday([...discovered, line("word.a", tomorrow)], tomorrow)).toBe(9);
   });
 });

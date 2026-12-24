@@ -24,14 +24,18 @@ export function SessionCard({
   disabled: boolean;
   onStart: () => void;
 }) {
+  // A warm-up whose only notion was discovered in the path since has nothing to show.
+  const planned = plan.steps.filter(
+    (step) => step.kind !== "warmup" || step.cards.length > 0 || step.newItem !== null,
+  );
   // Offline, only the reviews are done.
-  const steps = online ? plan.steps : plan.steps.filter((step) => step.kind === "warmup");
+  const steps = online ? planned : planned.filter((step) => step.kind === "warmup");
   return (
     <section className="card hero" aria-labelledby="session-title">
       <h2 id="session-title">{online ? t.title : t.reviewsTitle}</h2>
       {resumed ? (
         // The closing is the last step.
-        <p>{t.progress(plan.steps.filter(isStepDone).length, plan.steps.length + 1)}</p>
+        <p>{t.progress(planned.filter(isStepDone).length, planned.length + 1)}</p>
       ) : (
         online && <p>{t.duration(minutes)}</p>
       )}

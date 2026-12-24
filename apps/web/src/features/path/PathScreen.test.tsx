@@ -306,12 +306,31 @@ test("the day's notion is discovered from its step, without a detour (T6.3c)", (
   expect(screen.getByText("Nouveau cadre")).toBeInTheDocument();
 });
 
-test("a step to discover says when its turn comes (T6.3c)", () => {
+test("any step to discover offers it, not only the day's pick (T10.1)", () => {
   renderPaths();
   open(/^Repartie$/);
-  // Behind the framework of the day.
-  open(/Reformuler/);
-  expect(screen.getByRole("article")).toHaveTextContent("Au plus tôt demain");
+  open(/Silence assumé/);
+  expect(screen.getByRole("button", { name: "Découvrir" })).toBeEnabled();
+});
+
+test("a fourth discovery of the day waits for tomorrow (T10.1)", () => {
+  const today = (itemId: string, cardType = "example-to-technique") => ({
+    ...stateOf(itemId, "learning"),
+    cardType,
+    firstReviewedAt: new Date(),
+  });
+  renderPaths({
+    states: [
+      today("technique.reformuler"),
+      today("technique.silence-assume"),
+      today(word.id, "definition-to-word"),
+    ],
+  });
+  open(/^Structuration$/);
+  open(/Trois temps/);
+  expect(screen.getByRole("article")).toHaveTextContent(
+    "Tu as fait tes 3 découvertes du jour. Tu pourras en faire d'autres demain.",
+  );
   expect(screen.queryByRole("button", { name: "Découvrir" })).not.toBeInTheDocument();
 });
 

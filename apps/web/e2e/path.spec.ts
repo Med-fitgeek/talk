@@ -43,9 +43,9 @@ test("the paths open offline and every open step can be read", async ({ page, co
     "Marquer une pause volontaire",
   );
   await fits(page);
-  // T6.3c: behind the framework of the day, nothing to train yet.
+  // T10.1: nothing to train yet, but any step to discover offers it.
   await expect(page.getByRole("button", { name: "Drill à technique imposée" })).toBeDisabled();
-  await expect(page.getByText(/Au plus tôt dans \d+ jours/)).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Découvrir" })).toBeVisible();
   await shot(page, "technique");
   await shot(page, "technique-full", true);
   // The panel closes on Escape, on its backdrop and on its cross.

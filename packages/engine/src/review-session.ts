@@ -1,6 +1,6 @@
 // Today's review cards for frameworks, techniques, words and figures (specs/docs/pedagogy.md, "Composition
 // d'une session quotidienne").
-import type { CorpusEntry } from "@talk/shared";
+import type { CorpusEntry, SessionPlan } from "@talk/shared";
 
 import { EXAMPLE_TO_FIGURE, FIGURE_TO_DEFINITION } from "./figure-review.ts";
 import { FRAMEWORK_STEPS } from "./framework-review.ts";
@@ -161,14 +161,20 @@ export function planItemReviews({
   };
 }
 
-export type Discovery =
-  | { kind: "today"; itemId: string }
-  /** At the earliest: one new notion a day, on the days the learner takes one. */
-  | { kind: "later"; days: number };
+/** New notions a day, the session's included (ADR 0018); a setting, to revisit with use. */
+export const DAILY_DISCOVERIES = 3;
+
+/** How many items on offer were first shown today (Paris). */
+function discoveredToday(introducedAt: ReadonlyMap<string, Date>, now: Date): number {
+  const today = parisDayOf(now);
+  return [...introducedAt.values()].filter((at) => parisDayOf(at) === today).length;
+}
+
+export type Discovery = { kind: "today"; itemId: string } | { kind: "tomorrow" };
 
 /**
- * When the next new notion among `itemIds` comes, by the order the daily rule will follow; null
- * when all were presented.
+ * The next new notion among `itemIds`, in their order of introduction, while the day allows one
+ * more; null when all were presented.
  */
 export function discovery({
   itemIds,
@@ -181,16 +187,35 @@ export function discovery({
   states: readonly ReviewState[];
   now: Date;
 }): Discovery | null {
-  const introducedAt = new Map(introductions(items, states).introducedAt);
-  const startedToday = introducedOn(parisDayOf(now), introducedAt);
-  // Plays the coming introductions one after the other.
-  for (let ahead = 0; ; ahead++) {
-    const next = nextItem(items, introducedAt);
-    if (next === null) return null;
-    if (itemIds.has(next)) {
-      const days = ahead + (startedToday ? 1 : 0);
-      return days === 0 ? { kind: "today", itemId: next } : { kind: "later", days };
-    }
-    introducedAt.set(next, new Date(now.getTime() + ahead));
-  }
+  const { introducedAt } = introductions(items, states);
+  const next = items.find((item) => itemIds.has(item.id) && !introducedAt.has(item.id));
+  if (!next) return null;
+  return discoveredToday(introducedAt, now) < DAILY_DISCOVERIES
+    ? { kind: "today", itemId: next.id }
+    : { kind: "tomorrow" };
+}
+
+/**
+ * The session offers no notion once one was discovered today, even if its plan was made before
+ * (pedagogy.md). A notion it has started on stays. The same plan when nothing changes.
+ */
+export function withoutSpentNotion(
+  plan: SessionPlan,
+  {
+    items,
+    states,
+    now,
+  }: { items: readonly ReviewItem[]; states: readonly ReviewState[]; now: Date },
+): SessionPlan {
+  const spent = (step: SessionPlan["steps"][number]) =>
+    step.kind === "warmup" &&
+    step.newItem !== null &&
+    !step.done.some((card) => card.itemId === step.newItem?.itemId) &&
+    discoveredToday(introductions(items, states).introducedAt, now) > 0;
+  if (!plan.steps.some(spent)) return plan;
+  return {
+    ...plan,
+    // The step stays in its place, even left empty: an empty one is done.
+    steps: plan.steps.map((step) => (spent(step) ? { ...step, newItem: null } : step)),
+  };
 }
