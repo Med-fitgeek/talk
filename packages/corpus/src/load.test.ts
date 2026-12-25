@@ -57,6 +57,7 @@ level: 1
 version: 1
 status: ${status}
 ${status === "validated" ? "validatedBy: agent\nvalidatedAt: 2026-12-20\n" : ""}register: pro-assertif
+setting: travail
 context: Réunion d'équipe fictive.
 theirLine: "Tu rends toujours tes dossiers en retard."
 suggestedTechniques: [${techniqueId}]
@@ -72,10 +73,10 @@ test("the reference examples in the specs are valid", async () => {
   const files: Record<string, string> = {};
   for (const name of await readdir(join(SPECS_CONTENT, "examples"))) {
     const [kind, ...rest] = basename(name, ".md").split(".");
-    files[`${kind ?? ""}/${rest.join(".")}.md`] = await readFile(
-      join(SPECS_CONTENT, "examples", name),
-      "utf8",
-    );
+    const example = await readFile(join(SPECS_CONTENT, "examples", name), "utf8");
+    // The persona example of the specs predates `setting` (ADR 0019).
+    files[`${kind ?? ""}/${rest.join(".")}.md`] =
+      kind === "persona" ? example.replace(/^register: .*$/m, "$&\nsetting: travail") : example;
   }
   const corpus = await loadCorpus(
     await corpusDir(files, await readFile(join(SPECS_CONTENT, "SOURCES.md"), "utf8")),

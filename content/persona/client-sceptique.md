@@ -11,6 +11,7 @@ sources: [redaction-interne]
 name: "Le client sceptique"
 role: "Responsable achats d'une entreprise cliente fictive, qui évalue ton offre."
 register: pro-assertif
+setting: travail
 hiddenGoal: "Obtenir une remise sans s'engager, en testant ton assurance."
 style: "Poli mais froid, phrases courtes, compare sans cesse avec « d'autres fournisseurs », relance sur le prix."
 aggressiveness: 3

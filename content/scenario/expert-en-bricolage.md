@@ -9,6 +9,7 @@ validatedBy: agent
 validatedAt: 2026-12-23
 sources: [redaction-interne]
 register: humour
+setting: quotidien
 context: "L'étagère que tu as montée penche nettement, et tes invités le remarquent."
 theirLine: "Elle est conçue pour faire glisser les livres vers la sortie ?"
 suggestedTechniques:

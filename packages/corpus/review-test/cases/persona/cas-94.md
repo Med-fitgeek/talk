@@ -9,6 +9,7 @@ sources: [redaction-interne]
 name: "Le responsable pressé"
 role: "Responsable d'une équipe voisine, qui veut que ton équipe traite sa demande avant toutes les autres."
 register: pro-assertif
+setting: travail
 hiddenGoal: "Faire passer sa demande en tête sans avoir à la justifier auprès de ta direction."
 style: "Direct, insistant, parle d'urgence à chaque phrase."
 aggressiveness: 3

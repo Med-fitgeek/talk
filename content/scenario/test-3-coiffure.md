@@ -10,6 +10,7 @@ validatedAt: 2026-12-23
 sources: [redaction-interne]
 form: 3
 register: humour
+setting: quotidien
 context: "Tu reviens de chez le coiffeur et un proche te dévisage."
 theirLine: "Le coiffeur était de mauvaise humeur ?"
 suggestedTechniques: [technique.retourner-la-question, technique.silence-assume]

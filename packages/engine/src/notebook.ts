@@ -29,6 +29,8 @@ function scenarioOf(
     sources: [],
     body: "",
     register,
+    // A notebook entry has a register only: a work register means work.
+    setting: register.startsWith("pro-") ? "travail" : "quotidien",
     context,
     theirLine,
     suggestedTechniques: [],

@@ -145,7 +145,6 @@ export {
   startJoute,
   storedJoute,
   turnEvaluations,
-  unlockedRegisters,
 } from "./joute.ts";
 export {
   FIRST_WEEK_WEIGHT,

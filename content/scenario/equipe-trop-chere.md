@@ -9,6 +9,7 @@ validatedBy: agent
 validatedAt: 2026-12-23
 sources: [redaction-interne]
 register: pro-assertif
+setting: travail
 context: "Arbitrage budgétaire entre les équipes d'une entreprise fictive."
 theirLine: "Pourquoi ton équipe coûte plus cher que les autres ?"
 suggestedTechniques:

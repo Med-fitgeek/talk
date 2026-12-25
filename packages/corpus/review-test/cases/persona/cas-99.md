@@ -9,6 +9,7 @@ sources: [redaction-interne]
 name: "Le manager laconique"
 role: "Ton manager, qui veut un point d'avancement."
 register: pro-assertif
+setting: travail
 hiddenGoal: "Savoir si la date tiendra sans lire ton rapport."
 style: "Très bref, veut une réponse en une phrase."
 aggressiveness: 3

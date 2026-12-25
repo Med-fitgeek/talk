@@ -123,7 +123,7 @@ function repartie(input: ComposeSessionInput): SessionStep | null {
     random: () => 0,
   });
   const hasJoute =
-    level >= 2 && pickPersona({ corpus, level, recentPersonaIds: [], random: () => 0 }) !== null;
+    level >= 2 && pickPersona({ corpus, recentPersonaIds: [], random: () => 0 }) !== null;
   if (hasJoute && (lastRepartie !== "joute" || !drill)) {
     return { kind: "repartie", format: "joute", count: 1, done: 0 };
   }

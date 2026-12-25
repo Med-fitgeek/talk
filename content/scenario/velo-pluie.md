@@ -9,6 +9,7 @@ validatedBy: agent
 validatedAt: 2026-12-23
 sources: [redaction-interne]
 register: humour
+setting: quotidien
 context: "Tu arrives trempé après avoir insisté pour venir à vélo."
 theirLine: "Tu es venu à la nage ?"
 suggestedTechniques:

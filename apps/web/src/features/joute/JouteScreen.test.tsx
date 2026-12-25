@@ -15,6 +15,7 @@ const corpus = [
     level: 1,
     status: "validated",
     register: "pro-assertif",
+    setting: "travail",
     name: "Client",
     role: "Un client sceptique.",
     openingLines: [line],

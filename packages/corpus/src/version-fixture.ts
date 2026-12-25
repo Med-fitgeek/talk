@@ -11,7 +11,7 @@ export function version(form = 1, used = figures.slice(0, 10)): Record<string, s
   for (const [i, register] of registers.entries()) {
     const slug = `s${String(form)}-${String(i)}`;
     files[`scenario/${slug}.md`] =
-      `${head("scenario", slug, "repartie")}form: ${String(form)}\nregister: ${register}\ncontext: C.\ntheirLine: T.\nsuggestedTechniques: []\n---\n`;
+      `${head("scenario", slug, "repartie")}form: ${String(form)}\nregister: ${register}\nsetting: travail\ncontext: C.\ntheirLine: T.\nsuggestedTechniques: []\n---\n`;
   }
   for (const i of [0, 1]) {
     const slug = `t${String(form)}-${String(i)}`;

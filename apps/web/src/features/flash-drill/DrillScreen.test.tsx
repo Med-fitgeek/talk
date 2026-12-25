@@ -34,6 +34,7 @@ function scenario(slug: string, theirLine: string): CorpusEntry {
     status: "validated",
     sources: [],
     register: "pro-assertif",
+    setting: "travail",
     context: "Réunion de direction sur un projet complexe.",
     theirLine,
     suggestedTechniques: [],

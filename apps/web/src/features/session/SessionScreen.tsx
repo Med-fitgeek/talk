@@ -231,8 +231,7 @@ export function SessionScreen({
       }
       case "repartie":
         if (step.format === "joute") {
-          const level = profile.levels.repartie;
-          return pickPersona({ corpus, level, recentPersonaIds: [], random }) !== null;
+          return pickPersona({ corpus, recentPersonaIds: [], random }) !== null;
         }
         return (
           pickFlashDrill({

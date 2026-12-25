@@ -11,6 +11,7 @@ sources: [redaction-interne]
 name: "L'oncle qui a un avis sur tout"
 role: "Ton oncle, au repas de famille, qui commente ton travail et tes choix."
 register: informel
+setting: quotidien
 hiddenGoal: "Avoir le dernier mot devant la tablée et s'entendre dire qu'il a raison."
 style: "Fort en voix, généralise à partir d'une anecdote, commence souvent par « De mon temps »."
 aggressiveness: 3
