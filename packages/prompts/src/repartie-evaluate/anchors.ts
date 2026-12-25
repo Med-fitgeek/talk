@@ -18,6 +18,8 @@ export interface Anchor {
   imposedTechniqueId: string | null;
   /** Set on a reply that had to use a figure (ADR 0019); "technique" then grades the figure. */
   imposedFigureId?: string;
+  /** A reply with no chrono (ADR 0022). */
+  untimed?: true;
   answer: string;
   grades: { pertinence: number; ton: number; concision: number; effet: number; technique?: number };
 }
@@ -332,5 +334,103 @@ export const ANCHORS: Anchor[] = [
     imposedFigureId: "figure.hyperbole",
     answer: "Vous êtes vraiment la pire voisine de la terre, la pire, on va porter plainte.",
     grades: { pertinence: 1, ton: 0, concision: 2, effet: 0, technique: 2 },
+  },
+  {
+    id: "test-17",
+    use: "test",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-25",
+    scenario: {
+      id: "lesson.reformuler",
+      register: "informel",
+      context: "Ta mère, au téléphone",
+      theirLine: "Tu m'appelles seulement quand tu as besoin de quelque chose.",
+    },
+    imposedTechniqueId: "technique.reformuler",
+    untimed: true,
+    answer: "Tu as l'impression que je t'oublie le reste du temps, c'est ça ?",
+    grades: { pertinence: 2, ton: 2, concision: 3, effet: 2, technique: 3 },
+  },
+  {
+    id: "test-18",
+    use: "test",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-25",
+    scenario: {
+      id: "lesson.reformuler",
+      register: "informel",
+      context: "Ta colocataire, devant l'évier",
+      theirLine: "La vaisselle, c'est pour moi, comme d'habitude ?",
+    },
+    imposedTechniqueId: "technique.reformuler",
+    untimed: true,
+    answer: "Ah bah oui, TOUJOURS pour toi, pauvre martyre de l'évier.",
+    grades: { pertinence: 1, ton: 0, concision: 2, effet: 0, technique: 1 },
+  },
+  {
+    id: "test-19",
+    use: "test",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-25",
+    scenario: {
+      id: "lesson.reformuler",
+      register: "pro-diplomatique",
+      context: "Un collègue, après une réunion",
+      theirLine: "Franchement, avec ces réunions, on n'avance jamais.",
+    },
+    imposedTechniqueId: "technique.reformuler",
+    untimed: true,
+    answer: "Si, la dernière a servi, on a tranché le planning.",
+    grades: { pertinence: 2, ton: 2, concision: 3, effet: 1, technique: 0 },
+  },
+  {
+    id: "test-20",
+    use: "test",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-25",
+    scenario: {
+      id: "lesson.reformuler",
+      register: "informel",
+      context: "Ton père, pendant le repas",
+      theirLine: "Avec ton nouveau travail, on ne sait plus rien de ta vie.",
+    },
+    imposedTechniqueId: "technique.reformuler",
+    untimed: true,
+    answer:
+      "Alors, euh, si je comprends bien, enfin, tu dis que depuis mon travail, euh, on se parle moins, que tu sais plus ce que je fais, c'est ça, enfin je crois, non ?",
+    grades: { pertinence: 2, ton: 1, concision: 1, effet: 1, technique: 2 },
+  },
+  {
+    id: "test-21",
+    use: "test",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-25",
+    scenario: {
+      id: "lesson.reformuler",
+      register: "pro-diplomatique",
+      context: "Ta voisine, sur le palier",
+      theirLine: "Votre chien aboie toute la journée, ça ne peut plus durer.",
+    },
+    imposedTechniqueId: "technique.reformuler",
+    untimed: true,
+    answer:
+      "Vous n'en pouvez plus de l'entendre du matin au soir, je comprends. Je cherche quelqu'un pour le sortir dès cette semaine.",
+    grades: { pertinence: 3, ton: 3, concision: 3, effet: 2, technique: 3 },
+  },
+  {
+    id: "test-22",
+    use: "test",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-25",
+    scenario: {
+      id: "lesson.reformuler",
+      register: "pro-diplomatique",
+      context: "La vendeuse, à la caisse",
+      theirLine: "Sans ticket, je ne peux rien faire, et ce n'est pas moi qui fais les règles.",
+    },
+    imposedTechniqueId: "technique.reformuler",
+    untimed: true,
+    answer: "La règle vous bloque, j'ai compris. Qui peut décider dans ce cas ?",
+    grades: { pertinence: 3, ton: 3, concision: 3, effet: 2, technique: 3 },
   },
 ];

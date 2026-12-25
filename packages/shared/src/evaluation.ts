@@ -82,7 +82,8 @@ export const FlashDrillEvaluateRequest = z.object({
   imposedTechniqueId: z.string().nullable(),
   /** The figure to answer with, in the last step of a notion's path (ADR 0019). */
   imposedFigure: FigureItemCard.optional(),
-  timeLimitSeconds: z.number().int().min(5).max(120),
+  /** null without a chrono: steps 3 and 4 of a technique's path (ADR 0022). */
+  timeLimitSeconds: z.number().int().min(5).max(120).nullable(),
   answer: z.string().min(1).max(2000),
   /** Measured by the app and passed in; Claude does not grade them (prompts.md rule 5). */
   metrics: z.object({
