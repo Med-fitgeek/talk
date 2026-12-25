@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 // Read from disk: Vitest empties the CSS it imports.
 const css = readFileSync(join(import.meta.dirname, "styles.css"), "utf8");
 
-const [light = "", dark = ""] = css.split("@media (prefers-color-scheme: dark)");
+const [light = "", dark = ""] = css.split(':root[data-theme="dark"]');
 
 type Rgb = [number, number, number];
 

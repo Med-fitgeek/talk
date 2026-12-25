@@ -38,6 +38,12 @@ export default defineConfig(
     languageOptions: { globals: globals.node },
   },
   {
+    // Served as it is, before the application (public/theme.js).
+    files: ["apps/web/public/*.js"],
+    extends: [tseslint.configs.disableTypeChecked],
+    languageOptions: { globals: globals.browser, sourceType: "script" },
+  },
+  {
     files: ["apps/web/**/*.{ts,tsx}"],
     extends: [reactHooks.configs.flat["recommended-latest"]],
   },
