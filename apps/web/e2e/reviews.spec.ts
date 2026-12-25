@@ -18,7 +18,7 @@ test("a word is introduced on the second day and reviewed both ways", async ({ p
   await page.getByRole("button", { name: "Passer à la carte" }).click();
   await page
     .getByRole("group", { name: /Quelle technique/ })
-    .getByRole("button", { name: "Reformuler" })
+    .getByRole("button", { name: "Demander une précision" })
     .click();
   await page.getByRole("button", { name: "Suivant" }).click();
 

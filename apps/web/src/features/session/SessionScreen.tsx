@@ -10,6 +10,7 @@ import {
   drillTimeLimitSeconds,
   isNotebookScenarioId,
   lastProductionType,
+  imposableTechniqueIds,
   lessonOf,
   lastRepartieFormat,
   nextStep,
@@ -49,11 +50,7 @@ import { DrillScreen } from "../flash-drill/DrillScreen.tsx";
 import { JouteScreen } from "../joute/JouteScreen.tsx";
 import { NotionScreen } from "../notion/NotionScreen.tsx";
 import { ProductionScreen } from "../production/ProductionScreen.tsx";
-import {
-  frameworkCatalogue,
-  imposableTechniques,
-  techniqueCatalogue,
-} from "../reviews/review-states.ts";
+import { frameworkCatalogue, techniqueCatalogue } from "../reviews/review-states.ts";
 import { ReviewsScreen } from "../reviews/ReviewsScreen.tsx";
 import { SpeakingScreen } from "../speaking/SpeakingScreen.tsx";
 import { Closing, FinishedCard } from "./Closing.tsx";
@@ -450,7 +447,7 @@ export function SessionScreen({
             answerMode={profile.defaultAnswerMode}
             store={sessionStore}
             client={client}
-            imposableTechniqueIds={imposableTechniques(states)}
+            imposableTechniqueIds={imposableTechniqueIds(states, notionPaths)}
             unlockedTechniqueIds={unlocked}
             onTechniqueProduction={onTechniqueProduction}
             onAnswerModeChange={onAnswerModeChange}

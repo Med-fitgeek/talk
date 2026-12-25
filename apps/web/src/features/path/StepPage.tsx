@@ -3,6 +3,7 @@ import {
   DAILY_DISCOVERIES,
   discovery,
   FRAMEWORK_STEPS,
+  imposableTechniqueIds,
   lessonOf,
   notionStep,
   type ItemStatus,
@@ -20,7 +21,6 @@ import { messages } from "../../i18n/index.ts";
 import { Icon } from "../exercise/Icon.tsx";
 import { FrameworkSheet } from "../catalogue/FrameworkSheet.tsx";
 import { TechniqueSheet } from "../catalogue/TechniqueSheet.tsx";
-import { imposableTechniques } from "../reviews/review-states.ts";
 import type { ExerciseChoice } from "./Exercise.tsx";
 import { stepName } from "./names.ts";
 import { NotionRows } from "./NotionRows.tsx";
@@ -117,12 +117,18 @@ function Training(props: StepPageProps) {
       ids.has(path.itemId) && notionStep(path.done) !== null && lessonOf(corpus, path.itemId),
   );
 
+  // A technique's lesson: to do, for one met before it was written, or to read again.
+  const taught = step.kind === "technique" && lessonOf(corpus, step.id) !== null;
+  const path = notionPaths.find((p) => p.itemId === step.id);
+  const lessonChoice: ExerciseChoice | null =
+    !taught || fresh || started ? null : { format: path ? "lesson" : "notion", itemId: step.id };
+
   let main: { label: string; choice: ExerciseChoice; closed: boolean };
   if (step.kind === "technique") {
     main = {
       label: t.formats.imposed,
       choice: { format: "imposed", techniqueId: step.id },
-      closed: !imposableTechniques(states).includes(step.id),
+      closed: !imposableTechniqueIds(states, notionPaths).includes(step.id),
     };
   } else if (step.kind === "framework") {
     main = {
@@ -143,7 +149,9 @@ function Training(props: StepPageProps) {
       <h3>{t.train}</h3>
       {fresh && <p className="hint">{t.afterDiscovery}</p>}
       {!fresh && step.kind === "technique" && main.closed && (
-        <p className="hint">{t.afterRecognition}</p>
+        <p className="hint">
+          {!taught ? t.noLessonYet : path ? t.afterRecognition : t.afterLesson}
+        </p>
       )}
       <div className="actions">
         {started && (
@@ -169,6 +177,17 @@ function Training(props: StepPageProps) {
             {fresh || step.kind !== "level"
               ? t.discover
               : t.discoverMore[category === "figures" ? "figures" : "vocabulaire"]}
+          </button>
+        )}
+        {lessonChoice && (
+          <button
+            type="button"
+            className="button button-secondary"
+            onClick={() => {
+              onTrain(lessonChoice);
+            }}
+          >
+            {lessonChoice.format === "lesson" ? t.lesson : t.lessonStart}
           </button>
         )}
         <button

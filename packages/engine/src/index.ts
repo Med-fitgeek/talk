@@ -161,6 +161,7 @@ export {
 } from "./repartie-level.ts";
 export { disputeExport } from "./disputes.ts";
 export {
+  imposableTechniqueIds,
   DISCOVERY_STEPS,
   NOTION_STEPS,
   type NotionStep,

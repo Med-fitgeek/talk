@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { EXAMPLE_TO_FIGURE, FIGURE_TO_DEFINITION } from "./figure-review.ts";
 import {
   discoverNotion,
+  imposableTechniqueIds,
   isNotionStepOpen,
   lessonOf,
   NOTION_STEPS,
@@ -238,5 +239,44 @@ describe("the daily session with a notion", () => {
     const states = discoverNotion({ reviews, item: comparaison, states: [], now: DAY1 });
     const after = withoutSpentNotion(plan, { items, states, now: DAY1 });
     expect(after.steps).toEqual([{ kind: "notion", itemId: metaphore.id, count: 0, done: 0 }]);
+  });
+});
+
+describe("a technique with a lesson (ADR 0022)", () => {
+  const technique = {
+    ...base,
+    module: "repartie",
+    kind: "technique",
+    id: "technique.reformuler",
+    order: 1,
+    name: "Reformuler",
+    principle: "Redire.",
+    whenToUse: ["Souvent."],
+    whenToAvoid: ["Parfois."],
+    examples: [],
+  } as CorpusEntry;
+  const its = {
+    ...lesson("reformuler"),
+    target: technique.id,
+  } as CorpusEntry;
+  const state = (status: "learning" | "recognized" | "acquired") => ({
+    itemId: technique.id,
+    cardType: "example-to-technique",
+    status,
+  });
+
+  test("has a path, like a figure; a framework has none yet", () => {
+    expect(lessonOf([technique, its], technique.id)?.id).toBe("lesson.reformuler");
+    const framework = { ...its, target: "framework.prep" } as CorpusEntry;
+    expect(lessonOf([framework], "framework.prep")).toBeNull();
+  });
+
+  test("is imposed in drills once recognized and its lesson done", () => {
+    const done = (n: number) => [{ itemId: technique.id, done: n }];
+    expect(imposableTechniqueIds([state("recognized")], [])).toEqual([]);
+    expect(imposableTechniqueIds([state("recognized")], done(1))).toEqual([]);
+    expect(imposableTechniqueIds([state("learning")], done(5))).toEqual([]);
+    expect(imposableTechniqueIds([state("recognized")], done(2))).toEqual([technique.id]);
+    expect(imposableTechniqueIds([state("acquired")], done(5))).toEqual([technique.id]);
   });
 });

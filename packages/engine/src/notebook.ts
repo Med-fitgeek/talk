@@ -70,7 +70,8 @@ export function storedScenario({
   prompt,
 }: Pick<Attempt, "itemIds" | "prompt">): ScenarioEntry | null {
   const [id] = itemIds;
-  if (id === undefined || !isNotebookScenarioId(id)) return null;
+  // A notebook variant and a lesson's line are not scenarios of the corpus (F-23, ADR 0022).
+  if (id === undefined || !(isNotebookScenarioId(id) || id.startsWith("lesson."))) return null;
   const cut = prompt.situation.lastIndexOf("\n");
   const register = Register.safeParse(
     prompt.constraints.find((c) => c.startsWith("register:"))?.slice("register:".length),

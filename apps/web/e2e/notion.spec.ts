@@ -13,6 +13,8 @@ interface Sent {
   exerciseType: string;
   topic?: string;
   imposedFigure?: { id: string };
+  imposedTechniqueId?: string | null;
+  timeLimitSeconds?: number | null;
 }
 
 async function fakeCorrections(page: Page) {
@@ -59,10 +61,14 @@ async function fakeCorrections(page: Page) {
 }
 
 async function noOverflow(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
+  // Polled: a screen slides in from the side, and overflows until it has landed.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    )
+    .toBeLessThanOrEqual(0);
 }
 
 const next = (page: Page) => page.getByRole("button", { name: "Continuer", exact: true });
@@ -181,6 +187,77 @@ test("a notion goes from its lesson to a reply, and resumes where it was left", 
   expect(sent[0]?.topic).toBeTruthy();
   expect(sent[1]?.topic).toBe("Ton sommeil");
   expect(sent[2]?.imposedFigure?.id).toBe("figure.metaphore");
+});
+
+// T12.3 (F-44, ADR 0022): a technique's steps 3 and 4 reply without a chrono, then the challenge.
+test("a technique goes from its lesson to the timed challenge", async ({ page }) => {
+  const sent = await fakeCorrections(page);
+  await page.clock.setFixedTime(new Date("2026-12-26T08:00:00Z"));
+  await page.goto("/");
+  await page.getByRole("button", { name: "J'ai compris" }).click();
+  const openStep = async () => {
+    await page.getByRole("button", { name: "Parcours", exact: true }).click();
+    await page.getByRole("button", { name: /^Repartie/ }).click();
+    await page.getByRole("button", { name: /^Niveau 1/ }).click();
+    await page.getByRole("button", { name: /Reformuler/ }).click();
+  };
+  await openStep();
+  await page.getByRole("button", { name: "Découvrir", exact: true }).click();
+
+  // The lesson: the idea, the examples, the trap, then three recognitions.
+  await expect(page.getByRole("heading", { name: "Reformuler" })).toBeVisible();
+  await noOverflow(page);
+  await next(page).click();
+  await noOverflow(page);
+  await next(page).click();
+  await answer(page, "« Tu en as assez de m'attendre, c'est ça ? »");
+  await answer(page, "« Tu aurais aimé qu'on les regarde ensemble ? »");
+  await answer(page, "Elle redit à sa manière ce que ta sœur attend.");
+  await answer(page, "« Les cartons vous gênent pour passer, c'est ça ? »");
+
+  const reply = async () => {
+    await writeAnswers(page);
+    await page.getByRole("textbox", { name: "Ta réponse" }).fill("Tu voudrais me voir plus ?");
+    await page.getByRole("button", { name: "Faire évaluer" }).click();
+    await page.getByRole("button", { name: "Voir mon retour" }).click();
+    await expect(page.getByText("Garde une seule image.")).toBeVisible();
+    await expect(page.getByText("Rapidité")).toHaveCount(0);
+    await noOverflow(page);
+    await next(page).click();
+  };
+
+  // Step 3: a line is given.
+  await expect(page.getByRole("heading", { name: /Réponds avec la technique/ })).toBeVisible();
+  await noOverflow(page);
+  await reply();
+
+  // Step 4: the learner picks the situation.
+  await expect(page.getByText("Choisis une situation")).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await page.getByRole("radio", { name: "En couple" }).check();
+  await noOverflow(page);
+  await reply();
+
+  // Step 5: against the clock.
+  await writeAnswers(page);
+  await page.getByRole("button", { name: "Lancer le défi" }).click();
+  await page.getByRole("textbox", { name: "Ta réponse" }).fill("Tu te sens mis de côté ?");
+  await page.getByRole("button", { name: "Valider" }).click();
+  await page.getByRole("button", { name: "Voir mon retour" }).click();
+  await expect(page.getByText("Garde une seule image.")).toBeVisible();
+  await noOverflow(page);
+  await next(page).click();
+
+  await expect(page.getByRole("heading", { name: "Terminé" })).toBeVisible();
+  await noOverflow(page);
+  await next(page).click();
+
+  expect(sent.map((request) => request.imposedTechniqueId)).toEqual([
+    "technique.reformuler",
+    "technique.reformuler",
+    "technique.reformuler",
+  ]);
+  expect(sent.map((request) => request.timeLimitSeconds === null)).toEqual([true, true, false]);
 });
 
 test("offline, the lesson and the recognition work and the rest waits", async ({

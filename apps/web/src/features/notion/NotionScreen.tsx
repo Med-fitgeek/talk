@@ -1,13 +1,14 @@
 // The path of one notion, resolved from the corpus and what is stored about it.
-import { lessonOf, nameCardType, type ReviewState } from "@talk/engine";
+import { lessonOf, nameCardType, type ReviewState, TECHNIQUE_CARD_TYPE } from "@talk/engine";
 import type { CorpusEntry, NotionPathData } from "@talk/shared";
 
 import { type ApiClient, api } from "../../api/client.ts";
 import {
-  type FigureEntry,
-  type LessonEntry,
+  type FigureLesson,
+  type Notion,
   NotionPath,
   type NotionPathProps,
+  type TechniqueLesson,
 } from "./NotionPath.tsx";
 
 export type NotionScreenProps = Pick<
@@ -41,18 +42,14 @@ export function NotionScreen({
   client = api,
   ...rest
 }: NotionScreenProps) {
-  const lesson = lessonOf(corpus, itemId) as LessonEntry | null;
-  const figure = corpus.find(
-    (entry): entry is FigureEntry => entry.kind === "figure" && entry.id === itemId,
-  );
-  if (!lesson || !figure) return null;
-  const cardType = nameCardType("figure");
+  const notion = notionOf(corpus, itemId);
+  if (!notion) return null;
+  const cardType = notion.kind === "figure" ? nameCardType("figure") : TECHNIQUE_CARD_TYPE;
   return (
     <NotionPath
       {...rest}
       client={client}
-      lesson={lesson}
-      figure={figure}
+      notion={notion}
       corpus={corpus}
       done={paths.find((path) => path.itemId === itemId)?.done ?? 0}
       acquired={states.some(
@@ -66,4 +63,15 @@ export function NotionScreen({
       }}
     />
   );
+}
+
+function notionOf(corpus: readonly CorpusEntry[], itemId: string): Notion | null {
+  const lesson = lessonOf(corpus, itemId);
+  const entry = corpus.find((e) => e.id === itemId);
+  if (!lesson) return null;
+  if (entry?.kind === "figure") {
+    return { kind: "figure", figure: entry, lesson: lesson as FigureLesson };
+  }
+  if (entry?.kind !== "technique") return null;
+  return { kind: "technique", technique: entry, lesson: lesson as TechniqueLesson };
 }

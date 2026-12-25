@@ -14,6 +14,7 @@ import {
   type CorpusEntry,
   type EvaluateRequest,
   ProductionEvaluation,
+  productionItemCard,
   ProductionRegister,
   RepartieEvaluation,
   StructurationEvaluation,
@@ -48,10 +49,13 @@ function requestOf(
   const scenario = first?.kind === "scenario" ? first : storedScenario(attempt);
   if (attempt.exerciseType === "flash-drill" && scenario) {
     const imposed = second?.kind === "technique" ? second : null;
+    const figure = second?.kind === "figure" ? productionItemCard(second) : null;
+    const limit = constraint(attempt, "timeLimitSeconds");
     return drillRequest(
       {
         scenario,
-        timeLimitSeconds: Number(constraint(attempt, "timeLimitSeconds") ?? 20),
+        timeLimitSeconds: limit === "none" ? null : Number(limit ?? 20),
+        ...(figure?.kind === "figure" ? { imposedFigure: figure } : {}),
         techniques:
           imposed && !techniques.some((t) => t.id === imposed.id)
             ? [...techniques, imposed]
