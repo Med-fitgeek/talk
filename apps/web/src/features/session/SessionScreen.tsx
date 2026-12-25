@@ -9,6 +9,7 @@ import {
   dailySession,
   isNotebookScenarioId,
   lastProductionType,
+  lessonOf,
   lastRepartieFormat,
   nextStep,
   parisDayOf,
@@ -19,6 +20,7 @@ import {
   producibleItems,
   recordSessionAttempt,
   recordSessionCard,
+  recordSessionNotion,
   warmupLeft,
   withoutSpentNotion,
 } from "@talk/engine";
@@ -26,6 +28,7 @@ import type {
   AnswerMode,
   CorpusEntry,
   EscalierEntry,
+  NotionPathData,
   Profile,
   ReviewLogData,
   Session,
@@ -41,6 +44,7 @@ import type { Store } from "../../storage/index.ts";
 import { ExerciseFrame } from "../exercise/ExerciseFrame.tsx";
 import { DrillScreen } from "../flash-drill/DrillScreen.tsx";
 import { JouteScreen } from "../joute/JouteScreen.tsx";
+import { NotionScreen } from "../notion/NotionScreen.tsx";
 import { ProductionScreen } from "../production/ProductionScreen.tsx";
 import {
   frameworkCatalogue,
@@ -59,6 +63,8 @@ export interface SessionScreenProps {
   corpus: readonly CorpusEntry[];
   /** The notebook's entries: their variants are played in the repartie step (F-23). */
   notebook?: readonly EscalierEntry[];
+  notionPaths?: readonly NotionPathData[];
+  onNotionProgress?: (itemId: string, done: number) => void;
   /** What the learner's levels give access to (reviewCatalogue). */
   items: readonly ReviewItem[];
   profile: Profile;
@@ -94,6 +100,7 @@ export interface SessionScreenProps {
 /** The exercise on screen: one warm-up, or one unit of another step. */
 type Running =
   | { key: number; kind: "warmup"; planned: ReviewPlan }
+  | { key: number; kind: "notion"; itemId: string }
   | {
       key: number;
       kind: "talk" | "items" | "repartie" | "joute";
@@ -106,6 +113,8 @@ type Running =
 export function SessionScreen({
   corpus,
   notebook = [],
+  notionPaths = [],
+  onNotionProgress = () => undefined,
   items,
   profile,
   states,
@@ -185,6 +194,19 @@ export function SessionScreen({
     listAttempts: (options) => store.listAttempts(options),
   };
 
+  /** The notion's step counts its own progress: its attempts are not the other steps' units. */
+  const notionStore: typeof sessionStore = {
+    ...sessionStore,
+    addAttempt: async (attempt) => {
+      const saved = await store.addAttempt({
+        ...attempt,
+        sessionId: current.current?.id ?? null,
+      });
+      await record((session) => ({ attemptIds: [...session.attemptIds, saved.id] }));
+      return saved;
+    },
+  };
+
   /** Whether there is still something to draw for this step. */
   function hasContent(step: SessionStep): boolean {
     switch (step.kind) {
@@ -208,7 +230,11 @@ export function SessionScreen({
           }) !== null
         );
       case "notion":
-        return false;
+        return (
+          step.done < step.count &&
+          lessonOf(corpus, step.itemId) !== null &&
+          items.some((item) => item.id === step.itemId)
+        );
       case "production": {
         if (step.type === "items") return producibleItems(items, states, now()).length > 0;
         const level = profile.levels.structuration;
@@ -226,9 +252,21 @@ export function SessionScreen({
     if (!session || busy.current) return;
     busy.current = true;
     try {
+      // Steps of the notion's path taken outside the session count too.
+      for (const step of session.plan.steps) {
+        if (step.kind !== "notion") continue;
+        const done = notionPaths.find((path) => path.itemId === step.itemId)?.done ?? 0;
+        if (done > step.done) {
+          await record((s) => ({ plan: recordSessionNotion(s.plan, step.itemId, done) }));
+        }
+      }
       // A notion discovered in the path since the plan was made is not offered again.
-      const plan = withoutSpentNotion(session.plan, { items, states, now: now() });
-      if (plan !== session.plan) await record(() => ({ plan }));
+      const plan = withoutSpentNotion((current.current ?? session).plan, {
+        items,
+        states,
+        now: now(),
+      });
+      if (plan !== (current.current ?? session).plan) await record(() => ({ plan }));
       const { steps } = plan;
       let index = nextStep(plan, { online, skipped: skipped.current });
       let step = index === null ? undefined : steps[index];
@@ -247,10 +285,12 @@ export function SessionScreen({
         }
         return;
       }
-      // No notion step runs without its screen.
-      if (step.kind === "notion") return;
       units.current += 1;
       const key = units.current;
+      if (step.kind === "notion") {
+        setRunning({ key, kind: "notion", itemId: step.itemId });
+        return;
+      }
       if (step.kind === "warmup") {
         setRunning({ key, kind: "warmup", planned: warmupLeft(step) });
         return;
@@ -279,6 +319,7 @@ export function SessionScreen({
       states,
       levels: profile.levels,
       log,
+      notionPaths,
       lastProduction: lastProductionType(list),
       lastRepartie: lastRepartieFormat(list),
       now: now(),
@@ -319,6 +360,33 @@ export function SessionScreen({
       setRunning(null);
       document.documentElement.scrollTop = 0;
     };
+    if (running.kind === "notion") {
+      return (
+        <NotionScreen
+          key={running.key}
+          corpus={corpus}
+          itemId={running.itemId}
+          paths={notionPaths}
+          states={states}
+          level={profile.levels.repartie}
+          unlocked={unlocked}
+          answerMode={profile.defaultAnswerMode}
+          onAnswerModeChange={onAnswerModeChange}
+          client={client}
+          store={notionStore}
+          random={random}
+          onProgress={(itemId, done) => {
+            onNotionProgress(itemId, done);
+            void record((session) => ({
+              plan: recordSessionNotion(session.plan, itemId, done),
+            }));
+          }}
+          onProduction={onProduction}
+          onQuit={quit}
+          onFinished={next}
+        />
+      );
+    }
     if (running.kind === "warmup") {
       // keep() puts the session being played first.
       const left = sessions[0]?.plan.steps.find((step) => step.kind === "warmup");

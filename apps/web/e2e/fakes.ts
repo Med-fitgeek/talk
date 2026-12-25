@@ -36,6 +36,7 @@ export const history = () => ({
     opponentVoice: false,
     levels: { repartie: 1, structuration: 1, vocabulaire: 1, figures: 1, aisance: 1 },
     privacyAcknowledgedAt: date("2026-12-20T09:00:00.000Z"),
+    method: 2,
   },
   attempts: Array.from({ length: 9 }, (_, i) => ({
     ...record(i + 1),

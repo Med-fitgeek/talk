@@ -5,6 +5,7 @@ import {
   Attempt,
   AttemptUpdate,
   BackupData,
+  CURRENT_METHOD,
   DEFAULT_PROFILE_SETTINGS,
   EscalierEntry,
   NewAttempt,
@@ -363,6 +364,28 @@ export class DexieStore implements Store {
     await this.db.transaction("rw", this.db.tables, async () => {
       await Promise.all(this.db.tables.map((table) => table.clear()));
     });
+  }
+
+  async resetProgress(): Promise<Profile> {
+    const current = await this.getProfile();
+    const settings: Profile = {
+      ...current,
+      levels: { ...DEFAULT_PROFILE_SETTINGS.levels },
+      method: CURRENT_METHOD,
+      updatedAt: this.now(),
+    };
+    delete settings.repartieLevelSince;
+    delete settings.seenRepartieLevel;
+    const next = Profile.parse(settings);
+    await this.db.transaction("rw", this.db.tables, async () => {
+      await Promise.all(
+        this.db.tables
+          .filter((table) => table.name !== this.db.profiles.name)
+          .map((table) => table.clear()),
+      );
+      await this.db.profiles.put(next);
+    });
+    return next;
   }
 }
 

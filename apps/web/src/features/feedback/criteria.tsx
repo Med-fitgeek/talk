@@ -14,7 +14,10 @@ export function SelfRating<Key extends CriterionLabel>({
   onChange,
   onSubmit,
   onSkip,
+  labels,
 }: {
+  /** Names that replace the rubric's, such as "Figure" for an imposed figure. */
+  labels?: Partial<Record<Key, string>> | undefined;
   criteria: readonly Key[];
   scores: Partial<Record<Key, number>>;
   onChange: (key: Key, score: number) => void;
@@ -30,7 +33,7 @@ export function SelfRating<Key extends CriterionLabel>({
       <p className="hint">{t.selfIntro}</p>
       {criteria.map((key) => (
         <fieldset key={key} className="choice">
-          <legend>{t.criteria[key]}</legend>
+          <legend>{labels?.[key] ?? t.criteria[key]}</legend>
           {SCORES.map((score) => (
             <label key={score}>
               <input
@@ -63,7 +66,9 @@ export function CriteriaList<Key extends CriterionLabel>({
   criteria,
   self,
   children,
+  labels,
 }: {
+  labels?: Partial<Record<Key, string>> | undefined;
   /** Shown between the grades and their justifications, such as the model answers. */
   children?: ReactNode;
   /** A null score is one the app could not measure. */
@@ -82,7 +87,7 @@ export function CriteriaList<Key extends CriterionLabel>({
       <ol className="criteria">
         {entries.map(({ key, score }) => (
           <li key={key}>
-            <span className="criterion-name">{t.criteria[key]}</span>
+            <span className="criterion-name">{labels?.[key] ?? t.criteria[key]}</span>
             <span className="dots" aria-hidden="true">
               {[1, 2, 3].map((n) => (
                 <i key={n} data-on={score !== null && n <= score} />
@@ -104,7 +109,7 @@ export function CriteriaList<Key extends CriterionLabel>({
           <dl className="justifications">
             {justified.map(({ key, justification }) => (
               <div key={key}>
-                <dt>{t.criteria[key]}</dt>
+                <dt>{labels?.[key] ?? t.criteria[key]}</dt>
                 <dd>{justification}</dd>
               </div>
             ))}

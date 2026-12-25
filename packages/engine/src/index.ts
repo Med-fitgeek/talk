@@ -1,5 +1,6 @@
 export {
   type FlashDrill,
+  drillTimeLimitSeconds,
   IMPOSED_TECHNIQUE_SHARE,
   type PickFlashDrillInput,
   pickFlashDrill,

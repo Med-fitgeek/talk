@@ -3,6 +3,7 @@ id: figure.anaphore
 kind: figure
 module: figures
 level: 1
+order: 2
 version: 1
 status: validated
 validatedBy: agent

@@ -15,6 +15,7 @@ import { Chrono } from "../exercise/Chrono.tsx";
 import { MicButton } from "../exercise/MicButton.tsx";
 import { ModeToggle } from "../exercise/ModeToggle.tsx";
 import { StateView } from "../exercise/StateView.tsx";
+import { tie } from "../exercise/tie.ts";
 import { useShowAboveKeyboard } from "../exercise/useShowAboveKeyboard.ts";
 import { FieldReminder } from "../privacy/PrivacyNotice.tsx";
 import { objective } from "./objective.ts";
@@ -256,7 +257,7 @@ export function FlashDrill({
       </p>
       {context}
       <blockquote className="their-line quoted" aria-label={t.theirLineLabel}>
-        {scenario.theirLine}
+        {tie(scenario.theirLine)}
       </blockquote>
 
       {phase.kind === "intro" && recorder.state.status === "denied" && (

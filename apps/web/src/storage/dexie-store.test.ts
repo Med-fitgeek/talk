@@ -100,6 +100,30 @@ describe("attempts (T1.3)", () => {
   });
 });
 
+describe("reset for a new method (F-45)", () => {
+  test("erases the progress, keeps the settings and marks the method", async () => {
+    const store = open("talk-reset-1");
+    await store.updateProfile({
+      sessionMinutes: 15,
+      reminderTime: "07:45",
+      levels: { repartie: 3, structuration: 2, vocabulaire: 2, figures: 2, aisance: 1 },
+      repartieLevelSince: new Date("2026-12-20T08:00:00Z"),
+      seenRepartieLevel: 3,
+      method: 1,
+    });
+    await store.saveNotionPath({ itemId: "figure.metaphore", done: 2 });
+
+    const profile = await store.resetProgress();
+
+    expect(profile).toMatchObject({ sessionMinutes: 15, reminderTime: "07:45", method: 2 });
+    expect(profile.levels.repartie).toBe(1);
+    expect(profile).not.toHaveProperty("repartieLevelSince");
+    expect(profile).not.toHaveProperty("seenRepartieLevel");
+    expect((await store.exportData()).notionPaths).toEqual([]);
+    expect(await store.getProfile()).toEqual(profile);
+  });
+});
+
 describe("review states (T2.2)", () => {
   const card = (dueAt: Date) => ({
     dueAt,

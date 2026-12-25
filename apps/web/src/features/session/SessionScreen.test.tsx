@@ -90,7 +90,9 @@ function Harness({
   entries = corpus,
   api = client,
   known = [],
+  onNotionProgress,
 }: {
+  onNotionProgress?: (itemId: string, done: number) => void;
   /** Cards already stored when the screen opens. */
   known?: ReviewState[];
   entries?: CorpusEntry[];
@@ -109,6 +111,7 @@ function Harness({
       log={log}
       store={store}
       client={api}
+      {...(onNotionProgress ? { onNotionProgress } : {})}
       onCardAnswer={async (state, answer) => {
         await store.recordCardReview(toStoredState(state), answer);
         setStates((current) => upsertState(current, state));
@@ -327,6 +330,67 @@ describe("daily session with a joute (ADR 0013)", () => {
     // The end of the session is written after it shows: the database must outlive it.
     await waitFor(async () => {
       expect((await store.listSessions())[0]?.endedAt).not.toBeNull();
+    });
+  });
+});
+
+describe("a notion with a lesson (F-44, ADR 0019)", () => {
+  const figure: CorpusEntry = {
+    ...base,
+    id: "figure.metaphore",
+    kind: "figure",
+    module: "figures",
+    name: "Métaphore",
+    family: "analogie",
+    definition: "Une chose pour une autre.",
+    effect: "Une image.",
+    oralUse: "En réunion.",
+    classicExamples: ["Un vers."],
+    conversationExamples: ["Un mur."],
+    overlaps: [],
+    confusions: [{ with: "Comparaison", difference: "Avec « comme »." }],
+  };
+  const question = {
+    question: "Laquelle ?",
+    options: ["Oui", "Non"],
+    answer: 0,
+    explanation: "Si.",
+  };
+  const lesson: CorpusEntry = {
+    ...base,
+    id: "lesson.metaphore",
+    kind: "lesson",
+    module: "figures",
+    target: "figure.metaphore",
+    idea: "Une chose pour une autre.",
+    examples: [
+      { situation: "A", text: "a" },
+      { situation: "B", text: "b" },
+      { situation: "C", text: "c" },
+    ],
+    trap: question,
+    recognize: [question, question],
+    applyTopics: ["x", "y", "z"],
+    freeTopics: ["x", "y", "z", "w"],
+    replies: ["Un ami : « Alors ? »", "Ta mère : « Encore ? »"],
+  };
+
+  test("is taught in the session, which keeps the steps done", async () => {
+    const onNotionProgress = vi.fn();
+    render(<Harness entries={[figure, lesson]} onNotionProgress={onNotionProgress} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Commencer la session" }));
+    expect(await screen.findByRole("heading", { name: "Métaphore" })).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Continuer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continuer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Oui" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continuer" }));
+
+    expect(onNotionProgress).toHaveBeenCalledWith("figure.metaphore", 1);
+    await waitFor(async () => {
+      const [session] = await store.listSessions();
+      expect(session?.plan.steps).toContainEqual(
+        expect.objectContaining({ kind: "notion", done: 1 }),
+      );
     });
   });
 });

@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 
 import { measureTextAnswer } from "@talk/engine";
-import type { CorpusEntry, NewEscalierEntry } from "@talk/shared";
+import type { NewEscalierEntry } from "@talk/shared";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
@@ -143,7 +143,7 @@ describe("notebook (F-23)", () => {
           context: "Scène.",
           theirLine: "Alors ?",
           register: "informel",
-        } as Extract<CorpusEntry, { kind: "scenario" }>,
+        },
         timeLimitSeconds: 20,
         techniques: [],
         imposedTechniqueId: null,

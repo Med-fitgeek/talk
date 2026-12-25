@@ -1,6 +1,7 @@
 // T4.2, F-51: outside the daily session, the learner picks a format, from the paths (T6.3b).
 import {
   cardsLeftToday,
+  lessonOf,
   planItemReviews,
   type ReviewItem,
   type ReviewState,
@@ -11,6 +12,7 @@ import type {
   CorpusEntry,
   EscalierEntry,
   NewEscalierEntry,
+  NotionPathData,
   Profile,
   ReviewLogData,
 } from "@talk/shared";
@@ -39,12 +41,17 @@ export type ExerciseChoice =
   /** The exercises of one step (T6.3c). */
   | { format: "step-cards" | "production"; itemIds: readonly string[] }
   | { format: "discover"; itemId: string }
+  /** A notion that has a lesson: its path, or the lesson alone (ADR 0019). */
+  | { format: "notion"; itemId: string }
+  | { format: "lesson"; itemId: string }
   | { format: "talk"; frameworkId: string }
   | { format: "imposed"; techniqueId: string };
 
 export interface ExerciseProps {
   corpus: readonly CorpusEntry[];
   notebook: readonly EscalierEntry[];
+  notionPaths: readonly NotionPathData[];
+  onNotionProgress: (itemId: string, done: number) => void;
   onNotebookAdd: (entry: NewEscalierEntry) => Promise<void>;
   onNotebookDelete: (id: string) => Promise<void>;
   /** What the learner's levels give access to (reviewCatalogue). */
@@ -78,7 +85,9 @@ export function Exercise({
   onProduction,
   onTechniqueProduction,
   onAnswerModeChange,
-}: ExerciseProps & { choice: ExerciseChoice }): ReactNode {
+}: ExerciseProps & {
+  choice: Exclude<ExerciseChoice, { format: "notion" | "lesson" }>;
+}): ReactNode {
   const cards = (
     only?: Pick<ReviewsScreenProps, "planned" | "title" | "doneText" | "discovering">,
   ) => (
@@ -94,7 +103,18 @@ export function Exercise({
 
   switch (choice.format) {
     case "cards":
-      return cards();
+      // A notion with a lesson is not introduced by a card: its path does that.
+      return (
+        <ReviewsScreen
+          items={items.filter(
+            (item) => states.some((s) => s.itemId === item.id) || !lessonOf(corpus, item.id),
+          )}
+          states={states}
+          reviews={reviews}
+          log={log}
+          onSave={onCardAnswer}
+        />
+      );
     case "step-cards": {
       const now = new Date();
       return cards({

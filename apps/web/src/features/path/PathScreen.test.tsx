@@ -109,6 +109,8 @@ function renderPaths({
       notebook={[]}
       onNotebookAdd={vi.fn()}
       onNotebookDelete={vi.fn()}
+      notionPaths={[]}
+      onNotionProgress={vi.fn()}
       items={reviewCatalogue(corpus, levels, unlocked)}
       profile={profile}
       states={states}

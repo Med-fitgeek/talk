@@ -43,6 +43,8 @@ export const Profile = Record.extend({
   /** The last repartie level whose opening the learner has seen (F-24); 1 when absent. */
   seenRepartieLevel: z.number().int().min(1).optional(),
   privacyAcknowledgedAt: z.date().nullable(),
+  /** The learning method the progress was made under (F-45); absent before ADR 0019. */
+  method: z.number().int().min(1).optional(),
 });
 export type Profile = z.infer<typeof Profile>;
 
@@ -55,6 +57,9 @@ export const ProfileSettings = Profile.omit({
 });
 export type ProfileSettings = z.infer<typeof ProfileSettings>;
 
+/** ADR 0019: progress made under an earlier method is erased, with the learner's consent. */
+export const CURRENT_METHOD = 2;
+
 export const DEFAULT_PROFILE_SETTINGS: ProfileSettings = {
   displayName: "",
   sessionMinutes: 10,
@@ -63,6 +68,7 @@ export const DEFAULT_PROFILE_SETTINGS: ProfileSettings = {
   opponentVoice: true,
   levels: { repartie: 1, structuration: 1, vocabulaire: 1, figures: 1, aisance: 1 },
   privacyAcknowledgedAt: null,
+  method: CURRENT_METHOD,
 };
 
 export const Attempt = Record.extend({

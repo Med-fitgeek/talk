@@ -38,7 +38,7 @@ export interface DataSettingsProps {
   download?: (name: string, content: string) => void;
 }
 
-function downloadFile(name: string, content: string) {
+export function downloadFile(name: string, content: string) {
   const url = URL.createObjectURL(new Blob([content], { type: "application/json" }));
   const link = document.createElement("a");
   link.href = url;
