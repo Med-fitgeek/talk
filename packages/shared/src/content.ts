@@ -24,6 +24,7 @@ export const CONTENT_KINDS = [
   "sentence",
   "excerpt",
   "introduction",
+  "lesson",
 ] as const;
 export type ContentKind = (typeof CONTENT_KINDS)[number];
 
@@ -201,6 +202,42 @@ export const Introduction = Base.extend({
   text,
 });
 
+/** A question answered by touching one option, graded on the device. */
+export const LessonQuestion = z
+  .strictObject({
+    question: text,
+    quote: text.optional(),
+    options: z.array(text).min(2).max(3),
+    answer: z.number().int().min(0), // index of the right option
+    explanation: text,
+  })
+  .check((ctx) => {
+    const { options, answer } = ctx.value;
+    if (answer < options.length) return;
+    ctx.issues.push({
+      code: "custom",
+      input: answer,
+      path: ["answer"],
+      message: `no option ${String(answer)}`,
+    });
+  });
+export type LessonQuestion = z.infer<typeof LessonQuestion>;
+
+/** What teaches a figure, technique or framework before any exercise (ADR 0019). */
+export const Lesson = Base.extend({
+  kind: z.literal("lesson"),
+  target: text, // id of a figure, technique or framework
+  idea: text,
+  illustration: z.strictObject({ from: text, to: text, sentence: text }).optional(),
+  examples: z.array(z.strictObject({ situation: text, text })).min(3),
+  trap: LessonQuestion,
+  recognize: z.array(LessonQuestion).min(2),
+  applyTopics: z.array(text).min(3), // given topics, step 3
+  freeTopics: z.array(text).min(4), // subjects to choose from, step 4
+  replies: z.array(text).min(2), // lines to answer, step 5
+});
+export type Lesson = z.infer<typeof Lesson>;
+
 export const ContentItem = z
   .discriminatedUnion("kind", [
     Technique,
@@ -213,6 +250,7 @@ export const ContentItem = z
     Sentence,
     Excerpt,
     Introduction,
+    Lesson,
   ])
   .check((ctx) => {
     // A validation trace exists exactly when the item is validated: an item sent back to draft

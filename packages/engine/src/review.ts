@@ -139,6 +139,15 @@ export function recordProduction(
 }
 
 /**
+ * A card never reviewed is due only when a notion's path presented it (ADR 0019): from the day
+ * after, in Paris.
+ */
+function isDue({ fsrs, firstReviewedAt }: ReviewState, now: Date): boolean {
+  if (fsrs.reps > 0) return fsrs.dueAt.getTime() <= now.getTime();
+  return firstReviewedAt !== null && parisDayOf(firstReviewedAt) < parisDayOf(now);
+}
+
+/**
  * Reviews due by `now`, most overdue first (pedagogy.md: due reviews come first, capped). New
  * cards are left out: introducing a notion is decided by the session composition.
  */
@@ -148,7 +157,7 @@ export function dueReviews(
   { limit = Number.POSITIVE_INFINITY }: { limit?: number } = {},
 ): ReviewState[] {
   return states
-    .filter((state) => state.fsrs.reps > 0 && state.fsrs.dueAt.getTime() <= now.getTime())
+    .filter((state) => isDue(state, now))
     .sort((a, b) => a.fsrs.dueAt.getTime() - b.fsrs.dueAt.getTime())
     .slice(0, limit);
 }

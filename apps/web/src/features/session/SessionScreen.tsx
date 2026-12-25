@@ -207,6 +207,8 @@ export function SessionScreen({
             random,
           }) !== null
         );
+      case "notion":
+        return false;
       case "production": {
         if (step.type === "items") return producibleItems(items, states, now()).length > 0;
         const level = profile.levels.structuration;
@@ -245,6 +247,8 @@ export function SessionScreen({
         }
         return;
       }
+      // No notion step runs without its screen.
+      if (step.kind === "notion") return;
       units.current += 1;
       const key = units.current;
       if (step.kind === "warmup") {

@@ -56,8 +56,11 @@ beforeAll(async () => {
 
 function stateOf(itemId: string, status: ReviewState["status"]): ReviewState {
   const at = new Date("2026-01-05T08:00:00Z");
+  const fresh = reviews.newReviewState({ itemId, cardType: "example-to-technique", now: at });
   return {
-    ...reviews.newReviewState({ itemId, cardType: "example-to-technique", now: at }),
+    ...fresh,
+    // Reviewed once, and not due again for long.
+    fsrs: { ...fresh.fsrs, reps: 1, dueAt: new Date("2030-01-01T00:00:00Z") },
     status,
     firstReviewedAt: at,
   };

@@ -9,6 +9,8 @@ import type {
   NewAttempt,
   NewEscalierEntry,
   NewSession,
+  NotionPathData,
+  NotionPathRecord,
   Profile,
   ProfileSettings,
   ReviewStateData,
@@ -58,6 +60,11 @@ export interface Store {
   /** Newest first. */
   listEscalierEntries(): Promise<EscalierEntry[]>;
   deleteEscalierEntry(id: string): Promise<void>;
+
+  /** How far each notion's path was taken (ADR 0019). */
+  listNotionPaths(): Promise<NotionPathRecord[]>;
+  /** Creates or replaces the path of this item. */
+  saveNotionPath(path: NotionPathData): Promise<NotionPathRecord>;
 
   /** Every table of the device (F-04). */
   exportData(): Promise<BackupData>;

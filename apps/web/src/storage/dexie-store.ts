@@ -10,6 +10,8 @@ import {
   NewAttempt,
   NewEscalierEntry,
   NewSession,
+  NotionPathData,
+  NotionPathRecord,
   Profile,
   ProfileSettings,
   ReviewLogData,
@@ -33,6 +35,7 @@ export class TalkDatabase extends Dexie {
   sessions!: EntityTable<Session, "id">;
   assessments!: EntityTable<Assessment, "id">;
   escalierEntries!: EntityTable<EscalierEntry, "id">;
+  notionPaths!: EntityTable<NotionPathRecord, "id">;
 
   constructor(name = DATABASE_NAME) {
     super(name);
@@ -57,6 +60,10 @@ export class TalkDatabase extends Dexie {
     // T5.4: the notebook (F-23).
     this.version(5).stores({
       escalierEntries: "id, [profileId+createdAt]",
+    });
+    // T11.2: how far each notion's path was taken (ADR 0019).
+    this.version(6).stores({
+      notionPaths: "id, &itemId",
     });
   }
 }
@@ -295,6 +302,28 @@ export class DexieStore implements Store {
     await this.db.escalierEntries.delete(id);
   }
 
+  async listNotionPaths(): Promise<NotionPathRecord[]> {
+    return this.db.notionPaths.toArray();
+  }
+
+  async saveNotionPath(path: NotionPathData): Promise<NotionPathRecord> {
+    const data = NotionPathData.parse(path);
+    const { id: profileId } = await this.getProfile();
+    return this.db.transaction("rw", this.db.notionPaths, async () => {
+      const existing = await this.db.notionPaths.where("itemId").equals(data.itemId).first();
+      const at = this.now();
+      const record = NotionPathRecord.parse({
+        ...data,
+        id: existing?.id ?? this.newId(),
+        profileId,
+        createdAt: existing?.createdAt ?? at,
+        updatedAt: at,
+      });
+      await this.db.notionPaths.put(record);
+      return record;
+    });
+  }
+
   async exportData(): Promise<BackupData> {
     await this.getProfile();
     return this.db.transaction("r", this.db.tables, async () => {
@@ -308,13 +337,15 @@ export class DexieStore implements Store {
         sessions: await this.db.sessions.toArray(),
         assessments: await this.db.assessments.toArray(),
         escalierEntries: await this.db.escalierEntries.toArray(),
+        notionPaths: await this.db.notionPaths.toArray(),
       };
     });
   }
 
   async importData(data: BackupData): Promise<void> {
-    const { profile, attempts, reviewStates, reviewLogs, sessions, assessments, escalierEntries } =
+    const { profile, attempts, reviewStates, reviewLogs, sessions, assessments, ...rest } =
       BackupData.parse(data);
+    const { escalierEntries, notionPaths } = rest;
     await this.db.transaction("rw", this.db.tables, async () => {
       await Promise.all(this.db.tables.map((table) => table.clear()));
       await this.db.profiles.add(profile);
@@ -324,6 +355,7 @@ export class DexieStore implements Store {
       await this.db.sessions.bulkAdd(sessions);
       await this.db.assessments.bulkAdd(assessments);
       await this.db.escalierEntries.bulkAdd(escalierEntries);
+      await this.db.notionPaths.bulkAdd(notionPaths);
     });
   }
 

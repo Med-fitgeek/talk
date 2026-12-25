@@ -2,6 +2,7 @@
 // specs/docs/pedagogy.md).
 import type { CardRef, ExerciseType, ReviewLogData, SessionPlan, SessionStep } from "@talk/shared";
 
+import { isNotionStepOpen } from "./notion.ts";
 import type { ReviewPlan } from "./review-session.ts";
 import { parisDayOf } from "./review.ts";
 
@@ -10,17 +11,23 @@ const DAILY_CARDS = 10;
 
 /**
  * How many cards may still be reviewed today. Those of a notion discovered today come on top
- * (pedagogy.md): an item whose first answer of all is today's. `log` is the whole history.
+ * (pedagogy.md): an item first presented by a card answered today. A notion whose path presented
+ * it earlier (ADR 0019) has no such answer. `log` is the whole history.
  */
 export function cardsLeftToday(
-  log: readonly Pick<ReviewLogData, "itemId" | "cardType" | "reviewedAt">[],
+  log: readonly Pick<ReviewLogData, "itemId" | "cardType" | "reviewedAt" | "firstPresentation">[],
   now: Date,
 ): number {
   const today = parisDayOf(now);
   const isToday = (line: (typeof log)[number]) => parisDayOf(line.reviewedAt) === today;
   const known = new Set(log.filter((line) => !isToday(line)).map((line) => line.itemId));
+  const fresh = new Set(
+    log
+      .filter((line) => isToday(line) && line.firstPresentation && !known.has(line.itemId))
+      .map((line) => line.itemId),
+  );
   const reviewed = new Set(
-    log.filter((line) => isToday(line) && known.has(line.itemId)).map(keyOf),
+    log.filter((line) => isToday(line) && !fresh.has(line.itemId)).map(keyOf),
   );
   return Math.max(0, DAILY_CARDS - reviewed.size);
 }
@@ -56,7 +63,8 @@ export function warmupLeft(step: Warmup): ReviewPlan {
 }
 
 /**
- * The index of the step to do now; null when none can be. Offline, only the reviews are done.
+ * The index of the step to do now; null when none can be. Offline, only the reviews and the first
+ * two steps of a notion are done.
  * `skipped` holds the steps that turned out to have nothing to offer.
  */
 export function nextStep(
@@ -64,9 +72,24 @@ export function nextStep(
   { online, skipped = new Set() }: { online: boolean; skipped?: ReadonlySet<number> },
 ): number | null {
   const index = plan.steps.findIndex(
-    (step, i) => !skipped.has(i) && !isStepDone(step) && (online || step.kind === "warmup"),
+    (step, i) => !skipped.has(i) && !isStepDone(step) && (online || isDoneOffline(step)),
   );
   return index === -1 ? null : index;
+}
+
+function isDoneOffline(step: SessionStep): boolean {
+  if (step.kind === "warmup") return true;
+  return step.kind === "notion" && isNotionStepOpen(step.done, false);
+}
+
+/** The path of the session's notion reached `done` steps. */
+export function recordSessionNotion(plan: SessionPlan, itemId: string, done: number): SessionPlan {
+  return {
+    ...plan,
+    steps: plan.steps.map((step) =>
+      step.kind === "notion" && step.itemId === itemId ? { ...step, done } : step,
+    ),
+  };
 }
 
 /** A planned card was answered. */
@@ -95,7 +118,8 @@ export function recordSessionAttempt(
   return {
     ...plan,
     steps: plan.steps.map((step) => {
-      if (step.kind === "warmup") return step;
+      // The notion's answers count through its path (recordSessionNotion).
+      if (step.kind === "warmup" || step.kind === "notion") return step;
       const counts =
         step.kind === "repartie"
           ? step.format === "joute"
