@@ -172,7 +172,9 @@ function Training(props: StepPageProps) {
         <button
           type="button"
           // One primary action: the discovery when it is offered for a step not presented yet.
-          className={fresh && next?.kind === "today" ? "button button-secondary" : "button"}
+          className={
+            (fresh && next?.kind === "today") || started ? "button button-secondary" : "button"
+          }
           disabled={fresh || main.closed}
           onClick={() => {
             onTrain(main.choice);

@@ -8,6 +8,7 @@ import type {
 } from "@talk/shared";
 import { useEffect, useRef, useState } from "react";
 
+import { tie } from "../exercise/tie.ts";
 import { useStartAtTop } from "../exercise/useStartAtTop.ts";
 import type { ApiClient } from "../../api/client.ts";
 import { messages } from "../../i18n/index.ts";
@@ -171,7 +172,7 @@ export function Feedback({
 
   const said = (
     <>
-      <blockquote className="their-line quoted">{drill.scenario.theirLine}</blockquote>
+      <blockquote className="their-line quoted">{tie(drill.scenario.theirLine)}</blockquote>
       {answered ? (
         <p>
           <span className="label">{td.answerLabel} : </span>

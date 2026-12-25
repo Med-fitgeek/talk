@@ -155,6 +155,7 @@ test("a notion goes from its lesson to a reply, and resumes where it was left", 
 
   await write(page, "Le bus du matin, c'est une boîte de sardines.");
   await expect(page.getByText("Créer · ton sujet")).toBeVisible();
+  await noOverflow(page);
   await page.getByRole("radio", { name: "Ton sommeil" }).check();
   await write(page, "Mon réveil est un tyran.");
 

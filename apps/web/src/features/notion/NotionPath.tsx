@@ -17,6 +17,7 @@ import { messages } from "../../i18n/index.ts";
 import { useOnline } from "../../network/useOnline.ts";
 import type { Store } from "../../storage/index.ts";
 import { Icon } from "../exercise/Icon.tsx";
+import { tie } from "../exercise/tie.ts";
 import { useStartAtTop } from "../exercise/useStartAtTop.ts";
 import { Feedback, type GradedDrill } from "../feedback/Feedback.tsx";
 import { type DrillAnswer, FlashDrill } from "../flash-drill/FlashDrill.tsx";
@@ -163,12 +164,12 @@ function LessonScreens({
         <>
           <p className="tag">{t.ideaTag}</p>
           <h1>{name}</h1>
-          <p className="idea">{lesson.idea}</p>
+          <p className="idea">{tie(lesson.idea)}</p>
           {illustration && (
             <figure className="illustration">
-              <p className="from">{illustration.from}</p>
-              <p className="to">{illustration.to}</p>
-              <blockquote>{illustration.sentence}</blockquote>
+              <p className="from">{tie(illustration.from)}</p>
+              <p className="to">{tie(illustration.to)}</p>
+              <blockquote className="their-line quoted">{tie(illustration.sentence)}</blockquote>
             </figure>
           )}
         </>
@@ -180,7 +181,7 @@ function LessonScreens({
             {lesson.examples.map((example) => (
               <li key={example.text}>
                 <span className="label">{example.situation}</span>
-                <p>{example.text}</p>
+                <p>{tie(example.text)}</p>
               </li>
             ))}
           </ul>
@@ -214,8 +215,10 @@ function Question({
   return (
     <section className="card">
       <p className="tag">{tag}</p>
-      <h1>{question.question}</h1>
-      {question.quote !== undefined && <blockquote className="quoted">{question.quote}</blockquote>}
+      <h1>{tie(question.question)}</h1>
+      {question.quote !== undefined && (
+        <blockquote className="their-line quoted">{tie(question.quote)}</blockquote>
+      )}
       <ul className="options">
         {question.options.map((option, index) => {
           const state = index !== picked ? undefined : right ? "right" : "wrong";
@@ -231,7 +234,7 @@ function Question({
                   if (index !== question.answer) setMisses(misses + 1);
                 }}
               >
-                <span>{option}</span>
+                <span>{tie(option)}</span>
                 {state && <Icon name={state === "right" ? "check" : "close"} />}
               </button>
             </li>
@@ -241,7 +244,7 @@ function Question({
       <div role="status" className="verdict">
         {picked !== null && (
           <p>
-            <strong>{right ? t.right : t.wrong}</strong> {right && question.explanation}
+            <strong>{right ? t.right : t.wrong}</strong> {right && tie(question.explanation)}
           </p>
         )}
       </div>
@@ -292,7 +295,7 @@ function Sentence({
   return (
     <section className="card">
       <p className="tag">{given ? t.applyTag : t.createTag}</p>
-      <h1>{t.imposed(figure.name)}</h1>
+      <h1>{tie(t.imposed(figure.name))}</h1>
       {!given && !answer && (
         <fieldset className="choice topics">
           <legend>{t.chooseTopic}</legend>
@@ -446,11 +449,11 @@ function Done({
   return (
     <section className="card done">
       <h1>{t.doneTitle}</h1>
-      <p>{t.scheduled(figure.name)}</p>
+      <p>{tie(t.scheduled(figure.name))}</p>
       {best !== null && (
         <>
           <p className="label">{t.best}</p>
-          <blockquote className="quoted">{best}</blockquote>
+          <blockquote className="their-line quoted">{tie(best)}</blockquote>
         </>
       )}
       <p>{t.tryToday}</p>
