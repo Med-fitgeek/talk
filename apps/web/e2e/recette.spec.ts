@@ -19,6 +19,8 @@ test("the home screen of the first day announces no production time", async ({ p
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/6-accueil.png` });
   const session = page.getByRole("region", { name: /^Ta séance du jour/ });
   await expect(session.getByRole("heading", { name: /10 min/ })).toBeVisible();
+  // The headline reads on the dark card (a paragraph rule once greyed it out).
+  await expect(session.locator(".hero-title")).toHaveCSS("color", "rgb(255, 255, 255)");
   await session.getByText("Voir le détail").click();
   await expect(session.getByRole("listitem").filter({ hasText: "4 défis éclairs" })).toBeVisible();
   await expect(session.getByText(/prise de parole|productions/)).toHaveCount(0);
