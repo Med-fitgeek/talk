@@ -32,11 +32,14 @@ export function ProductionField({
   onSubmit,
   answerMode = "voice",
   onAnswerModeChange,
+  label = t.yourSentence,
 }: {
   client: Pick<ApiClient, "transcribe">;
   onSubmit: (answer: ProductionAnswer) => void;
   answerMode?: AnswerMode | undefined;
   onAnswerModeChange?: ((mode: AnswerMode) => void) | undefined;
+  /** What the field asks for; a sentence by default. */
+  label?: string | undefined;
 }) {
   const online = useOnline();
   const [text, setText] = useState("");
@@ -114,7 +117,7 @@ export function ProductionField({
     >
       {!speaking && (
         <label className="field">
-          <span>{t.yourSentence}</span>
+          <span>{label}</span>
           <textarea
             rows={3}
             maxLength={MAX_PRODUCTION_LENGTH}

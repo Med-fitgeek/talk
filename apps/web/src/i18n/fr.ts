@@ -103,6 +103,8 @@ export const fr = {
       `Objectif : répondre à la réplique en moins de ${String(seconds)} secondes.`,
     objectiveWithTechnique: (name: string, seconds: number) =>
       `Objectif : appliquer « ${name} » en moins de ${String(seconds)} secondes.`,
+    objectiveWithTechniqueUntimed: (name: string) =>
+      `Objectif : appliquer « ${name} » sans chrono.`,
     objectiveWithFigure: (name: string, seconds: number) =>
       `Objectif : répondre avec la figure « ${name} » en moins de ${String(seconds)} secondes.`,
     objectiveShortFramework: (name: string, steps: string, seconds: number) =>
@@ -140,7 +142,7 @@ export const fr = {
     transcriptionFailed: "La transcription a échoué.",
     noScenario: "Aucune situation disponible pour ton niveau.",
     noImposed:
-      "Aucune technique à imposer pour l'instant : une technique le devient une fois reconnue en révision.",
+      "Aucune technique à imposer pour l'instant : une technique le devient après sa leçon, une fois reconnue en révision.",
     latency: "Délai avant de répondre",
     rate: "Débit",
     latencyValue: (ms: number) => `${(ms / 1000).toFixed(1).replace(".", ",")} s`,
@@ -316,6 +318,8 @@ export const fr = {
     lesson: "Revoir la leçon",
     afterDiscovery: "S'entraîner s'ouvre après la découverte.",
     afterRecognition: "Le défi s'ouvre quand la technique est reconnue en révision.",
+    afterLesson: "Le défi s'ouvre après la leçon, une fois la technique reconnue en révision.",
+    noLessonYet: "Le défi s'ouvrira avec la leçon de cette technique, pas encore écrite.",
     formats: {
       imposed: "Défi à technique imposée",
       talk: "Prise de parole",
@@ -686,6 +690,10 @@ export const fr = {
     topic: "Thème",
     chooseTopic: "Choisis un sujet",
     replyTitle: "Répartie",
+    answerTag: "Répondre · sans chrono",
+    situationTag: "Choisir · ta situation",
+    answerWith: (technique: string) => `Réponds avec la technique « ${technique} ».`,
+    chooseSituation: "Choisis une situation",
     speaker: (name: string) => `${name} te parle.`,
     figureCriterion: "Figure",
     retry: "Réessayer",

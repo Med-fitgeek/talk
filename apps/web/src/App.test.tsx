@@ -211,25 +211,26 @@ describe("privacy notice (F-05)", () => {
     expect(screen.getByText(/écran d'accueil depuis le menu/)).toBeInTheDocument();
   });
 
+  // Silence assumé has no lesson yet: its card introduces it.
   test("a step trains on itself once discovered (T6.3c)", async () => {
     const store = new DexieStore(db);
     await store.updateProfile({ privacyAcknowledgedAt: new Date() });
     render(<App store={store} />);
 
-    await openPath(/^Repartie/, /^Niveau 1/, /Reformuler/);
+    await openPath(/^Repartie/, /^Niveau 1/, /Silence assumé/);
     expect(screen.getByRole("button", { name: "Défi à technique imposée" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Découvrir" }));
     fireEvent.click(screen.getByRole("button", { name: "Passer à la carte" }));
     const choices = screen.getByRole("group", { name: /Quelle technique/ });
-    fireEvent.click(within(choices).getByRole("button", { name: "Reformuler" }));
+    fireEvent.click(within(choices).getByRole("button", { name: "Silence assumé" }));
     fireEvent.click(await screen.findByRole("button", { name: "Suivant" }));
     expect(screen.getByText("Découverte faite.")).toBeInTheDocument();
 
     // In progress; the drill waits for a success on a later day (ADR 0010).
-    fireEvent.click(screen.getByRole("button", { name: "Retour : Reformuler" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retour : Silence assumé" }));
     // The answer is being saved.
     await waitFor(() => {
-      expect(screen.getByRole("article", { name: "Reformuler" })).toHaveTextContent("En cours");
+      expect(screen.getByRole("article", { name: "Silence assumé" })).toHaveTextContent("En cours");
     });
     expect(screen.getByRole("button", { name: "Défi à technique imposée" })).toBeDisabled();
   });
@@ -246,6 +247,7 @@ describe("privacy notice (F-05)", () => {
       validProductions: [],
       lastFailedAt: null,
     });
+    await store.saveNotionPath({ itemId: "technique.reformuler", done: 5 });
     render(<App store={store} />);
 
     await openPath(/^Repartie/, /^Niveau 1/, /Reformuler/, "Défi à technique imposée");

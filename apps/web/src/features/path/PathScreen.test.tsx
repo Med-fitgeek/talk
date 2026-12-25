@@ -5,7 +5,7 @@ import {
   createReviews,
   unlockedTechniqueIds,
 } from "@talk/engine";
-import type { Attempt, CorpusEntry, Profile } from "@talk/shared";
+import type { Attempt, CorpusEntry, Profile, NotionPathData } from "@talk/shared";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeAll, beforeEach, expect, test, vi } from "vitest";
 
@@ -94,7 +94,9 @@ function renderPaths({
   states = [],
   level = 1,
   vocabulaire = 1,
+  notionPaths = [],
 }: {
+  notionPaths?: NotionPathData[];
   corpus?: CorpusEntry[];
   states?: ReviewState[];
   level?: number;
@@ -109,7 +111,7 @@ function renderPaths({
       notebook={[]}
       onNotebookAdd={vi.fn()}
       onNotebookDelete={vi.fn()}
-      notionPaths={[]}
+      notionPaths={notionPaths}
       onNotionProgress={vi.fn()}
       items={reviewCatalogue(corpus, levels, unlocked)}
       profile={profile}
@@ -297,6 +299,7 @@ const dueState = (itemId: string, cardType = "example-to-technique") => {
 test("a step's cards are its own due ones (T6.3c)", () => {
   renderPaths({
     states: [dueState("technique.reformuler"), dueState("technique.silence-assume")],
+    notionPaths: [{ itemId: "technique.reformuler", done: 5 }],
   });
   open(/^Repartie$/);
   level(1);

@@ -1,6 +1,7 @@
 // T4.2, F-51: outside the daily session, the learner picks a format, from the paths (T6.3b).
 import {
   cardsLeftToday,
+  imposableTechniqueIds,
   lessonOf,
   planItemReviews,
   type ReviewItem,
@@ -24,11 +25,7 @@ import { DrillScreen } from "../flash-drill/DrillScreen.tsx";
 import { JouteScreen } from "../joute/JouteScreen.tsx";
 import { NotebookScreen } from "../notebook/NotebookScreen.tsx";
 import { ProductionScreen } from "../production/ProductionScreen.tsx";
-import {
-  frameworkCatalogue,
-  imposableTechniques,
-  techniqueCatalogue,
-} from "../reviews/review-states.ts";
+import { frameworkCatalogue, techniqueCatalogue } from "../reviews/review-states.ts";
 import { ReviewsScreen, type ReviewsScreenProps } from "../reviews/ReviewsScreen.tsx";
 import { SpeakingScreen } from "../speaking/SpeakingScreen.tsx";
 
@@ -72,6 +69,7 @@ export function Exercise({
   choice,
   corpus,
   notebook,
+  notionPaths,
   onNotebookAdd,
   onNotebookDelete,
   items,
@@ -188,7 +186,7 @@ export function Exercise({
       );
     case "drill":
     case "imposed": {
-      const imposable = imposableTechniques(states);
+      const imposable = imposableTechniqueIds(states, notionPaths);
       return (
         <DrillScreen
           corpus={corpus}

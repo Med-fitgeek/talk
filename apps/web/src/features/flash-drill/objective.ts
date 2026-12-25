@@ -11,13 +11,17 @@ const t = messages.flashDrill;
 export function objective(
   drill: Pick<
     FlashDrill,
-    "techniques" | "imposedTechniqueId" | "imposedFramework" | "imposedFigure" | "timeLimitSeconds"
-  >,
+    "techniques" | "imposedTechniqueId" | "imposedFramework" | "imposedFigure"
+  > & { timeLimitSeconds: number | null },
 ): string {
+  const imposed = drill.techniques.find((x) => x.id === drill.imposedTechniqueId);
+  // Without a chrono, only a technique's path asks for a reply (ADR 0022).
+  if (drill.timeLimitSeconds === null) {
+    return t.objectiveWithTechniqueUntimed(imposed?.name ?? "");
+  }
   if (drill.imposedFigure) {
     return t.objectiveWithFigure(drill.imposedFigure.name, drill.timeLimitSeconds);
   }
-  const imposed = drill.techniques.find((x) => x.id === drill.imposedTechniqueId);
   const framework = drill.imposedFramework;
   if (framework) {
     const steps = framework.steps.map((step) => step.label).join(", ");

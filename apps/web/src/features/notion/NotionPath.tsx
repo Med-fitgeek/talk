@@ -1,14 +1,21 @@
 // A notion's path (ADR 0019, design.md "Leçon et parcours d'une notion"): the lesson, then
 // recognizing, applying, creating and replying. Full screen, one idea at a time.
-import { drillTimeLimitSeconds, isNotionStepOpen, NOTION_STEPS } from "@talk/engine";
+import {
+  drillTimeLimitSeconds,
+  isNotionStepOpen,
+  isValidTechniqueProduction,
+  NOTION_STEPS,
+} from "@talk/engine";
 import {
   type AnswerMode,
   type Attempt,
   type CorpusEntry,
   type FigureItemCard,
+  type LessonLine,
   type LessonQuestion,
   ProductionEvaluation,
   productionItemCard,
+  RepartieEvaluation,
 } from "@talk/shared";
 import { type ReactNode, useEffect, useState } from "react";
 
@@ -28,14 +35,21 @@ import { situationOf } from "./situations.ts";
 
 const t = messages.notion;
 
-/** A figure's lesson: the corpus check guarantees its practice (content.ts). */
-export type LessonEntry = Extract<CorpusEntry, { kind: "lesson" }> &
-  Record<"applyTopics" | "freeTopics" | "replies", string[]>;
+type AnyLesson = Extract<CorpusEntry, { kind: "lesson" }>;
+type Practice<K extends keyof AnyLesson> = { [P in K]: NonNullable<AnyLesson[P]> };
+/** The corpus check guarantees the practice of each kind of lesson (content.ts). */
+export type FigureLesson = AnyLesson & Practice<"applyTopics" | "freeTopics" | "replies">;
+export type TechniqueLesson = AnyLesson & Practice<"applyLines" | "situations" | "challengeLines">;
 export type FigureEntry = Extract<CorpusEntry, { kind: "figure" }>;
+export type TechniqueEntry = Extract<CorpusEntry, { kind: "technique" }>;
+
+/** What the path teaches, with its lesson. */
+export type Notion =
+  | { kind: "figure"; figure: FigureEntry; lesson: FigureLesson }
+  | { kind: "technique"; technique: TechniqueEntry; lesson: TechniqueLesson };
 
 export interface NotionPathProps {
-  lesson: LessonEntry;
-  figure: FigureEntry;
+  notion: Notion;
   corpus: readonly CorpusEntry[];
   /** The repartie level and unlocked techniques, for the model answers of the reply. */
   level: number;
@@ -50,7 +64,10 @@ export interface NotionPathProps {
   client: Pick<ApiClient, "evaluate" | "transcribe">;
   store: Pick<Store, "addAttempt" | "updateAttempt" | "listAttempts">;
   onStepDone: (done: number) => void;
-  /** A corrected sentence of steps 3 and 4: it counts towards "acquis" (ADR 0019). */
+  /**
+   * A correction that counts towards "acquis": the sentences of a figure's steps 3 and 4
+   * (ADR 0019), the replies of a technique's steps 3 to 5 (ADR 0010, ADR 0022).
+   */
   onProduction: (valid: boolean, at: Date) => void;
   onQuit: () => void;
   onFinished: () => void;
@@ -58,7 +75,10 @@ export interface NotionPathProps {
 }
 
 export function NotionPath(props: NotionPathProps) {
-  const { lesson, figure, onStepDone, onQuit, lessonOnly = false } = props;
+  const { notion, onStepDone, onQuit, lessonOnly = false } = props;
+  const { lesson } = notion;
+  const name = notion.kind === "figure" ? notion.figure.name : notion.technique.name;
+  const itemId = notion.kind === "figure" ? notion.figure.id : notion.technique.id;
   const [step, setStep] = useState(() => (lessonOnly ? 0 : props.done));
   /** Screen of the lesson, or question of the recognition. */
   const [screen, setScreen] = useState(0);
@@ -82,7 +102,7 @@ export function NotionPath(props: NotionPathProps) {
     content = (
       <LessonScreens
         lesson={lesson}
-        name={figure.name}
+        name={name}
         screen={screen}
         onNext={() => {
           if (screen < 2) setScreen(screen + 1);
@@ -109,11 +129,19 @@ export function NotionPath(props: NotionPathProps) {
       />
     );
   } else if (step >= NOTION_STEPS.length) {
-    content = <Done figure={figure} store={props.store} onFinished={props.onFinished} />;
+    content = (
+      <Done name={name} itemId={itemId} store={props.store} onFinished={props.onFinished} />
+    );
   } else if (step === 4) {
     content = <Reply {...props} online={online} onDone={complete} />;
+  } else if (notion.kind === "figure") {
+    content = (
+      <Sentence key={step} {...props} {...notion} step={step} online={online} onDone={complete} />
+    );
   } else {
-    content = <Sentence key={step} {...props} step={step} online={online} onDone={complete} />;
+    content = (
+      <Answer key={step} {...props} {...notion} step={step} online={online} onDone={complete} />
+    );
   }
 
   return (
@@ -144,7 +172,7 @@ function LessonScreens({
   onNext,
   lastLabel,
 }: {
-  lesson: LessonEntry;
+  lesson: AnyLesson;
   name: string;
   screen: number;
   onNext: () => void;
@@ -298,7 +326,13 @@ function Sentence({
   random = Math.random,
   answerMode,
   onAnswerModeChange,
-}: NotionPathProps & { step: number; online: boolean; onDone: () => void }) {
+}: NotionPathProps & {
+  lesson: FigureLesson;
+  figure: FigureEntry;
+  step: number;
+  online: boolean;
+  onDone: () => void;
+}) {
   const given = step === 2;
   const [topic, setTopic] = useState<string | null>(() =>
     given ? pick(lesson.applyTopics, random) : null,
@@ -366,10 +400,109 @@ function Sentence({
   );
 }
 
-/** Step 5: a line to answer against the clock, with the figure, under the drill's rules. */
-function Reply({
+/**
+ * A technique's steps 3 and 4 (ADR 0022): a reply to a line, given or picked by its situation,
+ * with no chrono.
+ */
+function Answer({
   lesson,
-  figure,
+  technique,
+  step,
+  online,
+  corpus,
+  level,
+  unlocked,
+  client,
+  store,
+  onProduction,
+  onQuit,
+  onDone,
+  random = Math.random,
+  answerMode,
+  onAnswerModeChange,
+}: NotionPathProps & {
+  lesson: TechniqueLesson;
+  technique: TechniqueEntry;
+  step: number;
+  online: boolean;
+  onDone: () => void;
+}) {
+  const given = step === 2;
+  const [line, setLine] = useState<LessonLine | null>(() =>
+    given ? pickLine(lesson.applyLines, random) : null,
+  );
+  const [answer, setAnswer] = useState<DrillAnswer | null>(null);
+  const [round, setRound] = useState(0);
+  if (!answer && !isNotionStepOpen(step, online)) return <Offline onQuit={onQuit} />;
+  if (line && answer) {
+    const drill = techniqueDrill(lesson, technique, line, null, corpus, level, unlocked);
+    return (
+      <Feedback
+        key={round}
+        drill={drill}
+        answer={answer}
+        client={client}
+        store={store}
+        onEvaluated={(evaluation, at) => {
+          onProduction(isValid(evaluation), at);
+        }}
+        onNext={onDone}
+        nextLabel={t.continue}
+        gate={{
+          retryLabel: t.retry,
+          onRetry: () => {
+            setAnswer(null);
+            setRound(round + 1);
+          },
+        }}
+      />
+    );
+  }
+  return (
+    <section className="card">
+      <p className="tag">{given ? t.answerTag : t.situationTag}</p>
+      <h1>{tie(t.answerWith(technique.name))}</h1>
+      {!given && (
+        <fieldset className="choice topics">
+          <legend>{t.chooseSituation}</legend>
+          {lesson.situations.map((option) => (
+            <label key={option.line}>
+              <input
+                type="radio"
+                name="situation"
+                checked={line === option}
+                onChange={() => {
+                  setLine(option);
+                }}
+              />{" "}
+              {option.situation}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {line && (
+        <>
+          <p className="topic">{line.speaker}</p>
+          <blockquote className="their-line quoted">{tie(line.line)}</blockquote>
+          <ProductionField
+            key={line.line}
+            label={messages.flashDrill.answerLabel}
+            client={client}
+            onSubmit={({ wordsPerMinute, ...said }) => {
+              setAnswer({ ...said, metrics: { latencyMs: null, wordsPerMinute } });
+            }}
+            answerMode={answerMode}
+            onAnswerModeChange={onAnswerModeChange}
+          />
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Step 5: a line to answer against the clock, under the drill's rules. */
+function Reply({
+  notion,
   corpus,
   level,
   unlocked,
@@ -378,19 +511,22 @@ function Reply({
   onAnswerModeChange,
   client,
   store,
+  onProduction,
   onQuit,
   onDone,
   random = Math.random,
 }: NotionPathProps & { online: boolean; onDone: () => void }) {
+  const draw = () =>
+    notion.kind === "figure"
+      ? replyDrill(notion.lesson, notion.figure, corpus, level, unlocked, random)
+      : challengeDrill(notion.lesson, notion.technique, corpus, level, unlocked, random);
   const [round, setRound] = useState(0);
-  const [drill, setDrill] = useState(() =>
-    replyDrill(lesson, figure, corpus, level, unlocked, random),
-  );
+  const [drill, setDrill] = useState(draw);
   const [answer, setAnswer] = useState<DrillAnswer | null>(null);
   const restart = () => {
     setAnswer(null);
     setRound(round + 1);
-    setDrill(replyDrill(lesson, figure, corpus, level, unlocked, random));
+    setDrill(draw());
   };
   if (!answer && !isNotionStepOpen(4, online)) return <Offline onQuit={onQuit} />;
   return answer ? (
@@ -400,6 +536,13 @@ function Reply({
       answer={answer}
       client={client}
       store={store}
+      {...(notion.kind === "technique"
+        ? {
+            onEvaluated: (evaluation: RepartieEvaluation, at: Date) => {
+              onProduction(isValid(evaluation), at);
+            },
+          }
+        : {})}
       onNext={onDone}
       nextLabel={t.continue}
       gate={{ retryLabel: t.retry, onRetry: restart }}
@@ -419,15 +562,15 @@ function Reply({
   );
 }
 
-/** A lesson's reply reads "Speaker : « line »". */
+/** A figure's reply reads "Speaker : « line »". */
 export function replyDrill(
-  lesson: LessonEntry,
+  lesson: FigureLesson,
   figure: FigureEntry,
   corpus: readonly CorpusEntry[],
   level: number,
   unlocked: ReadonlySet<string>,
   random: () => number,
-): GradedDrill {
+) {
   const reply = pick(lesson.replies, random);
   const [, speaker, line] = /^(.+?)\s*:\s*«\s*(.+?)\s*»$/.exec(reply) ?? [];
   return {
@@ -435,7 +578,7 @@ export function replyDrill(
       id: lesson.id,
       context: speaker === undefined ? figure.name : t.speaker(speaker),
       theirLine: line ?? reply,
-      register: "informel",
+      register: "informel" as const,
     },
     timeLimitSeconds: drillTimeLimitSeconds(level),
     techniques: techniqueCatalogue(corpus, level, unlocked),
@@ -445,12 +588,62 @@ export function replyDrill(
   };
 }
 
+function challengeDrill(
+  lesson: TechniqueLesson,
+  technique: TechniqueEntry,
+  corpus: readonly CorpusEntry[],
+  level: number,
+  unlocked: ReadonlySet<string>,
+  random: () => number,
+) {
+  const line = pickLine(lesson.challengeLines, random);
+  const limit = drillTimeLimitSeconds(level);
+  return {
+    ...techniqueDrill(lesson, technique, line, limit, corpus, level, unlocked),
+    timeLimitSeconds: limit,
+  };
+}
+
+/** A line of the lesson, answered with its technique. */
+function techniqueDrill(
+  lesson: TechniqueLesson,
+  technique: TechniqueEntry,
+  line: LessonLine,
+  timeLimitSeconds: number | null,
+  corpus: readonly CorpusEntry[],
+  level: number,
+  unlocked: ReadonlySet<string>,
+): GradedDrill {
+  const known = techniqueCatalogue(corpus, level, unlocked);
+  return {
+    scenario: {
+      id: lesson.id,
+      context: line.speaker,
+      theirLine: line.line,
+      register: line.register,
+    },
+    timeLimitSeconds,
+    techniques: known.some((card) => card.id === technique.id) ? known : [...known, technique],
+    imposedTechniqueId: technique.id,
+    imposedFramework: null,
+  };
+}
+
+function isValid({ criteria }: RepartieEvaluation): boolean {
+  return isValidTechniqueProduction({
+    pertinence: criteria.pertinence.score,
+    ...(criteria.technique ? { technique: criteria.technique.score } : {}),
+  });
+}
+
 function Done({
-  figure,
+  name,
+  itemId,
   store,
   onFinished,
 }: {
-  figure: FigureEntry;
+  name: string;
+  itemId: string;
   store: Pick<Store, "listAttempts">;
   onFinished: () => void;
 }) {
@@ -458,17 +651,17 @@ function Done({
   useEffect(() => {
     void store.listAttempts().then(
       (attempts) => {
-        setBest(bestSentence(attempts, figure.id));
+        setBest(bestSentence(attempts, itemId));
       },
       (error: unknown) => {
         console.error("Could not read the attempts", error);
       },
     );
-  }, [store, figure.id]);
+  }, [store, itemId]);
   return (
     <section className="card done">
       <h1>{t.doneTitle}</h1>
-      <p>{tie(t.scheduled(figure.name))}</p>
+      <p>{tie(t.scheduled(name))}</p>
       {best !== null && (
         <>
           <p className="label">{t.best}</p>
@@ -485,21 +678,47 @@ function Done({
   );
 }
 
-/** The corrected sentence with the highest grades; the latest on a tie. */
-export function bestSentence(attempts: readonly Attempt[], figureId: string): string | null {
+/** The corrected sentence or reply with the highest grades; the latest on a tie. */
+export function bestSentence(attempts: readonly Attempt[], itemId: string): string | null {
   let best: { text: string; total: number; at: Date } | null = null;
   for (const attempt of attempts) {
-    if (attempt.exerciseType !== "production" || attempt.itemIds[0] !== figureId) continue;
-    const evaluation = ProductionEvaluation.safeParse(attempt.evaluation);
-    if (!evaluation.success) continue;
-    const { exactitude, naturel, registre } = evaluation.data.criteria;
-    const total = exactitude.score + naturel.score + registre.score;
+    const total = totalOf(attempt, itemId);
+    if (total === null) continue;
     const at = attempt.createdAt;
     if (!best || total > best.total || (total === best.total && at > best.at)) {
       best = { text: attempt.answerText, total, at };
     }
   }
   return best?.text ?? null;
+}
+
+/** The sum of the grades of a correction that used the notion; null for any other attempt. */
+function totalOf({ exerciseType, itemIds, evaluation }: Attempt, itemId: string): number | null {
+  const [first, second] = itemIds;
+  let scores: ({ score: number } | undefined)[];
+  if (exerciseType === "production" && first === itemId) {
+    const graded = ProductionEvaluation.safeParse(evaluation).data;
+    if (!graded) return null;
+    scores = Object.values(graded.criteria);
+  } else if (
+    exerciseType === "flash-drill" &&
+    second === itemId &&
+    itemId.startsWith("technique.")
+  ) {
+    const graded = RepartieEvaluation.safeParse(evaluation).data;
+    if (!graded) return null;
+    scores = Object.values(graded.criteria);
+  } else {
+    return null;
+  }
+  return scores.reduce((sum, criterion) => sum + (criterion?.score ?? 0), 0);
+}
+
+function pickLine(lines: readonly LessonLine[], random: () => number): LessonLine {
+  // The corpus check guarantees at least two lines.
+  const line = lines[Math.floor(random() * lines.length)];
+  if (!line) throw new Error("A lesson has no line to answer");
+  return line;
 }
 
 function pick(list: readonly string[], random: () => number): string {

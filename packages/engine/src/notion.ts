@@ -4,6 +4,7 @@ import type { CorpusEntry, Lesson, NotionPathData } from "@talk/shared";
 
 import { REVIEW_CARD_TYPES, type ReviewItem } from "./review-session.ts";
 import type { ReviewState, Reviews } from "./review.ts";
+import { TECHNIQUE_CARD_TYPE } from "./technique-review.ts";
 
 export const NOTION_STEPS = ["lesson", "recognize", "apply", "create", "reply"] as const;
 export type NotionStep = (typeof NOTION_STEPS)[number];
@@ -22,11 +23,11 @@ export function isNotionStepOpen(done: number, online: boolean): boolean {
 }
 
 /**
- * The validated lesson of a figure; null when it has none, and the notion is discovered as before.
- * Lessons of techniques and frameworks come with milestone 12.
+ * The validated lesson of a figure or technique; null when it has none, and the notion is
+ * discovered as before. The lesson of a framework comes with milestone 12, wave 3.
  */
 export function lessonOf(corpus: readonly CorpusEntry[], itemId: string): Lesson | null {
-  if (!itemId.startsWith("figure.")) return null;
+  if (!itemId.startsWith("figure.") && !itemId.startsWith("technique.")) return null;
   return (
     corpus.find(
       (entry): entry is Extract<CorpusEntry, { kind: "lesson" }> =>
@@ -57,6 +58,27 @@ export function discoverNotion({
       status: "learning",
       firstReviewedAt: now,
     }));
+}
+
+/**
+ * The techniques a drill may impose: recognized in review (F-22, ADR 0010) and their lesson done,
+ * the lesson and the recognition of their path (ADR 0019).
+ */
+export function imposableTechniqueIds(
+  states: readonly Pick<ReviewState, "itemId" | "cardType" | "status">[],
+  paths: readonly NotionPathData[],
+): string[] {
+  const taught = new Set(
+    paths.filter(({ done }) => done >= DISCOVERY_STEPS).map(({ itemId }) => itemId),
+  );
+  return states
+    .filter(
+      (s) =>
+        s.cardType === TECHNIQUE_CARD_TYPE &&
+        (s.status === "recognized" || s.status === "acquired") &&
+        taught.has(s.itemId),
+    )
+    .map((s) => s.itemId);
 }
 
 /** A discovered notion whose path still has steps: it is finished before a new one. */

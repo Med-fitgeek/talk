@@ -1,9 +1,4 @@
-import {
-  isTechniqueAvailable,
-  type ReviewItem,
-  type ReviewState,
-  TECHNIQUE_CARD_TYPE,
-} from "@talk/engine";
+import { isTechniqueAvailable, type ReviewItem, type ReviewState } from "@talk/engine";
 import type { CorpusEntry, Profile, ReviewStateData, ReviewStateRecord } from "@talk/shared";
 
 type Technique = Extract<CorpusEntry, { kind: "technique" }>;
@@ -92,15 +87,4 @@ export function reviewCatalogue(
     ...techniqueCatalogue(corpus, levels.repartie, unlocked),
     ...vocabulary,
   ];
-}
-
-/** F-22: a technique becomes imposable in drills once recognized (ADR 0010). */
-export function imposableTechniques(states: readonly ReviewState[]): string[] {
-  return states
-    .filter(
-      (s) =>
-        s.cardType === TECHNIQUE_CARD_TYPE &&
-        (s.status === "recognized" || s.status === "acquired"),
-    )
-    .map((s) => s.itemId);
 }

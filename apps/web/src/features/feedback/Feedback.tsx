@@ -39,7 +39,9 @@ type Status =
   | { kind: "no-answer" };
 
 /** What the correction needs of a drill: a scenario of the corpus, or a line of a lesson. */
-export type GradedDrill = Omit<FlashDrill, "scenario"> & {
+export type GradedDrill = Omit<FlashDrill, "scenario" | "timeLimitSeconds"> & {
+  /** null without a chrono: no speed is measured (ADR 0022). */
+  timeLimitSeconds: number | null;
   scenario: Pick<FlashDrill["scenario"], "id" | "context" | "theirLine" | "register">;
 };
 
@@ -154,11 +156,15 @@ export function Feedback({
     saveToAttempt({ selfEvaluation: value });
   }
 
-  const rapidite = rapiditeScore({
-    answered,
-    latencyMs: answer.metrics.latencyMs,
-    timeLimitSeconds: drill.timeLimitSeconds,
-  });
+  const timed = drill.timeLimitSeconds !== null;
+  const rapidite =
+    drill.timeLimitSeconds === null
+      ? null
+      : rapiditeScore({
+          answered,
+          latencyMs: answer.metrics.latencyMs,
+          timeLimitSeconds: drill.timeLimitSeconds,
+        });
 
   useStartAtTop(selfStep);
 
@@ -231,12 +237,16 @@ export function Feedback({
           )}
           {said}
           <dl className="metrics">
-            <dt>{td.latency}</dt>
-            <dd>
-              {answer.metrics.latencyMs === null
-                ? td.unmeasured
-                : td.latencyValue(answer.metrics.latencyMs)}
-            </dd>
+            {timed && (
+              <>
+                <dt>{td.latency}</dt>
+                <dd>
+                  {answer.metrics.latencyMs === null
+                    ? td.unmeasured
+                    : td.latencyValue(answer.metrics.latencyMs)}
+                </dd>
+              </>
+            )}
             {answer.answerMode === "voice" && (
               <>
                 <dt>{td.rate}</dt>
@@ -250,10 +260,14 @@ export function Feedback({
           </dl>
           <CriteriaList<CriterionKey | "rapidite">
             criteria={{
-              rapidite: {
-                score: rapidite,
-                justification: rapidite === null ? t.rapiditeUnmeasured : t.rapiditeMeasured,
-              },
+              ...(timed
+                ? {
+                    rapidite: {
+                      score: rapidite,
+                      justification: rapidite === null ? t.rapiditeUnmeasured : t.rapiditeMeasured,
+                    },
+                  }
+                : {}),
               ...evaluation.criteria,
             }}
             self={selfEvaluation?.scores}
@@ -351,7 +365,7 @@ export function newAttempt(drill: GradedDrill, answer: DrillAnswer): NewAttempt 
       instruction: objective(drill),
       constraints: [
         `register:${drill.scenario.register}`,
-        `timeLimitSeconds:${String(drill.timeLimitSeconds)}`,
+        `timeLimitSeconds:${drill.timeLimitSeconds === null ? "none" : String(drill.timeLimitSeconds)}`,
       ],
     },
     answerMode: answer.answerMode,
