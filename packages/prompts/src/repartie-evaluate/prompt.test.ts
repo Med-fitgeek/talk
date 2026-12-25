@@ -156,7 +156,17 @@ describe("a reply without a chrono (ADR 0022, steps 3 and 4 of a technique)", ()
     expect(untimed.user).toContain("Technique imposée : technique.conceder-puis-contrer");
   });
 
-  test("keeps the rubric and the rules of a timed drill", () => {
+  test("says that a mocking reformulation is cutting, only where reformuler is imposed", () => {
+    const reformuler = buildRepartieEvaluatePrompt({
+      ...request,
+      techniques: [card("technique.reformuler", "Reformuler")],
+      imposedTechniqueId: "technique.reformuler",
+    });
+    expect(reformuler.system).toContain("<reformulation_rules>");
+    expect(untimed.system).not.toContain("<reformulation_rules>");
+  });
+
+  test("shares the rubric and the rules of a timed drill", () => {
     expect(untimed.system).toBe(buildRepartieEvaluatePrompt(request).system);
   });
 });
