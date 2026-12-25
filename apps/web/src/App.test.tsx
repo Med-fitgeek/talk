@@ -155,9 +155,7 @@ describe("privacy notice (F-05)", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "Retour : Repartie" }));
       await openPath(/^Structuration/, /^Niveau 1/, /^Trois temps/);
-      expect(screen.getByRole("article", { name: "Trois temps" })).toHaveTextContent(
-        "En apprentissage",
-      );
+      expect(screen.getByRole("article", { name: "Trois temps" })).toHaveTextContent("En cours");
     } finally {
       corpus.pop();
     }
@@ -228,7 +226,7 @@ describe("privacy notice (F-05)", () => {
     render(<App store={store} />);
 
     await openPath(/^Repartie/, /^Niveau 1/, /Silence assumé/);
-    expect(screen.getByRole("button", { name: "Défi à technique imposée" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Défi avec cette technique" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Découvrir" }));
     fireEvent.click(screen.getByRole("button", { name: "Passer à la carte" }));
     const choices = screen.getByRole("group", { name: /Quelle technique/ });
@@ -242,7 +240,7 @@ describe("privacy notice (F-05)", () => {
     await waitFor(() => {
       expect(screen.getByRole("article", { name: "Silence assumé" })).toHaveTextContent("En cours");
     });
-    expect(screen.getByRole("button", { name: "Défi à technique imposée" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Défi avec cette technique" })).toBeDisabled();
   });
 
   test("a recognized technique's step drills that technique (T6.3c)", async () => {
@@ -260,7 +258,7 @@ describe("privacy notice (F-05)", () => {
     await store.saveNotionPath({ itemId: "technique.reformuler", done: 5 });
     render(<App store={store} />);
 
-    await openPath(/^Repartie/, /^Niveau 1/, /Reformuler/, "Défi à technique imposée");
+    await openPath(/^Repartie/, /^Niveau 1/, /Reformuler/, "Défi avec cette technique");
     expect(screen.getByRole("heading", { name: "Défi éclair" })).toBeInTheDocument();
     expect(screen.getByText(/appliquer « Reformuler »/)).toBeInTheDocument();
   });

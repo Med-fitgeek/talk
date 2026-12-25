@@ -71,6 +71,10 @@ async function noOverflow(page: Page) {
     .toBeLessThanOrEqual(0);
 }
 
+/** The first colour of the halo, which the module of the screen picks (ADR 0021). */
+const halo = (page: Page) =>
+  page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--c1").trim());
+
 const next = (page: Page) => page.getByRole("button", { name: "Continuer", exact: true });
 
 /** How far the path is stored: writing goes on after the screen has moved. */
@@ -116,6 +120,7 @@ async function answer(page: Page, option: string) {
 /** The lesson's three screens and the recognition. */
 async function learn(page: Page) {
   await expect(page.getByRole("heading", { name: "Métaphore" })).toBeVisible();
+  expect(await halo(page)).toBe("#a88bff");
   await noOverflow(page);
   await next(page).click();
   await expect(page.getByText("Dans la vraie vie")).toBeVisible();
@@ -206,6 +211,7 @@ test("a technique goes from its lesson to the timed challenge", async ({ page })
 
   // The lesson: the idea, the examples, the trap, then three recognitions.
   await expect(page.getByRole("heading", { name: "Reformuler" })).toBeVisible();
+  expect(await halo(page)).toBe("#ff7a59");
   await noOverflow(page);
   await next(page).click();
   await noOverflow(page);

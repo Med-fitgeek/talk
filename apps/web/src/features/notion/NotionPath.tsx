@@ -24,7 +24,7 @@ import { messages } from "../../i18n/index.ts";
 import { useOnline } from "../../network/useOnline.ts";
 import type { Store } from "../../storage/index.ts";
 import { Icon } from "../exercise/Icon.tsx";
-import { tie } from "../exercise/tie.ts";
+import { quotation, tie } from "../exercise/tie.ts";
 import { useStartAtTop } from "../exercise/useStartAtTop.ts";
 import { Feedback, type GradedDrill } from "../feedback/Feedback.tsx";
 import { type DrillAnswer, FlashDrill } from "../flash-drill/FlashDrill.tsx";
@@ -145,7 +145,7 @@ export function NotionPath(props: NotionPathProps) {
   }
 
   return (
-    <div className="exercise notion">
+    <div className="exercise notion" data-halo={lesson.module}>
       <div className="exercise-head">
         <button type="button" className="quit" aria-label={t.back} onClick={back}>
           <Icon name="back" />
@@ -162,6 +162,13 @@ export function NotionPath(props: NotionPathProps) {
       </div>
       {content}
     </div>
+  );
+}
+
+function Quote({ source }: { source: string }) {
+  const { text, marked } = quotation(source);
+  return (
+    <blockquote className={`their-line ${marked ? "quoted" : "dialogue"}`}>{tie(text)}</blockquote>
   );
 }
 
@@ -256,9 +263,7 @@ function Question({
     <section className="card">
       <p className="tag">{tag}</p>
       <h1>{tie(question.question)}</h1>
-      {question.quote !== undefined && (
-        <blockquote className="their-line quoted">{tie(question.quote)}</blockquote>
-      )}
+      {question.quote !== undefined && <Quote source={question.quote} />}
       <ul className="options">
         {question.options.map((option, index) => {
           const state = index !== picked ? undefined : right ? "right" : "wrong";

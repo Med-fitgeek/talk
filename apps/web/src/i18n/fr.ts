@@ -317,11 +317,11 @@ export const fr = {
     resumeNotion: "Continuer la découverte",
     lesson: "Revoir la leçon",
     afterDiscovery: "S'entraîner s'ouvre après la découverte.",
-    afterRecognition: "Le défi s'ouvre quand la technique est reconnue en révision.",
-    afterLesson: "Le défi s'ouvre après la leçon, une fois la technique reconnue en révision.",
+    afterRecognition: "Le défi s'ouvre après une révision réussie.",
+    afterLesson: "Le défi s'ouvre après la leçon et une révision réussie.",
     noLessonYet: "Le défi s'ouvrira avec la leçon de cette technique, pas encore écrite.",
     formats: {
-      imposed: "Défi à technique imposée",
+      imposed: "Défi avec cette technique",
       talk: "Prise de parole",
       production: "Production libre",
       guidedProduction: "Production guidée",
@@ -334,7 +334,7 @@ export const fr = {
     },
     dueCards: (label: string, due: number) =>
       `${label} (${String(due)} ${due === 1 ? "due" : "dues"})`,
-    noCardDue: "Aucune carte due sur cette étape.",
+    noCardDue: "Rien à réviser ici pour l'instant.",
     dayCapReached: "Les cartes du jour sont faites.",
     discover: "Découvrir",
     discoverMore: {
@@ -570,7 +570,7 @@ export const fr = {
   catalogue: {
     status: {
       new: "Nouvelle",
-      learning: "En apprentissage",
+      learning: "En cours",
       recognized: "Reconnue",
       acquired: "Acquise",
     },
@@ -587,7 +587,7 @@ export const fr = {
     // "Cadre" is masculine: these replace the feminine labels of the techniques. Words too.
     status: {
       new: "Nouveau",
-      learning: "En apprentissage",
+      learning: "En cours",
       recognized: "Reconnu",
       acquired: "Acquis",
     },
