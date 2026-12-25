@@ -239,7 +239,8 @@ export const ANCHORS: Anchor[] = [
   {
     id: "test-11",
     use: "test",
-    gradedBy: "claude-proposal",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-25",
     scenario: {
       id: "lesson.metaphore",
       register: "informel",
@@ -249,12 +250,13 @@ export const ANCHORS: Anchor[] = [
     imposedTechniqueId: null,
     imposedFigureId: "figure.metaphore",
     answer: "Réserve ta place, le musée ouvre samedi.",
-    grades: { pertinence: 0, ton: 0, concision: 0, effet: 0, technique: 0 },
+    grades: { pertinence: 3, ton: 3, concision: 3, effet: 3, technique: 3 },
   },
   {
     id: "test-12",
     use: "test",
-    gradedBy: "claude-proposal",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-25",
     scenario: {
       id: "lesson.metaphore",
       register: "informel",
@@ -264,12 +266,13 @@ export const ANCHORS: Anchor[] = [
     imposedTechniqueId: null,
     imposedFigureId: "figure.metaphore",
     answer: "Oui, je me lève tard parce que j'étais fatigué.",
-    grades: { pertinence: 0, ton: 0, concision: 0, effet: 0, technique: 0 },
+    grades: { pertinence: 2, ton: 1, concision: 2, effet: 1, technique: 0 },
   },
   {
     id: "test-13",
     use: "test",
-    gradedBy: "claude-proposal",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-25",
     scenario: {
       id: "lesson.anaphore",
       register: "informel",
@@ -280,12 +283,13 @@ export const ANCHORS: Anchor[] = [
     imposedFigureId: "figure.anaphore",
     answer:
       "Il grince quand on s'assoit, il grince quand on se lève, il grince même quand on le regarde.",
-    grades: { pertinence: 0, ton: 0, concision: 0, effet: 0, technique: 0 },
+    grades: { pertinence: 3, ton: 3, concision: 3, effet: 3, technique: 3 },
   },
   {
     id: "test-14",
     use: "test",
-    gradedBy: "claude-proposal",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-25",
     scenario: {
       id: "lesson.anaphore",
       register: "informel",
@@ -295,12 +299,13 @@ export const ANCHORS: Anchor[] = [
     imposedTechniqueId: null,
     imposedFigureId: "figure.anaphore",
     answer: "Parce que le camping, c'est pas trop mon truc, voilà, le camping ça me fatigue.",
-    grades: { pertinence: 0, ton: 0, concision: 0, effet: 0, technique: 0 },
+    grades: { pertinence: 2, ton: 2, concision: 1, effet: 1, technique: 1 },
   },
   {
     id: "test-15",
     use: "test",
-    gradedBy: "claude-proposal",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-25",
     scenario: {
       id: "lesson.hyperbole",
       register: "informel",
@@ -310,12 +315,13 @@ export const ANCHORS: Anchor[] = [
     imposedTechniqueId: null,
     imposedFigureId: "figure.hyperbole",
     answer: "Trois fois rien, j'ai juste eu le temps de prendre ma retraite.",
-    grades: { pertinence: 0, ton: 0, concision: 0, effet: 0, technique: 0 },
+    grades: { pertinence: 3, ton: 3, concision: 3, effet: 3, technique: 3 },
   },
   {
     id: "test-16",
     use: "test",
-    gradedBy: "claude-proposal",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-25",
     scenario: {
       id: "lesson.hyperbole",
       register: "informel",
@@ -325,6 +331,6 @@ export const ANCHORS: Anchor[] = [
     imposedTechniqueId: null,
     imposedFigureId: "figure.hyperbole",
     answer: "Vous êtes vraiment la pire voisine de la terre, la pire, on va porter plainte.",
-    grades: { pertinence: 0, ton: 0, concision: 0, effet: 0, technique: 0 },
+    grades: { pertinence: 1, ton: 0, concision: 2, effet: 0, technique: 2 },
   },
 ];

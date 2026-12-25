@@ -50,8 +50,24 @@ export async function grade<Output>(
   return { evaluation, model: MODEL, costMicroUsd: cost };
 }
 
+/** A test asks for all its anchors at once; the API refuses too many requests in flight. */
+const MAX_IN_FLIGHT = 3;
+let inFlight = 0;
+const waiting: (() => void)[] = [];
+
 /** One call with a local key: the whole text and what it cost. */
 async function call(prompt: PromptCall): Promise<{ text: string; cost: number }> {
+  while (inFlight >= MAX_IN_FLIGHT) await new Promise<void>((next) => waiting.push(next));
+  inFlight += 1;
+  try {
+    return await send(prompt);
+  } finally {
+    inFlight -= 1;
+    waiting.shift()?.();
+  }
+}
+
+async function send(prompt: PromptCall): Promise<{ text: string; cost: number }> {
   let text = "";
   let cost = 0;
   for await (const event of anthropicLlmClient(API_KEY).stream(prompt, {

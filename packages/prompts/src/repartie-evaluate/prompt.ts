@@ -46,6 +46,7 @@ ${CONCISION_RULE}
 const FIGURE_RULES = `<figure_rules>
 This drill imposes a figure of speech, described in <figure>, instead of a technique.
 - Grade the "technique" criterion on that figure: 0 when the figure is absent, 1 when it is attempted but badly built or a neighbouring figure is used instead, 2 when it is used, 3 when it is used naturally.
+- A figure may stay implicit, carried by a word whose meaning the line makes clear without naming what it stands for: it is used, and graded as fully as an explicit one.
 - The figure's definition and confusions in <figure> are the only theory about it.
 - Every model answer uses the figure and is labelled with the figure's id. detectedTechniques keeps technique ids from <corpus> only.
 </figure_rules>`;
