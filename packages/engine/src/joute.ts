@@ -1,16 +1,10 @@
 // F-21, ADR 0013: the joute, a few timed turns against a character, then one debrief.
-import type { CorpusEntry, JouteDebrief, JouteTurnEvaluation, Register } from "@talk/shared";
+import type { CorpusEntry, JouteDebrief, JouteTurnEvaluation } from "@talk/shared";
 
 import { drillTimeLimitSeconds } from "./flash-drill.ts";
+import { drawSetting } from "./setting.ts";
 
 export type PersonaEntry = Extract<CorpusEntry, { kind: "persona" }>;
-
-/** Registers in the order they open, one per repartie level (01-repartie.md, roadmap). */
-const REGISTERS: readonly Register[] = ["pro-assertif", "pro-diplomatique", "informel", "humour"];
-
-export function unlockedRegisters(level: number): Register[] {
-  return REGISTERS.slice(0, level);
-}
 
 /** 4 turns, 6 at level 5. */
 export function jouteTurns(level: number): number {
@@ -25,26 +19,23 @@ export function readingDelayMs(line: string): number {
   return Math.min(10_000, Math.max(3000, Math.round((line.length * 1000) / 15)));
 }
 
-/** A character whose register is open, not one just met while others remain. */
+/** A character, everyday life first (ADR 0019); not one just met while others remain. */
 export function pickPersona({
   corpus,
-  level,
   recentPersonaIds,
   random,
 }: {
   corpus: readonly CorpusEntry[];
-  level: number;
   recentPersonaIds: readonly string[];
   /** Returns a number in [0, 1), like Math.random. */
   random: () => number;
 }): PersonaEntry | null {
-  const open = unlockedRegisters(level);
   const usable = corpus.filter(
-    (entry): entry is PersonaEntry =>
-      entry.kind === "persona" && entry.status === "validated" && open.includes(entry.register),
+    (entry): entry is PersonaEntry => entry.kind === "persona" && entry.status === "validated",
   );
-  const fresh = usable.filter((entry) => !recentPersonaIds.includes(entry.id));
-  const pool = fresh.length > 0 ? fresh : usable;
+  const side = drawSetting(usable, random);
+  const fresh = side.filter((entry) => !recentPersonaIds.includes(entry.id));
+  const pool = fresh.length > 0 ? fresh : side;
   return pool[Math.floor(random() * pool.length)] ?? null;
 }
 

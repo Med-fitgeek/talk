@@ -9,6 +9,9 @@ export const Register = z.enum(["pro-assertif", "pro-diplomatique", "informel", 
 export type Register = z.infer<typeof Register>;
 export const ContentStatus = z.enum(["draft", "validated"]);
 export type ContentStatus = z.infer<typeof ContentStatus>;
+/** Where a situation happens (ADR 0019): the draw aims at 70 % of everyday life. */
+export const Setting = z.enum(["quotidien", "travail"]);
+export type Setting = z.infer<typeof Setting>;
 /** "user": validated by the user; "agent": accepted by the reviewer agent (specs/docs/content-validation.md). */
 export const ValidatedBy = z.enum(["user", "agent"]);
 export type ValidatedBy = z.infer<typeof ValidatedBy>;
@@ -155,6 +158,7 @@ export const Persona = Base.extend({
   name: text,
   role: text,
   register: Register,
+  setting: Setting,
   hiddenGoal: text,
   style: text,
   aggressiveness: z.number().int().min(1).max(5),
@@ -164,6 +168,7 @@ export const Persona = Base.extend({
 export const Scenario = Base.extend({
   kind: z.literal("scenario"),
   register: Register,
+  setting: Setting,
   context: text,
   theirLine: text,
   suggestedTechniques: z.array(z.string()), // technique ids

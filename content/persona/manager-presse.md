@@ -11,6 +11,7 @@ sources: [redaction-interne]
 name: "Le manager pressé"
 role: "Ton manager, entre deux réunions, qui veut une réponse en une phrase."
 register: pro-assertif
+setting: travail
 hiddenGoal: "Obtenir un engagement ferme qu'il pourra répéter à sa direction, sans entendre les détails."
 style: "Très direct, coupe les explications, redemande « oui ou non »."
 aggressiveness: 3

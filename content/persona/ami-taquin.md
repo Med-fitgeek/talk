@@ -11,6 +11,7 @@ sources: [redaction-interne]
 name: "L'ami taquin"
 role: "Ton ami de longue date, qui te charrie dès que vous vous retrouvez."
 register: informel
+setting: quotidien
 hiddenGoal: "Te faire rire de toi et voir si tu sais lui renvoyer la balle."
 style: "Familier, rieur, repart d'un détail de ta réponse pour une nouvelle pique, sans méchanceté."
 aggressiveness: 2

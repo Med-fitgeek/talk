@@ -11,6 +11,7 @@ sources: [redaction-interne]
 name: "Le collègue qui s'attribue ton travail"
 role: "Collègue d'équipe qui présente tes résultats comme les siens, souvent devant d'autres."
 register: pro-diplomatique
+setting: travail
 hiddenGoal: "Garder le crédit du travail sans conflit ouvert, en te faisant passer pour quelqu'un de susceptible si tu réagis."
 style: "Aimable et enveloppant, dit « on » quand il s'agit de ton travail et « je » quand il s'agit du succès."
 aggressiveness: 2

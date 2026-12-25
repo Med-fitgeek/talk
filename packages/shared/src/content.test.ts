@@ -119,6 +119,7 @@ describe("test versions (ADR 0012)", () => {
       kind: "scenario",
       module: "repartie",
       register: "humour",
+      setting: "quotidien",
       context: "Entre amis.",
       theirLine: "Encore en retard ?",
       suggestedTechniques: [],

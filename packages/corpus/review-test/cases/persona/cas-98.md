@@ -9,6 +9,7 @@ sources: [redaction-interne]
 name: "La responsable qualité"
 role: "Responsable qualité d'une entreprise fictive, qui met en doute tes tests."
 register: pro-assertif
+setting: travail
 hiddenGoal: "Obtenir que tu reportes la livraison sans avoir à en porter la décision."
 style: "Méthodique, demande des preuves."
 aggressiveness: 3

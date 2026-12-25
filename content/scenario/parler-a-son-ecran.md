@@ -9,6 +9,7 @@ validatedBy: agent
 validatedAt: 2026-12-23
 sources: [redaction-interne]
 register: humour
+setting: travail
 context: "Un collègue te surprend en train de parler à ton écran."
 theirLine: "Il te répond, au moins ?"
 suggestedTechniques:

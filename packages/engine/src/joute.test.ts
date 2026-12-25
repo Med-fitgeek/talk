@@ -12,7 +12,6 @@ import {
   storedJoute,
   turnEvaluations,
   startJoute,
-  unlockedRegisters,
 } from "./joute.ts";
 
 const persona = (id: string, register: string, over = {}) =>
@@ -36,27 +35,31 @@ const corpus = [
 ];
 
 const first = () => {
-  const entry = pickPersona({ corpus, level: 1, recentPersonaIds: [], random: () => 0 });
+  const entry = pickPersona({ corpus, recentPersonaIds: [], random: () => 0 });
   if (!entry) throw new Error("no persona");
   return entry;
 };
 
-const pick = (level: number, recent: string[] = [], random = () => 0) =>
-  pickPersona({ corpus, level, recentPersonaIds: recent, random })?.id;
+const pick = (recent: string[] = [], random = () => 0) =>
+  pickPersona({ corpus, recentPersonaIds: recent, random })?.id;
 
 describe("the joute (F-21, ADR 0013)", () => {
-  test("opens the registers in the order of the roadmap", () => {
-    expect(unlockedRegisters(1)).toEqual(["pro-assertif"]);
-    expect(unlockedRegisters(3)).toEqual(["pro-assertif", "pro-diplomatique", "informel"]);
-    expect(unlockedRegisters(5)).toHaveLength(4);
+  test("offers any validated character from level 1, a recent one last (ADR 0019)", () => {
+    expect(pick([], () => 0.99)).toBe("persona.ami");
+    expect(pick(["persona.client"])).toBe("persona.manager");
+    expect(pick(corpus.map((entry) => entry.id))).toBe("persona.client");
+    expect(pickPersona({ corpus: [], recentPersonaIds: [], random: () => 0 })).toBeNull();
   });
 
-  test("offers only validated characters of an open register, a recent one last", () => {
-    expect(pick(1, [], () => 0.99)).toBe("persona.manager");
-    expect(pick(2, [], () => 0.99)).toBe("persona.collegue");
-    expect(pick(1, ["persona.client"])).toBe("persona.manager");
-    expect(pick(1, ["persona.client", "persona.manager"])).toBe("persona.client");
-    expect(pickPersona({ corpus: [], level: 1, recentPersonaIds: [], random: () => 0 })).toBeNull();
+  test("draws an everyday character 70 % of the time", () => {
+    const settings = [
+      persona("chef", "pro-assertif", { setting: "travail" }),
+      persona("oncle", "informel", { setting: "quotidien" }),
+    ];
+    const at = (value: number) =>
+      pickPersona({ corpus: settings, recentPersonaIds: [], random: () => value })?.id;
+    expect(at(0.69)).toBe("persona.oncle");
+    expect(at(0.7)).toBe("persona.chef");
   });
 
   test("has 4 turns, 6 at level 5", () => {

@@ -18,6 +18,7 @@ const drill: FlashDrill = {
     status: "validated",
     sources: [],
     register: "pro-assertif",
+    setting: "travail",
     context: "Réunion de direction sur un projet complexe.",
     theirLine: "Réponds juste par oui ou par non : ton projet est en retard ?",
     suggestedTechniques: [],

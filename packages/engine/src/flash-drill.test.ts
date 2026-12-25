@@ -68,16 +68,21 @@ describe("pickFlashDrill", () => {
     expect(drill?.scenario.id).toBe("scenario.b");
   });
 
-  test("only draws validated repartie scenarios at or below the learner's level", () => {
+  test("only draws validated repartie scenarios, whatever their level (ADR 0019)", () => {
     const corpus = [
       scenario("draft", { status: "draft" }),
-      scenario("level-2", { level: 2 }),
       scenario("other-module", { module: "structuration" }),
       technique("reformuler"),
       scenario("ok"),
     ];
     const drill = pickFlashDrill({ corpus, level: 1, recentScenarioIds: [], random: first });
     expect(drill?.scenario.id).toBe("scenario.ok");
+  });
+
+  test("a scenario above the learner's level is drawn too", () => {
+    const corpus = [scenario("level-3", { level: 3 })];
+    const drill = pickFlashDrill({ corpus, level: 1, recentScenarioIds: [], random: first });
+    expect(drill?.scenario.id).toBe("scenario.level-3");
   });
 
   test("skips recently used scenarios while others remain", () => {
@@ -204,5 +209,63 @@ describe("pickFlashDrill and the test versions (ADR 0012)", () => {
       null;
     expect(pick([scenario("reserve", 2)])).toBeNull();
     expect(pick([scenario("reserve", 2), scenario("libre")])).toBe("scenario.libre");
+  });
+});
+
+describe("everyday life first (ADR 0019)", () => {
+  /** A small seeded generator, so that a run of draws is the same every time. */
+  function seeded(seed: number): () => number {
+    let state = seed;
+    return () => {
+      state = (state * 48271) % 2147483647;
+      return state / 2147483647;
+    };
+  }
+  const everyday = (n: number) => scenario(`q${String(n)}`, { setting: "quotidien" });
+  const work = (n: number) => scenario(`t${String(n)}`, { setting: "travail" });
+  // Twice as much work as everyday life: the draw follows the target, not the corpus.
+  const corpus = [...[1, 2, 3].map(everyday), ...[1, 2, 3, 4, 5, 6].map(work)];
+  const draws = (input: Partial<Parameters<typeof pickFlashDrill>[0]> = {}, seed = 1) => {
+    const random = seeded(seed);
+    return Array.from(
+      { length: 100 },
+      () => pickFlashDrill({ corpus, level: 1, recentScenarioIds: [], random, ...input })?.scenario,
+    );
+  };
+  const countEveryday = (drawn: ReturnType<typeof draws>) =>
+    drawn.filter((s) => s?.setting === "quotidien").length;
+
+  test("60 to 80 draws out of 100 are of everyday life", () => {
+    for (const seed of [1, 2, 3, 42, 1000]) {
+      const count = countEveryday(draws({}, seed));
+      expect(count).toBeGreaterThanOrEqual(60);
+      expect(count).toBeLessThanOrEqual(80);
+    }
+  });
+
+  test("recent situations do not change the share", () => {
+    const count = countEveryday(draws({ recentScenarioIds: ["scenario.q1", "scenario.q2"] }));
+    expect(count).toBeGreaterThanOrEqual(60);
+  });
+
+  test("with one setting only, it is drawn", () => {
+    const only = [work(1), work(2)];
+    expect(draws({ corpus: only }).every((s) => s?.setting === "travail")).toBe(true);
+  });
+
+  test("a notebook variant counts by its register", () => {
+    const entry = {
+      id: "e1",
+      register: "informel",
+      variants: [{ id: "carnet.e1.1", context: "C", theirLine: "L" }],
+    } as unknown as NonNullable<Parameters<typeof pickFlashDrill>[0]["notebook"]>[number];
+    const drill = pickFlashDrill({
+      corpus: [work(1)],
+      notebook: [{ ...entry, createdAt: new Date(0) }],
+      level: 1,
+      recentScenarioIds: [],
+      random: () => 0,
+    });
+    expect(drill?.scenario.setting).toBe("quotidien");
   });
 });

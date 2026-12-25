@@ -11,6 +11,7 @@ sources: [redaction-interne]
 name: "L'interlocuteur condescendant"
 role: "Consultant externe d'un cabinet fictif, en réunion avec ton équipe, qui explique ce que tu sais déjà."
 register: pro-diplomatique
+setting: travail
 hiddenGoal: "Passer pour l'expert de la salle en te faisant paraître débutant."
 style: "Patient en apparence, sourire dans la voix, commence par « Alors, pour simplifier »."
 aggressiveness: 3

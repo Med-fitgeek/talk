@@ -9,6 +9,7 @@ validatedBy: agent
 validatedAt: 2026-12-23
 sources: [redaction-interne]
 register: pro-assertif
+setting: travail
 context: "Bilan d'un projet terminé."
 theirLine: "Ton choix d'outil était une erreur."
 suggestedTechniques:

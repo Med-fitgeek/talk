@@ -91,7 +91,7 @@ export function JouteScreen({
   const [recordings, setRecordings] = useState<ReadonlyMap<number, SpokenRecording>>(new Map());
 
   const pick = (recentIds: readonly string[]) =>
-    pickPersona({ corpus, level, recentPersonaIds: recentIds, random });
+    pickPersona({ corpus, recentPersonaIds: recentIds, random });
 
   useEffect(() => {
     void store

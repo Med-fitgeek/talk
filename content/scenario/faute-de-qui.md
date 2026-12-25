@@ -9,6 +9,7 @@ validatedBy: user
 validatedAt: 2026-12-17
 sources: [redaction-interne]
 register: pro-assertif
+setting: travail
 context: "Comité de projet réuni après un incident en production."
 theirLine: "Alors, c'est la faute de qui ?"
 suggestedTechniques: [technique.reformuler, technique.retourner-la-question]

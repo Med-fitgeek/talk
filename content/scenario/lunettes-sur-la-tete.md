@@ -9,6 +9,7 @@ validatedBy: agent
 validatedAt: 2026-12-23
 sources: [redaction-interne]
 register: humour
+setting: quotidien
 context: "Tu cherches tes lunettes partout alors qu'elles sont sur ta tête."
 theirLine: "Tu veux un chien détecteur ?"
 suggestedTechniques: [technique.autoderision, technique.decalage-humoristique]

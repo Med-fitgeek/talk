@@ -1,6 +1,7 @@
 import type { CorpusEntry, EscalierEntry, FigureItemCard } from "@talk/shared";
 
 import { notebookVariants, notebookWeights } from "./notebook.ts";
+import { drawSetting } from "./setting.ts";
 import { isTechniqueAvailable } from "./unlock.ts";
 
 type ScenarioEntry = Extract<CorpusEntry, { kind: "scenario" }>;
@@ -60,7 +61,8 @@ export function pickFlashDrill({
     ...repartie.filter(
       (entry): entry is ScenarioEntry =>
         // A scenario with a form is reserved for a test (ADR 0012).
-        entry.kind === "scenario" && entry.level <= level && entry.form === undefined,
+        // Every level: the register is no longer unlocked by level (ADR 0019).
+        entry.kind === "scenario" && entry.form === undefined,
     ),
     ...notebookVariants(notebook),
   ];
@@ -73,8 +75,9 @@ export function pickFlashDrill({
         (entry) => candidatesFor(entry, techniques, imposableTechniqueIds).length > 0,
       )
     : scenarios;
-  const fresh = usable.filter((entry) => !recentScenarioIds.includes(entry.id));
-  const pool = fresh.length > 0 ? fresh : usable;
+  const side = drawSetting(usable, random);
+  const fresh = side.filter((entry) => !recentScenarioIds.includes(entry.id));
+  const pool = fresh.length > 0 ? fresh : side;
   const scenario = draw(pool, notebookWeights(notebook, now), random);
   if (!scenario) return null;
   const imposedTechniqueId = pickImposedTechnique(

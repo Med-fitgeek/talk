@@ -9,6 +9,7 @@ validatedBy: agent
 validatedAt: 2026-12-23
 sources: [redaction-interne]
 register: pro-assertif
+setting: travail
 context: "Rencontre avec un grand compte fictif qui découvre ton entreprise."
 theirLine: "Vous êtes trop petits pour un client comme nous."
 suggestedTechniques:
