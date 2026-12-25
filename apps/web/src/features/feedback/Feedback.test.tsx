@@ -220,6 +220,7 @@ test("sends the drill, the known techniques and the measured metrics to /evaluat
       ],
       imposedTechniqueId: null,
       timeLimitSeconds: 20,
+      answerMode: "text",
       answer: "En retard sur quoi exactement ?",
       metrics: { latencyMs: 3000, wordsPerMinute: null },
     },

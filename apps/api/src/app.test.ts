@@ -292,13 +292,13 @@ describe("POST /evaluate", () => {
         event: "done",
         data: {
           evaluation: evaluationOutput,
-          promptVersion: "repartie-evaluate@5",
+          promptVersion: "repartie-evaluate@6",
           rubricVersion: "repartie-v1",
           model: "claude-sonnet-5-5",
         },
       },
     ]);
-    expect(stream).toHaveBeenCalledWith(expect.objectContaining({ id: "repartie-evaluate@5" }), {
+    expect(stream).toHaveBeenCalledWith(expect.objectContaining({ id: "repartie-evaluate@6" }), {
       model: "claude-sonnet-5-5",
       fallbackModel: "claude-sonnet-5",
     });

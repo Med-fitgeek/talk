@@ -20,6 +20,8 @@ export interface Anchor {
   imposedFigureId?: string;
   /** A reply with no chrono (ADR 0022). */
   untimed?: true;
+  /** A spoken answer, as its transcript; written when unset. */
+  spoken?: true;
   answer: string;
   grades: { pertinence: number; ton: number; concision: number; effet: number; technique?: number };
 }
@@ -432,5 +434,74 @@ export const ANCHORS: Anchor[] = [
     untimed: true,
     answer: "La règle vous bloque, j'ai compris. Qui peut décider dans ce cas ?",
     grades: { pertinence: 3, ton: 3, concision: 3, effet: 2, technique: 3 },
+  },
+  {
+    id: "test-23",
+    use: "test",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-25",
+    scenario: {
+      id: "lesson.silence-assume",
+      register: "informel",
+      context: "La personne avec qui tu vis, en pleine dispute",
+      theirLine: "Vas-y, dis-le que je t'énerve.",
+    },
+    imposedTechniqueId: "technique.silence-assume",
+    untimed: true,
+    spoken: true,
+    answer: "Non. Là je suis fatigué, on en reparle après le dîner.",
+    grades: { pertinence: 3, ton: 3, concision: 3, effet: 2, technique: 2 },
+  },
+  {
+    id: "test-24",
+    use: "test",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-25",
+    scenario: {
+      id: "lesson.silence-assume",
+      register: "informel",
+      context: "Un ami, qui organise un voyage",
+      theirLine: "Tu avances l'argent pour tout le monde, d'accord ?",
+    },
+    imposedTechniqueId: "technique.silence-assume",
+    untimed: true,
+    spoken: true,
+    answer: "Euh, enfin, je sais pas, c'est que, bon, peut-être, faut voir, mais je sais pas trop.",
+    grades: { pertinence: 1, ton: 1, concision: 0, effet: 0, technique: 0 },
+  },
+  {
+    id: "test-25",
+    use: "test",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-25",
+    scenario: {
+      id: "lesson.silence-assume",
+      register: "informel",
+      context: "Ton frère",
+      theirLine: "Tu n'as jamais rien fini de ta vie.",
+    },
+    imposedTechniqueId: "technique.silence-assume",
+    spoken: true,
+    answer:
+      "Ah ouais ? Et toi alors, t'as fini quoi, à part le frigo ? Franchement t'es mal placé pour parler, hein.",
+    grades: { pertinence: 2, ton: 0, concision: 1, effet: 1, technique: 0 },
+  },
+  {
+    id: "test-26",
+    use: "test",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-25",
+    scenario: {
+      id: "lesson.silence-assume",
+      register: "pro-assertif",
+      context: "Ton responsable, à la dernière minute",
+      theirLine: "Tu travailleras samedi, je compte sur toi.",
+    },
+    imposedTechniqueId: "technique.silence-assume",
+    untimed: true,
+    spoken: true,
+    answer:
+      "Samedi, je ne serai pas là. Je peux terminer l'essentiel vendredi soir, on regarde ensemble ce qui passe en premier.",
+    grades: { pertinence: 3, ton: 3, concision: 3, effet: 2, technique: 2 },
   },
 ];

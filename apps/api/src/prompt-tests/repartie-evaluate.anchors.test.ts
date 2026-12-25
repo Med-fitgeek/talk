@@ -61,6 +61,7 @@ function requestFor(
     techniques,
     imposedTechniqueId: anchor.imposedTechniqueId,
     timeLimitSeconds: anchor.untimed ? null : 20,
+    answerMode: anchor.spoken ? "voice" : "text",
     answer: anchor.answer,
     metrics: { latencyMs: null, wordsPerMinute: null },
   };
