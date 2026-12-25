@@ -77,7 +77,7 @@ export function CategoryPage(props: CategoryPageProps) {
   const framework = path.steps.find((step) => step.kind === "framework");
 
   return (
-    <section className="cascade" aria-labelledby="category-title">
+    <section className="cascade" data-halo={category} aria-labelledby="category-title">
       <header>
         <p className="tag">{t.eyebrow(name, featured?.level ?? null)}</p>
         <h2 id="category-title" className="page-title">

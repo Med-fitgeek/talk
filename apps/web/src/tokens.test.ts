@@ -1,4 +1,4 @@
-// T13.1: both themes keep the AA contrast, on the bars too, which let a little show through.
+// T13.1, ADR 0021: both themes keep the AA contrast, over the halos and on the glass.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -11,10 +11,19 @@ const [light = "", dark = ""] = css.split(':root[data-theme="dark"]');
 
 type Rgb = [number, number, number];
 
+const hex = (value: string): Rgb =>
+  [0, 2, 4].map((at) => parseInt(value.slice(at, at + 2), 16)) as Rgb;
+
+const mix = (over: Rgb, under: Rgb, share: number): Rgb =>
+  over.map((channel, i) => channel * share + (under[i] ?? 0) * (1 - share)) as Rgb;
+
+/** Every colour a halo can take, whatever the category. */
+const halos = [...css.matchAll(/--c[1-4]: #([0-9a-f]{6});/g)].map(([, value = ""]) => hex(value));
+
 function token(theme: string, name: string): Rgb {
   const value = new RegExp(`--${name}: #([0-9a-f]{6});`).exec(theme)?.[1];
   if (!value) throw new Error(`Missing token ${name}`);
-  return [0, 2, 4].map((at) => parseInt(value.slice(at, at + 2), 16)) as Rgb;
+  return hex(value);
 }
 
 /** The bar's colour over what is behind it, at its worst. */
@@ -60,21 +69,32 @@ describe.each([
     expect(contrast(token(theme, text), token(theme, ground))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each([
-    ["hero-ink", "hero"],
-    ["hero-muted", "hero"],
-  ])("reads %s on the day's card", (text, ground) => {
-    expect(contrast(token(theme, text), token(theme, ground))).toBeGreaterThanOrEqual(4.5);
+  // ADR 0021: measured where a halo is strongest, on the page and on a glass surface over it.
+  const grounds = () => {
+    const bg = token(theme, "bg");
+    const opacity = Number(/--halo-opacity: ([\d.]+);/.exec(theme)?.[1]);
+    const surface = /--surface: rgb\((\d+) (\d+) (\d+) \/ (\d+)%\);/.exec(theme);
+    if (!surface || !(opacity > 0)) throw new Error("Missing glass tokens");
+    const [r = 0, g = 0, b = 0, alpha = 0] = surface.slice(1).map(Number);
+    return [bg, ...halos.map((halo) => mix(halo, bg, opacity))].flatMap((ground) => [
+      ground,
+      mix([r, g, b], ground, alpha / 100),
+    ]);
+  };
+  const worst = (text: Rgb, under = (ground: Rgb) => ground) =>
+    Math.min(...grounds().map((ground) => contrast(text, under(ground))));
+
+  it.each(["ink", "muted", "late", "danger", "good"])("reads %s over any halo", (text) => {
+    expect(worst(token(theme, text))).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each(["family", "friends", "couple", "neighbours", "shop", "work"])(
     "reads the hue of %s on its tint",
     (name) => {
       const hue = token(theme, `hue-${name}`);
-      const bg = token(theme, "bg");
-      const tint = bg.map((channel, i) => channel * 0.91 + (hue[i] ?? 0) * 0.09) as Rgb;
-      expect(contrast(hue, tint)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(token(theme, "ink"), tint)).toBeGreaterThanOrEqual(4.5);
+      const tint = (ground: Rgb) => mix(hue, ground, 0.12);
+      expect(worst(hue, tint)).toBeGreaterThanOrEqual(4.5);
+      expect(worst(token(theme, "ink"), tint)).toBeGreaterThanOrEqual(4.5);
     },
   );
 
