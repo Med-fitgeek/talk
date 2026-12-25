@@ -294,6 +294,8 @@ function Sentence({
   onQuit,
   onDone,
   random = Math.random,
+  answerMode,
+  onAnswerModeChange,
 }: NotionPathProps & { step: number; online: boolean; onDone: () => void }) {
   const given = step === 2;
   const [topic, setTopic] = useState<string | null>(() =>
@@ -351,7 +353,12 @@ function Sentence({
           }}
         />
       ) : (
-        <ProductionField client={client} onSubmit={setAnswer} />
+        <ProductionField
+          client={client}
+          onSubmit={setAnswer}
+          answerMode={answerMode}
+          onAnswerModeChange={onAnswerModeChange}
+        />
       )}
     </section>
   );

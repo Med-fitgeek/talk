@@ -23,7 +23,9 @@ import { CriteriaList } from "../feedback/criteria.tsx";
 import { evaluationFailureMessage } from "../feedback/failure.ts";
 import { type DrillAnswer, type DrillCard, FlashDrill } from "../flash-drill/FlashDrill.tsx";
 import { Chat } from "./Chat.tsx";
+import { MicButton } from "../exercise/MicButton.tsx";
 import { ModeToggle } from "../exercise/ModeToggle.tsx";
+import { Replay, type SpokenRecording } from "../exercise/Replay.tsx";
 import { StateView } from "../exercise/StateView.tsx";
 import { debriefJoute, jouteRequest, newTurnAttempt } from "./stored-joute.ts";
 import { DisputeButton } from "../feedback/DisputeButton.tsx";
@@ -85,6 +87,8 @@ export function JouteScreen({
   /** The stored attempts of the turns, for the debrief and its Rapidité. */
   const stored = useRef<Promise<Attempt | null>[]>([]);
   const [turns, setTurns] = useState<Attempt[]>([]);
+  /** The spoken turns, to hear them again on the debrief; never stored (ADR 0020). */
+  const [recordings, setRecordings] = useState<ReadonlyMap<number, SpokenRecording>>(new Map());
 
   const pick = (recentIds: readonly string[]) =>
     pickPersona({ corpus, level, recentPersonaIds: recentIds, random });
@@ -227,6 +231,8 @@ export function JouteScreen({
           return null;
         }),
     );
+    const { recording } = answer;
+    if (recording) setRecordings((kept) => new Map(kept).set(turn, recording));
     const answered = answerTurn(joute, answer.answerText);
     setJoute(answered);
     if (isLastTurnAnswered(answered)) void debrief(answered.id);
@@ -234,6 +240,7 @@ export function JouteScreen({
   }
 
   function again() {
+    setRecordings(new Map());
     const ids = persona ? [persona.id, ...(recent ?? [])].slice(0, 3) : [];
     setRecent(ids);
     setPersona(pick(ids));
@@ -272,9 +279,13 @@ export function JouteScreen({
         <p>{t.objective(jouteTurns(level))}</p>
         {!online && <p className="hint">{t.offline}</p>}
         <div className="foot">
-          <button type="button" className="button" disabled={!online} onClick={begin}>
-            {t.start}
-          </button>
+          {mode === "voice" ? (
+            <MicButton label={t.start} disabled={!online} onClick={begin} />
+          ) : (
+            <button type="button" className="button" disabled={!online} onClick={begin}>
+              {t.start}
+            </button>
+          )}
           <ModeToggle
             mode={mode}
             voiceAvailable
@@ -405,6 +416,7 @@ export function JouteScreen({
       {privacyFlag && <p className="notice">{tf.privacyFlag}</p>}
       {phase.debrief.turns.map((graded, index) => {
         const said = joute.exchanges[index];
+        const recording = recordings.get(graded.turn);
         const attempt = turns.find((a) => a.joute?.turn === graded.turn);
         const rapidite = rapiditeScore({
           answered: said?.answer !== "",
@@ -419,6 +431,7 @@ export function JouteScreen({
                 {bestVersion.turn === graded.turn && ` · ${t.betterVersion}`}
               </summary>
               <blockquote className="their-line quoted">{said?.line}</blockquote>
+              {recording && <Replay recording={recording} />}
               <p>
                 <span className="label">{td.answerLabel} : </span>
                 {said?.answer === "" ? messages.attempt.noAnswer : said?.answer}

@@ -23,7 +23,7 @@ export function ModeToggle({
         onChange(mode === "voice" ? "text" : "voice");
       }}
     >
-      {t.modeSwitch(mode === "voice" ? t.modeVoice : t.modeText)}
+      {mode === "voice" ? t.toText : t.toVoice}
     </button>
   );
 }

@@ -9,6 +9,8 @@ import { useOnline } from "../../network/useOnline.ts";
 import { Chrono } from "../exercise/Chrono.tsx";
 import { MicButton } from "../exercise/MicButton.tsx";
 import { ModeToggle } from "../exercise/ModeToggle.tsx";
+import type { SpokenRecording } from "../exercise/Replay.tsx";
+import { SoundWave } from "../exercise/SoundWave.tsx";
 import { StateView } from "../exercise/StateView.tsx";
 import { useShowAboveKeyboard } from "../exercise/useShowAboveKeyboard.ts";
 import type { Framework } from "../catalogue/FrameworkSheet.tsx";
@@ -36,18 +38,26 @@ export interface TalkAnswer {
     targetMs: number;
     cutAtLimit: boolean;
   };
+  /** A spoken talk, to hear it again on its feedback; never stored (ADR 0020). */
+  recording?: SpokenRecording;
 }
 
 interface Recorded {
   audio: Blob;
   speechOnsetMs: number | null;
+  durationMs: number;
 }
 
 type Phase =
   | { kind: "intro" }
   | { kind: "answering"; mode: AnswerMode }
   | { kind: "transcribing" }
-  | { kind: "review"; transcript: Transcript; metrics: TalkAnswer["metrics"] }
+  | {
+      kind: "review";
+      transcript: Transcript;
+      metrics: TalkAnswer["metrics"];
+      recording: SpokenRecording;
+    }
   | { kind: "failed"; message: string; recorded: Recorded }
   | { kind: "done" };
 
@@ -104,6 +114,7 @@ export function TimedTalk({
 
   function transcribe(recorded: Recorded) {
     setPhase({ kind: "transcribing" });
+    const recording = { audio: recorded.audio, durationMs: recorded.durationMs };
     client.transcribe(recorded.audio).then(
       (transcript) => {
         const { latencyMs, wordsPerMinute } = measureVoiceAnswer({
@@ -121,11 +132,11 @@ export function TimedTalk({
         };
         if (transcript.text.trim() === "") {
           setPhase({ kind: "done" });
-          onAnswered({ answerMode: "voice", answerText: "", transcript, metrics });
+          onAnswered({ answerMode: "voice", answerText: "", transcript, metrics, recording });
           return;
         }
         setText(transcript.text.trim());
-        setPhase({ kind: "review", transcript, metrics });
+        setPhase({ kind: "review", transcript, metrics, recording });
       },
       (error: unknown) => {
         setPhase({ kind: "failed", message: failureMessage(error), recorded });
@@ -214,9 +225,13 @@ export function TimedTalk({
         )}
         {recorder.state.status === "denied" && <p role="alert">{shared.micDenied}</p>}
         <div className="foot">
-          <button type="button" className="button" disabled={blocked} onClick={() => void start()}>
-            {t.start}
-          </button>
+          {mode === "voice" ? (
+            <MicButton label={t.start} disabled={blocked} onClick={() => void start()} />
+          ) : (
+            <button type="button" className="button" onClick={() => void start()}>
+              {t.start}
+            </button>
+          )}
           {fixedMode === undefined && (
             <ModeToggle mode={mode} voiceAvailable={voiceAvailable} onChange={chooseMode} />
           )}
@@ -260,6 +275,7 @@ export function TimedTalk({
           <p role="status" className="status">
             {elapsedMs >= time("voice").targetMs ? t.targetReached : shared.recording}
           </p>
+          <SoundWave subscribe={recorder.subscribeLevel} />
           <MicButton
             label={shared.finishVoice}
             onClick={() => {
@@ -313,6 +329,7 @@ export function TimedTalk({
               answerText: text.trim(),
               transcript: phase.transcript,
               metrics: phase.metrics,
+              recording: phase.recording,
             });
           }}
         >

@@ -14,6 +14,8 @@ import { useOnline } from "../../network/useOnline.ts";
 import { Chrono } from "../exercise/Chrono.tsx";
 import { MicButton } from "../exercise/MicButton.tsx";
 import { ModeToggle } from "../exercise/ModeToggle.tsx";
+import type { SpokenRecording } from "../exercise/Replay.tsx";
+import { SoundWave } from "../exercise/SoundWave.tsx";
 import { StateView } from "../exercise/StateView.tsx";
 import { tie } from "../exercise/tie.ts";
 import { useShowAboveKeyboard } from "../exercise/useShowAboveKeyboard.ts";
@@ -29,6 +31,8 @@ export interface DrillAnswer {
   answerText: string;
   transcript: Transcript | null;
   metrics: AnswerMetrics;
+  /** A spoken answer, to hear it again on its feedback; never stored (ADR 0020). */
+  recording?: SpokenRecording;
 }
 
 /** What the card shows and times: a drill, or one turn of a joute. */
@@ -40,7 +44,12 @@ type Phase =
   | { kind: "intro" }
   | { kind: "answering"; mode: AnswerMode }
   | { kind: "transcribing" }
-  | { kind: "review"; transcript: Transcript; metrics: AnswerMetrics }
+  | {
+      kind: "review";
+      transcript: Transcript;
+      metrics: AnswerMetrics;
+      recording: SpokenRecording;
+    }
   | { kind: "failed"; message: string };
 
 export interface FlashDrillProps {
@@ -97,18 +106,19 @@ export function FlashDrill({
     // The drill's own chrono stops the recording (F-11); this is only a safety net.
     maxDurationMs: limitMs + 5000,
     now,
-    onRecorded: ({ audio, speechOnsetMs }) => {
+    onRecorded: ({ audio, speechOnsetMs, durationMs }) => {
       const situationShownAfterMs = situationShownAt.current - recordingStartedAt.current;
       setPhase({ kind: "transcribing" });
       client.transcribe(audio).then(
         (transcript) => {
           const metrics = measureVoiceAnswer({ transcript, speechOnsetMs, situationShownAfterMs });
           if (transcript.words.length === 0 && transcript.text.trim() === "") {
-            onAnswered({ answerMode: "voice", answerText: "", transcript, metrics });
+            const recording = { audio, durationMs };
+            onAnswered({ answerMode: "voice", answerText: "", transcript, metrics, recording });
             return;
           }
           setText(transcript.text.trim());
-          setPhase({ kind: "review", transcript, metrics });
+          setPhase({ kind: "review", transcript, metrics, recording: { audio, durationMs } });
         },
         (error: unknown) => {
           setPhase({ kind: "failed", message: failureMessage(error) });
@@ -217,9 +227,13 @@ export function FlashDrill({
         )}
         {recorder.state.status === "denied" && <p role="alert">{t.micDenied}</p>}
         <div className="foot">
-          <button type="button" className="button" disabled={blocked} onClick={() => void start()}>
-            {t.start}
-          </button>
+          {mode === "voice" ? (
+            <MicButton label={t.start} disabled={blocked} onClick={() => void start()} />
+          ) : (
+            <button type="button" className="button" onClick={() => void start()}>
+              {t.start}
+            </button>
+          )}
           {fixedMode === undefined && (
             <ModeToggle mode={mode} voiceAvailable={voiceAvailable} onChange={chooseMode} />
           )}
@@ -275,6 +289,7 @@ export function FlashDrill({
               <p role="status" className="status">
                 {t.recording}
               </p>
+              <SoundWave subscribe={recorder.subscribeLevel} />
               <MicButton
                 label={t.finishVoice}
                 onClick={() => {
@@ -344,6 +359,7 @@ export function FlashDrill({
                   answerText: text.trim(),
                   transcript: phase.transcript,
                   metrics: phase.metrics,
+                  recording: phase.recording,
                 });
               }}
             >

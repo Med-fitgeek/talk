@@ -8,6 +8,7 @@ import type {
 } from "@talk/shared";
 import { useEffect, useRef, useState } from "react";
 
+import { Replay } from "../exercise/Replay.tsx";
 import { tie } from "../exercise/tie.ts";
 import { useStartAtTop } from "../exercise/useStartAtTop.ts";
 import type { ApiClient } from "../../api/client.ts";
@@ -172,6 +173,7 @@ export function Feedback({
 
   const said = (
     <>
+      {answer.recording && <Replay recording={answer.recording} />}
       <blockquote className="their-line quoted">{tie(drill.scenario.theirLine)}</blockquote>
       {answered ? (
         <p>

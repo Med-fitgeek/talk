@@ -32,6 +32,7 @@ export interface Recording {
    * null when none was detected or Web Audio is unavailable.
    */
   speechOnsetMs: number | null;
+  durationMs: number;
 }
 
 export interface UseRecorderOptions {
@@ -60,6 +61,15 @@ export function useRecorder({
   useEffect(() => {
     onRecordedRef.current = onRecorded;
   }, [onRecorded]);
+
+  const levelListeners = useRef(new Set<(level: number) => void>());
+  /** The microphone level while recording, for the sound wave; nothing is kept. */
+  const subscribeLevel = useCallback((listener: (level: number) => void) => {
+    levelListeners.current.add(listener);
+    return () => {
+      levelListeners.current.delete(listener);
+    };
+  }, []);
 
   /** Set once the component that records is gone: what it recorded is dropped. */
   const abandoned = useRef(false);
@@ -93,6 +103,7 @@ export function useRecorder({
     const detector = createSpeechOnsetDetector();
     let speechOnsetMs: number | null = null;
     let sampler: ReturnType<typeof setInterval> | null = null;
+    let startedAt = 0;
     const stopSampling = () => {
       if (sampler) clearInterval(sampler);
       sampler = null;
@@ -101,6 +112,7 @@ export function useRecorder({
       if (event.data.size > 0) chunks.push(event.data);
     });
     recorder.addEventListener("stop", () => {
+      const stoppedAt = nowRef.current();
       stopSampling();
       meter?.close();
       for (const track of stream.getTracks()) track.stop();
@@ -109,15 +121,17 @@ export function useRecorder({
       if (abandoned.current) return;
       // Some browsers leave mimeType empty when none was requested.
       const type = recorder.mimeType !== "" ? recorder.mimeType : (mimeType ?? "");
-      onRecordedRef.current({ audio: new Blob(chunks, { type }), speechOnsetMs });
+      const durationMs = Math.max(0, Math.round(stoppedAt - startedAt));
+      onRecordedRef.current({ audio: new Blob(chunks, { type }), speechOnsetMs, durationMs });
     });
     recorderRef.current = recorder;
     recorder.start();
-    const startedAt = nowRef.current();
+    startedAt = nowRef.current();
     if (meter) {
       sampler = setInterval(() => {
-        speechOnsetMs = detector.push(nowRef.current() - startedAt, meter.read());
-        if (speechOnsetMs !== null) stopSampling();
+        const level = meter.read();
+        speechOnsetMs ??= detector.push(nowRef.current() - startedAt, level);
+        for (const listener of levelListeners.current) listener(level);
       }, LEVEL_SAMPLE_MS);
     }
     setState({ status: "recording", startedAt });
@@ -133,5 +147,5 @@ export function useRecorder({
     };
   }, [stop]);
 
-  return { state, start, stop };
+  return { state, start, stop, subscribeLevel };
 }

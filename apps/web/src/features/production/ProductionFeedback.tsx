@@ -13,6 +13,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useStartAtTop } from "../exercise/useStartAtTop.ts";
 import type { ApiClient } from "../../api/client.ts";
 import type { CorrectionGate } from "../feedback/Feedback.tsx";
+import { Replay } from "../exercise/Replay.tsx";
 import { messages } from "../../i18n/index.ts";
 import { useOnline } from "../../network/useOnline.ts";
 import type { Store } from "../../storage/index.ts";
@@ -140,10 +141,13 @@ export function ProductionFeedback({
   useStartAtTop(rating);
 
   const said = (
-    <p>
-      <span className="label">{t.yourSentence} : </span>
-      {answer.answerText}
-    </p>
+    <>
+      {answer.recording && <Replay recording={answer.recording} />}
+      <p>
+        <span className="label">{t.yourSentence} : </span>
+        {answer.answerText}
+      </p>
+    </>
   );
 
   if (rating) {
@@ -284,7 +288,7 @@ function preview(text: string): Partial<ProductionEvaluation> {
   return typeof value === "object" && value !== null ? value : {};
 }
 
-function newAttempt(
+export function newAttempt(
   item: ProductionItem,
   register: ProductionRegister,
   answer: ProductionAnswer,

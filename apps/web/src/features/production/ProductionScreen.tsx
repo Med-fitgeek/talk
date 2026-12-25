@@ -8,7 +8,7 @@ import {
   pickProduction,
   productionRegisters,
 } from "@talk/engine";
-import type { ProductionRegister } from "@talk/shared";
+import type { AnswerMode, ProductionRegister } from "@talk/shared";
 import { useState } from "react";
 
 import { type ApiClient, api } from "../../api/client.ts";
@@ -38,6 +38,8 @@ export interface ProductionScreenProps {
   nextLabel?: string;
   random?: () => number;
   now?: () => Date;
+  answerMode?: AnswerMode | undefined;
+  onAnswerModeChange?: ((mode: AnswerMode) => void) | undefined;
 }
 
 interface Exercise {
@@ -56,6 +58,8 @@ export function ProductionScreen({
   nextLabel,
   random = Math.random,
   now = () => new Date(),
+  answerMode,
+  onAnswerModeChange,
 }: ProductionScreenProps) {
   const [recent, setRecent] = useState<string[]>(() => [...initialRecent]);
   const [exercise, setExercise] = useState<Exercise | null>(null);
@@ -112,7 +116,13 @@ export function ProductionScreen({
         <>
           <p>{productionObjective(exercise.item, exercise.register)}</p>
           {answer === null ? (
-            <ProductionField key={round} client={client} onSubmit={setAnswer} />
+            <ProductionField
+              key={round}
+              client={client}
+              onSubmit={setAnswer}
+              answerMode={answerMode}
+              onAnswerModeChange={onAnswerModeChange}
+            />
           ) : (
             <ProductionFeedback
               key={round}
