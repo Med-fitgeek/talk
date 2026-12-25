@@ -89,12 +89,12 @@ test("the paths open offline and every open step can be read", async ({ page, co
 
   await page.getByRole("button", { name: "Vocabulaire" }).click();
   await shot(page, "vocabulaire", true);
-  await page.getByRole("button", { name: /60 mots et expressions/ }).click();
-  const words = page.getByRole("article", { name: "60 mots et expressions" });
+  await page.getByRole("button", { name: "S'entraîner sur ce niveau" }).click();
+  const words = page.getByRole("article", { name: "Le mot juste" });
   await expect(words).toContainText("0 vu sur 60, 0 acquis");
   // T6.3d: the level's introduction, offline like the rest of the corpus.
   await expect(words).toContainText("Ce niveau réunit des verbes précis");
-  await words.getByText("Les éléments du niveau (60)").click();
+  await words.getByRole("button", { name: "Voir les 60 éléments" }).click();
   await expect(words.getByRole("listitem")).toHaveCount(60);
   await fits(page);
   await shot(page, "niveau-mots");

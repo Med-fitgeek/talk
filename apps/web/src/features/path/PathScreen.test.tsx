@@ -150,7 +150,7 @@ const steps = (level: RegExp) =>
 test("the first visit opens on repartie, with its progress and current step", () => {
   renderPaths({ states: [stateOf("technique.reformuler", "acquired")] });
   expect(screen.getByRole("button", { name: "Repartie" })).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByRole("heading", { name: "Repartie" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Avoir la réplique" })).toBeInTheDocument();
   expect(screen.getByText("1 sur 4 étapes acquises")).toBeInTheDocument();
   expect(screen.getByText("À découvrir : Silence assumé")).toBeInTheDocument();
   expect(screen.getByRole("progressbar")).toHaveAttribute("value", "1");
@@ -164,7 +164,7 @@ test("the tab comes back to the last category consulted", () => {
   open(/^Structuration$/);
   cleanup();
   renderPaths();
-  expect(screen.getByRole("heading", { name: "Structuration" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Parler clair" })).toBeInTheDocument();
 });
 
 test("review all is on each page, with the cards due", () => {
@@ -268,10 +268,12 @@ test("a level of words shows what was seen and acquired, and each word's status"
     states: [{ ...stateOf("word.jalon", "learning"), cardType: "definition-to-word" }],
   });
   open(/^Vocabulaire$/);
-  open(/1 mot/);
-  const sheet = screen.getByRole("article", { name: "1 mot" });
+  // ADR 0020: a level is named by its theme, and its words are on the page.
+  expect(screen.getByRole("heading", { level: 2, name: "Le mot juste" })).toBeInTheDocument();
+  open(/S'entraîner sur ce niveau/);
+  const sheet = screen.getByRole("article", { name: "Le mot juste" });
   expect(sheet).toHaveTextContent("1 vu sur 1, 0 acquis");
-  expect(within(sheet).getByRole("listitem")).toHaveTextContent("jalonEn apprentissage");
+  expect(within(sheet).getByRole("listitem")).toHaveTextContent("jalon En apprentissage");
   expect(within(sheet).getByRole("button", { name: "Production libre" })).toBeEnabled();
 });
 

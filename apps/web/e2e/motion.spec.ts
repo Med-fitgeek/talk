@@ -10,7 +10,7 @@ async function open(page: Page) {
   await page.route("**/evaluate", () => undefined);
   await page.goto("/");
   await page.getByRole("button", { name: "J'ai compris" }).click();
-  await expect(page.getByRole("button", { name: "Commencer la session" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Commencer la séance" })).toBeVisible();
 }
 
 async function startDrill(page: Page) {
@@ -51,7 +51,7 @@ test.describe("with reduced motion", () => {
     expect(await running(page), "last seconds").toBe(0);
     await page.getByRole("textbox", { name: "Ta réponse" }).fill("Tu parles de quel délai ?");
     await page.getByRole("button", { name: "Valider" }).click();
-    await page.getByRole("button", { name: "Passer" }).click();
+    await page.getByRole("button", { name: "Voir mon retour" }).click();
     await expect(page.getByRole("heading", { name: "Ton retour" })).toBeVisible();
     // The loading spinner included.
     expect(await running(page), "feedback").toBe(0);

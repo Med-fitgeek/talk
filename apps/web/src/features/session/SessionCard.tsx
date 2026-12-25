@@ -3,6 +3,7 @@ import { isStepDone } from "@talk/engine";
 import type { SessionPlan, SessionStep } from "@talk/shared";
 
 import { messages } from "../../i18n/index.ts";
+import { Icon } from "../exercise/Icon.tsx";
 import { CheckIcon } from "./CheckIcon.tsx";
 
 const t = messages.session;
@@ -14,7 +15,10 @@ export function SessionCard({
   online,
   disabled,
   onStart,
+  notionName = null,
 }: {
+  /** The notion the plan brings, to name the day. */
+  notionName?: string | null;
   plan: SessionPlan;
   /** Under way: what is done shows. */
   resumed: boolean;
@@ -32,45 +36,68 @@ export function SessionCard({
   const steps = online
     ? planned
     : planned.filter((step) => step.kind === "warmup" || step.kind === "notion");
+  const headline = headlineOf(steps, notionName) ?? t.reviewsTitle;
   return (
-    <section className="card hero" aria-labelledby="session-title">
-      <h2 id="session-title">{online ? t.title : t.reviewsTitle}</h2>
-      {resumed ? (
-        // The closing is the last step.
-        <p>{t.progress(planned.filter(isStepDone).length, planned.length + 1)}</p>
-      ) : (
-        online && <p>{t.duration(minutes)}</p>
-      )}
-      <ol className="timeline">
-        {steps.map((step, i) => {
-          const done = resumed && isStepDone(step);
-          return (
-            <Row
-              key={step.kind}
-              number={i + 1}
-              done={done}
-              name={t.steps[stepName(step)]}
-              detail={resumed ? advance(step) : content(step)}
-              time={t.times[step.kind]}
-            />
-          );
-        })}
-        {online && (
-          <Row
-            number={steps.length + 1}
-            done={false}
-            name={t.closing}
-            detail={t.closingDetail}
-            time={t.times.closing}
-          />
-        )}
-      </ol>
-      {!online && <p className="hint">{t.offline}</p>}
+    <section className="hero" aria-labelledby="session-title">
+      <h2 id="session-title" className="overline">
+        {t.overline(online ? t.title : t.reviewsTitle, online && !resumed ? minutes : null)}
+      </h2>
+      <p className="hero-title">{headline}</p>
+      <p className="hero-detail">
+        {/* One step alone is already named by the headline. */}
+        {resumed
+          ? // The closing is the last step.
+            t.progress(planned.filter(isStepDone).length, planned.length + 1)
+          : steps.length > 1 && steps.map((step) => t.steps[stepName(step)]).join(" · ")}
+      </p>
+      {!online && <p className="hero-detail">{t.offline}</p>}
       <button type="button" className="button" disabled={disabled} onClick={onStart}>
+        <Icon name="play" />
         {resumed ? t.resume : t.start}
       </button>
+      <details>
+        <summary>{t.details}</summary>
+        <ol className="timeline">
+          {steps.map((step, i) => {
+            const done = resumed && isStepDone(step);
+            return (
+              <Row
+                key={step.kind}
+                number={i + 1}
+                done={done}
+                name={t.steps[stepName(step)]}
+                detail={resumed ? advance(step) : content(step)}
+                time={t.times[step.kind]}
+              />
+            );
+          })}
+          {online && (
+            <Row
+              number={steps.length + 1}
+              done={false}
+              name={t.closing}
+              detail={t.closingDetail}
+              time={t.times.closing}
+            />
+          )}
+        </ol>
+      </details>
     </section>
   );
+}
+
+/** What the day is about, in a few words: the new notion, then what follows it. */
+function headlineOf(steps: readonly SessionStep[], notionName: string | null): string | null {
+  const parts = steps
+    .filter((step) => step.kind !== "notion" || notionName === null)
+    .map(content)
+    .filter((part) => part !== "");
+  // What there is most to say about comes last in the plan: the repartie.
+  const next = parts.at(-1) ?? null;
+  if (notionName !== null) return t.headline(notionName, next);
+  const [first] = parts;
+  if (first === undefined) return null;
+  return t.headline(first, parts.length > 1 ? next : null);
 }
 
 function Row({

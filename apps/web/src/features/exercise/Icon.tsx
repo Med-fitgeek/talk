@@ -34,6 +34,23 @@ const PATHS = {
   book: <path d="M5 4h14v16H7a2 2 0 0 1-2-2zM9 9h6M9 13h4" />,
   duel: <path d="M4 5h10v7H8l-4 3zM16 9h4v9l-3-2h-6v-2" />,
   empty: <path d="M5 12h14" />,
+  family: (
+    <>
+      <circle cx="8" cy="8" r="3" />
+      <circle cx="17" cy="10" r="2.3" />
+      <path d="M3 20c0-6 10-6 10 0M14 19c0-4 7-4 7 0" />
+    </>
+  ),
+  cup: <path d="M5 9h11v5a5 5 0 0 1-11 0zM16 10h2a2.5 2.5 0 0 1 0 5h-2M8 3v3M12 3v3" />,
+  heart: <path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z" />,
+  door: <path d="M6 21V4h12v17M3 21h18M14 13h.5" />,
+  bag: <path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0" />,
+  work: (
+    <>
+      <rect x="3" y="8" width="18" height="12" rx="2" />
+      <path d="M9 8V5h6v3M3 13h18" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PATHS;

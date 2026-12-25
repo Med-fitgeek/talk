@@ -40,7 +40,7 @@ async function produce(page: Page) {
   await production.getByRole("button", { name: "Produire une phrase" }).click();
   await production.getByRole("textbox", { name: "Ta phrase" }).fill("Une phrase à moi.");
   await production.getByRole("button", { name: "Faire évaluer" }).click();
-  await production.getByRole("button", { name: "Passer" }).click();
+  await production.getByRole("button", { name: "Voir mon retour" }).click();
   return production;
 }
 

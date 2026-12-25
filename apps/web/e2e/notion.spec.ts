@@ -133,7 +133,7 @@ async function learn(page: Page) {
 async function write(page: Page, sentence: string) {
   await page.getByRole("textbox", { name: "Ta phrase" }).fill(sentence);
   await page.getByRole("button", { name: "Faire évaluer" }).click();
-  await page.getByRole("button", { name: "Passer" }).click();
+  await page.getByRole("button", { name: "Voir mon retour" }).click();
   await expect(page.getByText("Emploi validé.")).toBeVisible();
   await noOverflow(page);
   await next(page).click();
@@ -163,7 +163,7 @@ test("a notion goes from its lesson to a reply, and resumes where it was left", 
   await page.getByRole("button", { name: "Lancer le défi" }).click();
   await page.getByRole("textbox", { name: "Ta réponse" }).fill("Mon salon est un musée.");
   await page.getByRole("button", { name: "Valider" }).click();
-  await page.getByRole("button", { name: "Passer" }).click();
+  await page.getByRole("button", { name: "Voir mon retour" }).click();
   await expect(page.getByText("Garde une seule image.")).toBeVisible();
   await noOverflow(page);
   await next(page).click();

@@ -147,7 +147,7 @@ async function drill(number: number) {
     target: { value: `Réponse ${String(number)}` },
   });
   await click("Valider");
-  await click("Passer");
+  await click("Voir mon retour");
   // The attempt is counted once stored.
   await waitFor(async () => {
     const [session] = await store.listSessions();
@@ -159,11 +159,11 @@ async function drill(number: number) {
 describe("daily session (F-50)", () => {
   test("goes from the warm-up to the closing, and keeps what was done", async () => {
     render(<Harness />);
-    await click("Commencer la session");
+    await click("Commencer la séance");
     await warmUp();
     for (const number of [1, 2, 3, 4]) await drill(number);
 
-    expect(await screen.findByRole("heading", { name: "Session terminée" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Séance terminée" })).toBeInTheDocument();
     expect(screen.getByText("1 carte révisée")).toBeInTheDocument();
     expect(screen.getByText("4 défis éclairs")).toBeInTheDocument();
     const [session] = await store.listSessions();
@@ -175,14 +175,14 @@ describe("daily session (F-50)", () => {
 
   test("an interrupted session resumes where it was, the same day", async () => {
     const first = render(<Harness />);
-    await click("Commencer la session");
+    await click("Commencer la séance");
     await warmUp();
     await drill(1);
     first.unmount();
 
     render(<Harness />);
     expect(await screen.findByText("1 sur 4")).toBeInTheDocument();
-    await click("Reprendre la session");
+    await click("Reprendre la séance");
     expect(await screen.findByText("Repartie : 2 sur 4")).toBeInTheDocument();
     expect(await store.listSessions()).toHaveLength(1);
   });
@@ -190,7 +190,7 @@ describe("daily session (F-50)", () => {
   test("says when nothing is planned, without a button to start", async () => {
     render(<Harness entries={[]} />);
     expect(await screen.findByText(/Rien au programme/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Commencer la session" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Commencer la séance" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Continuer dans le parcours" })).toBeInTheDocument();
   });
 
@@ -206,11 +206,11 @@ describe("daily session (F-50)", () => {
   test("offline, only the reviews are done and the rest waits", async () => {
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     render(<Harness />);
-    await click("Commencer la session");
+    await click("Commencer la séance");
     await warmUp();
 
     expect(await screen.findByText(/seules les révisions se font/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Reprendre la session" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Reprendre la séance" })).toBeDisabled();
     const [session] = await store.listSessions();
     expect(session?.endedAt).toBeNull();
 
@@ -218,7 +218,7 @@ describe("daily session (F-50)", () => {
     act(() => {
       window.dispatchEvent(new Event("online"));
     });
-    await click("Reprendre la session");
+    await click("Reprendre la séance");
     expect(await screen.findByText("Repartie : 1 sur 4")).toBeInTheDocument();
   });
 });
@@ -241,9 +241,9 @@ const word: CorpusEntry = {
 test("a resumed session drops its notion once another one was discovered (T10.1)", async () => {
   const entries = [...corpus, word];
   render(<Harness entries={entries} />);
-  await click("Commencer la session");
+  await click("Commencer la séance");
   await click("Commencer");
-  await click("Quitter la session");
+  await click("Quitter la séance");
   expect(screen.getByText("Échauffement")).toBeInTheDocument();
   cleanup();
 
@@ -253,9 +253,9 @@ test("a resumed session drops its notion once another one was discovered (T10.1)
     firstReviewedAt: now,
   };
   render(<Harness entries={entries} known={[found]} />);
-  await screen.findByRole("button", { name: "Reprendre la session" });
+  await screen.findByRole("button", { name: "Reprendre la séance" });
   expect(screen.queryByText("Échauffement")).not.toBeInTheDocument();
-  await click("Reprendre la session");
+  await click("Reprendre la séance");
   // Straight to the drills: no sheet of the notion.
   await screen.findByRole("button", { name: "Lancer le défi" });
 });
@@ -307,7 +307,7 @@ describe("daily session with a joute (ADR 0013)", () => {
       },
     });
     render(<Harness entries={[...corpus, persona]} api={api} />);
-    await click("Commencer la session");
+    await click("Commencer la séance");
     await warmUp();
     await click("Lancer la joute");
     for (const turn of [1, 2, 3, 4]) {
@@ -320,7 +320,7 @@ describe("daily session with a joute (ADR 0013)", () => {
     expect(await screen.findByText("Mieux.")).toBeInTheDocument();
     await click("Continuer");
 
-    expect(await screen.findByRole("heading", { name: "Session terminée" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Séance terminée" })).toBeInTheDocument();
     expect(screen.getByText("1 joute")).toBeInTheDocument();
     expect(screen.getByText("Conclus.")).toBeInTheDocument();
     const attempts = await store.listAttempts();
@@ -378,7 +378,7 @@ describe("a notion with a lesson (F-44, ADR 0019)", () => {
   test("is taught in the session, which keeps the steps done", async () => {
     const onNotionProgress = vi.fn();
     render(<Harness entries={[figure, lesson]} onNotionProgress={onNotionProgress} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Commencer la session" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Commencer la séance" }));
     expect(await screen.findByRole("heading", { name: "Métaphore" })).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Continuer" }));
     fireEvent.click(screen.getByRole("button", { name: "Continuer" }));

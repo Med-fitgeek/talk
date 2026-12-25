@@ -63,7 +63,7 @@ test("joute, notebook, level 2 and a disputed evaluation, all in writing", async
   await expect(page.getByText("Scène fictive")).toHaveCount(0);
   await page.getByRole("button", { name: "Lancer le défi" }).click();
   await send("Sur quel dossier ?");
-  await page.getByRole("button", { name: "Passer" }).click();
+  await page.getByRole("button", { name: "Voir mon retour" }).click();
   await page.getByRole("button", { name: "Injuste" }).click();
   const opened = page.getByRole("status").filter({ hasText: "Niveau 2 de repartie ouvert" });
   // Said on "Aujourd'hui" only, never over an exercise.
@@ -77,7 +77,7 @@ test("joute, notebook, level 2 and a disputed evaluation, all in writing", async
   // History: the mark is there, and can be taken back and put again.
   await page.getByRole("button", { name: "Progression" }).click();
   await page.getByRole("button", { name: "Historique" }).click();
-  await page.locator("summary").first().click();
+  await page.getByRole("region", { name: "Historique" }).locator("summary").first().click();
   const mark = page.locator("details[open]").getByRole("button", { name: "Injuste" });
   await expect(mark).toHaveAttribute("aria-pressed", "true");
   await mark.click();

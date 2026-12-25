@@ -196,7 +196,7 @@ describe("in writing", () => {
     });
     expect(screen.getByText("Prise de parole enregistrée.")).toBeInTheDocument();
     // The next talk takes the other topic.
-    await click("Passer");
+    await click("Voir mon retour");
     await click("Nouvelle prise de parole");
     await click("Lancer la prise de parole");
     expect(screen.getByText("Second sujet ?")).toBeInTheDocument();
@@ -291,7 +291,7 @@ describe("feedback (F-60, F-61)", () => {
       answer: "Oui, parce que.",
       metrics: { durationMs: 40_000, targetMs: 60_000 },
     });
-    await click("Passer");
+    await click("Voir mon retour");
     expect(screen.getByText("« Oui »")).toBeInTheDocument();
     expect(screen.getAllByText("Absente")).toHaveLength(framework.steps.length - 1);
     expect(screen.getByText("Ajoute un exemple.")).toBeInTheDocument();
@@ -308,7 +308,7 @@ describe("feedback (F-60, F-61)", () => {
 
   test("the evaluation can be marked unfair and unmarked (F-62)", async () => {
     const { updates } = await answerAloud(10_000);
-    await click("Passer");
+    await click("Voir mon retour");
     await click("Injuste");
     await click("Injuste");
     expect(updates.filter((u) => "disputed" in u)).toEqual([
@@ -319,7 +319,7 @@ describe("feedback (F-60, F-61)", () => {
 
   test("caps concision when the time aimed at is passed, and keeps Claude's grade", async () => {
     const { updates } = await answerAloud(70_000);
-    await click("Passer");
+    await click("Voir mon retour");
     expect(
       screen.getByText("Note 3. Ramenée à 1 : le temps visé est dépassé."),
     ).toBeInTheDocument();
@@ -328,10 +328,11 @@ describe("feedback (F-60, F-61)", () => {
 
   test("stores the optional self-evaluation given before the feedback", async () => {
     const { updates } = await answerAloud(10_000);
+    await click("Me noter d'abord");
     for (const group of screen.getAllByRole("group")) {
-      fireEvent.click(within(group).getByRole("radio", { name: "2" }));
+      fireEvent.click(within(group).getByRole("radio", { name: "2 Bien" }));
     }
-    await click("Voir l'évaluation");
+    await click("Voir mon retour");
     expect(screen.getAllByText("toi : 2/3")).toHaveLength(5);
     expect(updates).toContainEqual({
       selfEvaluation: {
@@ -346,7 +347,7 @@ describe("feedback (F-60, F-61)", () => {
     const { saved } = await answerAloud(10_000, {
       client: { transcribe: () => Promise.resolve(spoken), evaluate },
     });
-    await click("Passer");
+    await click("Voir mon retour");
     expect(screen.getByRole("alert")).toHaveTextContent("Ta réponse est gardée sur l'appareil.");
     expect(saved).toHaveLength(1);
   });

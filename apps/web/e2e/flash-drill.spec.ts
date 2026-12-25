@@ -70,8 +70,8 @@ test("a written flash drill runs from the situation to the streamed feedback", a
     .fill("Je reformule : tu parles du délai ?");
   await page.getByRole("button", { name: "Valider" }).click();
 
-  await expect(page.getByRole("heading", { name: "Auto-évaluation (facultative)" })).toBeVisible();
-  await page.getByRole("button", { name: "Passer" }).click();
+  await expect(page.getByRole("button", { name: "Me noter d'abord" })).toBeVisible();
+  await page.getByRole("button", { name: "Voir mon retour" }).click();
 
   await expect(page.getByRole("heading", { name: "Ton retour" })).toBeVisible();
   await expect(page.getByText("Je reformule : tu parles du délai ?")).toBeVisible();

@@ -60,6 +60,24 @@ describe.each([
     expect(contrast(token(theme, text), token(theme, ground))).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each([
+    ["hero-ink", "hero"],
+    ["hero-muted", "hero"],
+  ])("reads %s on the day's card", (text, ground) => {
+    expect(contrast(token(theme, text), token(theme, ground))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(["family", "friends", "couple", "neighbours", "shop", "work"])(
+    "reads the hue of %s on its tint",
+    (name) => {
+      const hue = token(theme, `hue-${name}`);
+      const bg = token(theme, "bg");
+      const tint = bg.map((channel, i) => channel * 0.91 + (hue[i] ?? 0) * 0.09) as Rgb;
+      expect(contrast(hue, tint)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(token(theme, "ink"), tint)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
   // The blur evens out what is behind; black and white are the extremes it can reach.
   it.each(["ink", "muted"])("reads %s on a floating bar, whatever is behind", (text) => {
     for (const behind of [

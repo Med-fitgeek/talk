@@ -96,7 +96,7 @@ describe("free production", () => {
     ).toBeInTheDocument();
     // Production before correction (pedagogy.md): the learner may rate it first.
     expect(screen.queryByText("Naturel jugé.")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Passer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voir mon retour" }));
 
     expect(await screen.findByText("Naturel jugé.")).toBeInTheDocument();
     expect(screen.getByText("Un détail capital manque.")).toBeInTheDocument();
@@ -122,7 +122,7 @@ describe("free production", () => {
   test("the evaluation can be marked unfair, and nothing else changes (F-62)", async () => {
     const { updateAttempt, onProduction } = renderScreen([seen]);
     produce("Ce point est capital pour la suite.");
-    fireEvent.click(screen.getByRole("button", { name: "Passer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voir mon retour" }));
     fireEvent.click(await screen.findByRole("button", { name: "Injuste" }));
     await vi.waitFor(() => {
       expect(updateAttempt).toHaveBeenCalledWith("a", { disputed: true });
@@ -133,7 +133,7 @@ describe("free production", () => {
   test("an artificial sentence does not count", async () => {
     const { onProduction } = renderScreen([seen], done(1));
     produce("Capital est un mot.");
-    fireEvent.click(screen.getByRole("button", { name: "Passer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voir mon retour" }));
     expect(await screen.findByText(/Emploi non validé/)).toBeInTheDocument();
     expect(onProduction).toHaveBeenCalledWith(
       "word.capital",

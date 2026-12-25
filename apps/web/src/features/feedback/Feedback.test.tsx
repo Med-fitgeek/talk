@@ -231,11 +231,14 @@ test("hides the evaluation until the learner rates the answer or skips (F-61)", 
   renderFeedback(control.evaluate);
   await control.finish();
 
+  // ADR 0020: the rating stays folded until asked for.
+  expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Me noter d'abord" }));
   expect(
     screen.getByRole("heading", { name: "Auto-évaluation (facultative)" }),
   ).toBeInTheDocument();
   expect(screen.queryByText("Ferme et courtois.")).not.toBeInTheDocument();
-  const submit = screen.getByRole("button", { name: "Voir l'évaluation" });
+  const submit = screen.getByRole("button", { name: "Voir mon retour" });
   expect(submit).toBeDisabled();
 
   for (const [criterion, score] of [
@@ -245,7 +248,7 @@ test("hides the evaluation until the learner rates the answer or skips (F-61)", 
     ["Effet", "0"],
   ] as const) {
     const group = screen.getByRole("group", { name: criterion });
-    fireEvent.click(within(group).getByRole("radio", { name: score }));
+    fireEvent.click(within(group).getByRole("radio", { name: new RegExp(`^${score}`) }));
   }
   expect(submit).toBeEnabled();
   fireEvent.click(submit);
@@ -264,7 +267,7 @@ test("hides the evaluation until the learner rates the answer or skips (F-61)", 
 test("shows each criterion as soon as it has streamed in (NF-01)", () => {
   const control = controlledEvaluate();
   renderFeedback(control.evaluate);
-  fireEvent.click(screen.getByRole("button", { name: "Passer" }));
+  fireEvent.click(screen.getByRole("button", { name: "Voir mon retour" }));
 
   control.delta('{"rubricVersion":"repartie-v1","criteria":{"pertinence":{"score":2,');
   control.delta('"justification":"Répond à l\'enjeu');
@@ -277,7 +280,7 @@ test("shows each criterion as soon as it has streamed in (NF-01)", () => {
 test("starts the preview over when the evaluation restarts", () => {
   const control = controlledEvaluate();
   renderFeedback(control.evaluate);
-  fireEvent.click(screen.getByRole("button", { name: "Passer" }));
+  fireEvent.click(screen.getByRole("button", { name: "Voir mon retour" }));
   control.delta('{"criteria":{"pertinence":{"score":0,"justification":"Brouillon invalide"}}');
   expect(screen.getByText("Brouillon invalide")).toBeInTheDocument();
   control.retry();
@@ -287,7 +290,7 @@ test("starts the preview over when the evaluation restarts", () => {
 test("the full feedback: measured Rapidité, criteria, improvement, model answers, techniques", async () => {
   const control = controlledEvaluate();
   const { onNext } = renderFeedback(control.evaluate);
-  fireEvent.click(screen.getByRole("button", { name: "Passer" }));
+  fireEvent.click(screen.getByRole("button", { name: "Voir mon retour" }));
   await control.finish();
 
   expect(screen.getByText("Rapidité", { selector: ".criterion-name" })).toBeInTheDocument();
@@ -310,14 +313,14 @@ test("warns when the evaluator flags confidential data", async () => {
     Promise.resolve({ ...done, evaluation: { ...evaluation, privacyFlag: true } }),
   );
   renderFeedback(evaluate);
-  fireEvent.click(screen.getByRole("button", { name: "Passer" }));
+  fireEvent.click(screen.getByRole("button", { name: "Voir mon retour" }));
   expect(await screen.findByText(/donnée confidentielle ou un nom réel/)).toBeInTheDocument();
 });
 
 test("a quota refusal says when it resets and keeps the attempt pending", async () => {
   const control = controlledEvaluate();
   renderFeedback(control.evaluate);
-  fireEvent.click(screen.getByRole("button", { name: "Passer" }));
+  fireEvent.click(screen.getByRole("button", { name: "Voir mon retour" }));
   await control.fail(new ApiError(429, "daily_quota_exceeded", "2026-12-21"));
 
   expect(screen.getByRole("alert")).toHaveTextContent(
@@ -334,7 +337,7 @@ test("offline, nothing is sent and the answer is kept for later", async () => {
   vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
   const control = controlledEvaluate();
   renderFeedback(control.evaluate);
-  fireEvent.click(screen.getByRole("button", { name: "Passer" }));
+  fireEvent.click(screen.getByRole("button", { name: "Voir mon retour" }));
 
   expect(control.evaluate).not.toHaveBeenCalled();
   expect(screen.getByText(/demande une connexion réseau/)).toBeInTheDocument();
@@ -388,6 +391,7 @@ describe("with an imposed technique", () => {
       expect.objectContaining({ imposedTechniqueId: "technique.reformuler" }),
       expect.anything(),
     );
+    fireEvent.click(screen.getByRole("button", { name: "Me noter d'abord" }));
     expect(screen.getByRole("group", { name: "Technique" })).toBeInTheDocument();
     await waitFor(() => {
       expect(onEvaluated).toHaveBeenCalledWith(imposedEvaluation, expect.any(Date));

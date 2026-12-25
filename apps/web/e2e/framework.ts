@@ -17,11 +17,7 @@ const ROUTES = {
   Joute: ["Repartie", "Joute"],
   Carnet: ["Repartie", "Carnet"],
   "Prise de parole": ["Structuration", /PREP/, "Prise de parole"],
-  "Production libre": [
-    "Vocabulaire",
-    /mots et expressions (En cours|À découvrir|Acquise)/,
-    "Production libre",
-  ],
+  "Production libre": ["Vocabulaire", /^S'entraîner sur ce niveau/, "Production libre"],
 } satisfies Record<string, (string | RegExp)[]>;
 
 export type Format = keyof typeof ROUTES;

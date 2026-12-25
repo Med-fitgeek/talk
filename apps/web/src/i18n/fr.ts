@@ -221,6 +221,39 @@ export const fr = {
   },
   path: {
     categoriesLabel: "Catégories",
+    headlines: {
+      repartie: "Avoir la réplique",
+      structuration: "Parler clair",
+      vocabulaire: "Le mot juste",
+      figures: "Parler en images",
+    },
+    leads: {
+      repartie: "Réponds vite et juste, en famille, entre amis comme au travail.",
+      structuration: "Organise ton idée avant qu'elle parte dans tous les sens.",
+    },
+    /** A level of words or figures is named by what it holds (ADR 0020). */
+    themes: {
+      vocabulaire: {
+        1: "Le mot juste",
+        2: "Relier et argumenter",
+        3: "Les expressions qui font image",
+        4: "Trancher et décider",
+      } as Record<number, string>,
+      figures: {
+        1: "Images et insistance",
+        2: "Opposer et adoucir",
+        4: "Détours et sous-entendus",
+      } as Record<number, string>,
+    },
+    eyebrow: (category: string, level: number | null) =>
+      level === null ? category : `${category} · niveau ${String(level)}`,
+    techniques: "Les techniques",
+    trainLevel: "S'entraîner sur ce niveau",
+    startTalk: "Prendre la parole",
+    talkEyebrow: (name: string, seconds: number) => `Cadre ${name} · ${String(seconds)} secondes`,
+    showAll: (n: number) => `Voir les ${String(n)} éléments`,
+    lessonStart: "Commencer la leçon",
+    lessonResume: "Reprendre la leçon",
     close: "Fermer",
     show: "Voir",
     hide: "Masquer",
@@ -320,10 +353,9 @@ export const fr = {
       figures: (seen: number, total: number, acquired: number) =>
         `${String(seen)} ${seen > 1 ? "vues" : "vue"} sur ${String(total)}, ${String(acquired)} ${acquired > 1 ? "acquises" : "acquise"}`,
     },
-    items: (n: number) => `Les éléments du niveau (${String(n)})`,
   },
   home: {
-    hello: "Salut !",
+    hello: "Prêt à prendre la parole ?",
     finished: "C'est fait pour aujourd'hui",
     offline: "Hors-ligne",
     days: (days: number, countedToday: boolean) => {
@@ -334,6 +366,10 @@ export const fr = {
       return countedToday ? count : `${count} Continue aujourd'hui.`;
     },
     week: "Cette semaine",
+    dayChip: (days: number) => `${String(days)} ${days === 1 ? "jour" : "jours"}`,
+    again: "Reprendre",
+    quickDrill: "Une repartie à l'oral",
+    quickDrillDetail: (seconds: number) => `Un défi de ${String(seconds)} secondes`,
     dayNames: ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],
     day: (name: string, state: "counted" | "missed" | "today" | "today-counted" | "ahead") => {
       const states = {
@@ -347,7 +383,7 @@ export const fr = {
     },
   },
   session: {
-    title: "Session du jour",
+    title: "Ta séance du jour",
     reviewsTitle: "Révisions",
     duration: (minutes: number) => `Environ ${String(minutes)} minutes`,
     progress: (done: number, total: number) =>
@@ -359,6 +395,12 @@ export const fr = {
     newNotion: "1 nouvelle notion",
     stepDone: "faite",
     closing: "Clôture",
+    details: "Voir le détail",
+    overline: (title: string, minutes: number | null) =>
+      minutes === null ? title : `${title} · ${String(minutes)} min`,
+    /** "Métaphore, puis 4 défis éclairs". */
+    headline: (first: string, next: string | null) =>
+      next === null ? first : `${first}, puis ${next}`,
     closingDetail: "Ton point fort, ton point à travailler",
     /** Indicative, from pedagogy.md. */
     times: {
@@ -369,11 +411,11 @@ export const fr = {
       closing: "1 min",
     },
     close: "Terminer",
-    summary: "Résumé de la session",
+    summary: "Résumé de la séance",
     strengthLine: (criterion: string) => `Point fort : ${criterion}`,
     toPathDetail: "Défis, joute, carnet, révisions",
-    start: "Commencer la session",
-    resume: "Reprendre la session",
+    start: "Commencer la séance",
+    resume: "Reprendre la séance",
     steps: {
       notion: "Nouvelle notion",
       warmup: "Échauffement",
@@ -388,10 +430,10 @@ export const fr = {
     current: (step: string, number: number, total: number) =>
       total === 1 ? step : `${step} : ${String(number)} sur ${String(total)}`,
     continue: "Continuer",
-    quit: "Quitter la session",
+    quit: "Quitter la séance",
     offline: "Hors-ligne, seules les révisions se font. Le reste t'attend au retour du réseau.",
     nothing: "Rien au programme aujourd'hui. Le parcours reste ouvert.",
-    finished: "Session terminée",
+    finished: "Séance terminée",
     done: "Ce que tu as fait",
     doneCards: (n: number) => (n === 1 ? "1 carte révisée" : `${String(n)} cartes révisées`),
     doneTalks: (n: number) => (n === 1 ? "1 prise de parole" : `${String(n)} prises de parole`),
@@ -415,7 +457,7 @@ export const fr = {
     regularity: "Régularité",
     measure: "Mesure affichée",
     measures: {
-      sessions: "Sessions",
+      sessions: "Séances",
       pertinence: "Pertinence",
       ton: "Ton",
       concision: "Concision",
@@ -430,7 +472,7 @@ export const fr = {
       selfGap: "Auto-évaluation",
     },
     touch: "Touche un point pour lire sa valeur.",
-    sessions: "Sessions du jour terminées par semaine",
+    sessions: "Séances du jour terminées par semaine",
     chronoChange: (day: string) =>
       `Pointillés au ${day} : depuis, le chrono part après la lecture ; les mesures d'avant l'incluent`,
     latency: {
@@ -460,7 +502,7 @@ export const fr = {
     title: (level: number) => `Repartie : niveau ${String(level)}`,
     content: {
       1: "Fondations : 5 techniques de base, registre pro assertif, 20 secondes par réponse.",
-      2: "Pression : registre pro diplomatique, 15 secondes par réponse, de nouvelles techniques et la joute dans la session.",
+      2: "Pression : registre pro diplomatique, 15 secondes par réponse, de nouvelles techniques et la joute dans la séance.",
       3: "Informel : taquineries et famille, deux techniques de plus et des personnages informels.",
       4: "Humour : autodérision, décalage et exagération.",
       5: "Maîtrise : tous les registres mêlés et des joutes de 6 tours.",
@@ -515,12 +557,12 @@ export const fr = {
   },
   settings: {
     title: "Réglages",
-    session: "Session",
+    session: "Séance",
     reminderAndMic: "Rappel et micro",
     voiceTitle: "Joute",
     opponentVoice: "Lire les répliques de l'adversaire à voix haute",
-    duration: "Durée de la session",
-    durationHint: "Elle vaut à partir de la prochaine session créée.",
+    duration: "Durée de la séance",
+    durationHint: "Elle vaut à partir de la prochaine séance créée.",
     minutes: (n: number) => `${String(n)} minutes`,
   },
   catalogue: {
@@ -662,10 +704,11 @@ export const fr = {
     why: "Pourquoi ces notes",
     title: "Ton retour",
     selfTitle: "Auto-évaluation (facultative)",
+    selfOpen: "Me noter d'abord",
+    seeFeedback: "Voir mon retour",
+    scoreNames: ["Raté", "Faible", "Bien", "Très bien"],
     selfIntro:
       "Note ta réponse avant de voir l'évaluation : savoir te juger fait partie de l'entraînement.",
-    selfSubmit: "Voir l'évaluation",
-    selfSkip: "Passer",
     criteria: {
       pertinence: "Pertinence",
       rapidite: "Rapidité",
@@ -810,7 +853,7 @@ export const fr = {
     offState: "Désactivé",
     onState: (time: string) => `Chaque jour à ${time}`,
     title: "Rappel quotidien",
-    intro: "Une notification chaque jour à l'heure choisie pour lancer ta session.",
+    intro: "Une notification chaque jour à l'heure choisie pour lancer ta séance.",
     timeLabel: "Heure du rappel",
     enable: "Activer le rappel",
     update: "Changer l'heure",
@@ -828,7 +871,7 @@ export const fr = {
     notification: {
       daily: {
         title: "C'est l'heure de Talk",
-        body: "Ta session du jour t'attend : 10 minutes suffisent.",
+        body: "Ta séance du jour t'attend : 10 minutes suffisent.",
       },
       test: {
         title: "Talk : notification de test",

@@ -15,10 +15,11 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("the home screen of the first day announces no production time", async ({ page }) => {
-  await expect(page.getByRole("button", { name: "Commencer la session" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Commencer la séance" })).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/6-accueil.png` });
-  const session = page.getByRole("region", { name: "Session du jour" });
-  await expect(session.getByText("Environ 10 minutes")).toBeVisible();
+  const session = page.getByRole("region", { name: /^Ta séance du jour/ });
+  await expect(session.getByRole("heading", { name: /10 min/ })).toBeVisible();
+  await session.getByText("Voir le détail").click();
   await expect(session.getByRole("listitem").filter({ hasText: "4 défis éclairs" })).toBeVisible();
   await expect(session.getByText(/prise de parole|productions/)).toHaveCount(0);
 });
@@ -48,10 +49,10 @@ test("an exercise has no tabs, and its cross leads back", async ({ page }) => {
   await page.getByRole("button", { name: "Parcours", exact: true }).click();
   await page.getByRole("button", { name: "Structuration" }).click();
   await page.getByRole("button", { name: "Parcours", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Structuration" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Parler clair" })).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: "Parcours", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Structuration" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Parler clair" })).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/3-parcours.png` });
 });
 

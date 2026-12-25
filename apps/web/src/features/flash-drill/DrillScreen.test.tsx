@@ -164,7 +164,7 @@ describe("written answer", () => {
     await advance(1000);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Non" } });
     await click("Valider");
-    await click("Passer");
+    await click("Voir mon retour");
     expect(screen.getByText("1,0 s")).toBeInTheDocument();
   });
 
@@ -186,7 +186,7 @@ describe("written answer", () => {
     });
     expect(screen.getByRole("timer")).toHaveTextContent("15 s");
     await click("Valider");
-    await click("Passer");
+    await click("Voir mon retour");
 
     expect(screen.getByRole("heading", { name: "Ton retour" })).toBeInTheDocument();
     expect(screen.getByText("C'est plus nuancé que ça.")).toBeInTheDocument();
@@ -200,7 +200,7 @@ describe("written answer", () => {
     await advance(4000);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Pas tout à fait" } });
     await advance(16_000);
-    await click("Passer");
+    await click("Voir mon retour");
 
     expect(screen.getByRole("heading", { name: "Ton retour" })).toBeInTheDocument();
     expect(screen.getByText("Pas tout à fait")).toBeInTheDocument();
@@ -246,7 +246,7 @@ describe("oral answer", () => {
     expect(field).toHaveAccessibleDescription(/Ni donnée confidentielle ni nom réel/);
     fireEvent.change(field, { target: { value: "Je comprends ta question." } });
     await click("Valider la réponse");
-    await click("Passer");
+    await click("Voir mon retour");
 
     expect(screen.getByText("Je comprends ta question.")).toBeInTheDocument();
     expect(screen.getByText("1,8 s")).toBeInTheDocument();
@@ -261,7 +261,7 @@ describe("oral answer", () => {
     await click("Lancer le défi");
     await advance(20_000);
     await click("Valider la réponse");
-    await click("Passer");
+    await click("Voir mon retour");
     // Latency, rate, and the Rapidité score that depends on them.
     expect(screen.getAllByText("non mesuré")).toHaveLength(3);
   });
