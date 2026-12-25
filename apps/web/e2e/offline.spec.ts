@@ -4,6 +4,7 @@ import {
   PREP_SHIPPED,
   answerSteps,
   chooseFormat,
+  introduceFigure,
   introducePrep,
   introduceTechnique,
   leaveExercise,
@@ -99,13 +100,14 @@ test("whole review sessions run offline: techniques, words and figures", async (
   await introducePrep(page, "2026-12-20T09:00:00Z");
   const prepCards = PREP_SHIPPED ? 1 : 0;
 
-  // A technique is learnt through its lesson, offline too; then a word, then a figure.
+  // A technique and a figure are learnt through their lessons, offline too; words in review.
   await introduceTechnique(page, "2026-12-21T09:00:00Z");
   await expect.poll(() => storedCards(page)).toBe(prepCards + 1);
+  await introduceFigure(page, "2026-12-21T10:00:00Z");
   const days = [
-    { at: "2026-12-22T09:00:00Z", cards: 3 },
+    { at: "2026-12-22T09:00:00Z", cards: 5 },
     // Yesterday's word now has its "mot plus précis" card (F-40).
-    { at: "2026-12-23T09:00:00Z", cards: 6 },
+    { at: "2026-12-23T09:00:00Z", cards: 8 },
   ];
   for (const day of days) {
     await page.clock.setFixedTime(new Date(day.at));
