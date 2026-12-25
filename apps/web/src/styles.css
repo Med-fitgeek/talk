@@ -199,12 +199,6 @@ h3 {
     max(var(--gutter), env(safe-area-inset-left));
 }
 
-/* Announced when the app is ready offline; takes no room before that. */
-.app-status {
-  margin: 0;
-  font-size: 0.875rem;
-}
-
 .hint,
 .status {
   color: var(--muted);
@@ -2245,10 +2239,6 @@ h2,
   hyphens: auto;
 }
 
-.app-status:not(:empty) {
-  margin-bottom: 0.75rem;
-}
-
 /* The state of a setting goes under its name when both do not fit. */
 .fold summary {
   flex-wrap: wrap;
@@ -2520,11 +2510,6 @@ header .week-today:not(.week-counted) .week-box {
   75% {
     transform: translateX(0.375rem);
   }
-}
-
-/* The offline notice would push the path's action under the fold. */
-.app:has(.notion:not([hidden] *)) > .app-status {
-  display: none;
 }
 
 .notion h1 {

@@ -31,7 +31,6 @@ test("is installable", async ({ page, request }) => {
 // The app shell opens without network once the service worker has precached it.
 test("opens offline after the first visit", async ({ page, context }) => {
   await page.goto("/");
-  await expect(page.getByText(/prête à fonctionner hors-ligne/)).toBeVisible();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
 
   await context.setOffline(true);
@@ -44,7 +43,6 @@ test("serves its fonts itself, offline too", async ({ page, context, baseURL }) 
   const origins = new Set<string>();
   page.on("request", (request) => origins.add(new URL(request.url()).origin));
   await page.goto("/");
-  await expect(page.getByText(/prête à fonctionner hors-ligne/)).toBeVisible();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
 
   await context.setOffline(true);

@@ -19,7 +19,6 @@ async function openInstalled(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "J'ai compris" }).click();
   await openFormat(page);
-  await expect(page.getByText(/prête à fonctionner hors-ligne/)).toBeVisible();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
 }
 

@@ -23,10 +23,9 @@ vi.mock("virtual:corpus", async (importOriginal) => {
   return { default: corpus };
 });
 
-test("shows the offline-ready status, without a header (ADR 0015)", () => {
+test("the first screen has no header (ADR 0015)", () => {
   render(<App />);
   expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
-  expect(screen.getByText(/prête à fonctionner hors-ligne/)).toBeInTheDocument();
 });
 
 describe("privacy notice (F-05)", () => {
