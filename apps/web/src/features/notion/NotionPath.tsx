@@ -28,7 +28,9 @@ import { situationOf } from "./situations.ts";
 
 const t = messages.notion;
 
-export type LessonEntry = Extract<CorpusEntry, { kind: "lesson" }>;
+/** A figure's lesson: the corpus check guarantees its practice (content.ts). */
+export type LessonEntry = Extract<CorpusEntry, { kind: "lesson" }> &
+  Record<"applyTopics" | "freeTopics" | "replies", string[]>;
 export type FigureEntry = Extract<CorpusEntry, { kind: "figure" }>;
 
 export interface NotionPathProps {

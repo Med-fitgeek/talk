@@ -492,6 +492,74 @@ replies: [Un ?, Deux ?]
 ---
 `;
 
+  const technique = `---
+id: technique.reformuler
+kind: technique
+module: repartie
+level: 1
+order: 1
+version: 1
+status: validated
+validatedBy: agent
+validatedAt: 2026-12-25
+name: Reformuler
+principle: Redire.
+whenToUse: [Souvent.]
+whenToAvoid: [Parfois.]
+examples:
+  - { register: informel, theirLine: A., answer: B., comment: C. }
+  - { register: informel, theirLine: D., answer: E., comment: F. }
+---
+`;
+  const line = "speaker: Ton ami, line: Alors ?, register: informel";
+  const lines = (n: number, extra = "") =>
+    Array.from({ length: n }, () => `\n  - { ${extra}${line} }`).join("");
+  const techniqueLesson = (practice: string) =>
+    `---
+id: lesson.reformuler
+kind: lesson
+module: repartie
+level: 1
+version: 1
+status: validated
+validatedBy: agent
+validatedAt: 2026-12-25
+target: technique.reformuler
+idea: Une idée.
+examples:
+  - { situation: En famille, text: Un. }
+  - { situation: Entre amis, text: Deux. }
+  - { situation: Au travail, text: Trois. }
+trap: ${question(1)}
+recognize:
+  - ${question(0)}
+  - ${question(1)}
+${practice}
+---
+`;
+  const practice = `applyLines:${lines(3)}
+situations:${lines(4, "situation: En famille, ")}
+challengeLines:${lines(2)}`;
+
+  test("a technique's lesson has lines to answer, each with its register", async () => {
+    const errors = await errorsOf({
+      "technique/reformuler.md": technique,
+      "lesson/reformuler.md": techniqueLesson(practice),
+    });
+    expect(errors).toEqual([]);
+  });
+
+  test("a lesson has the practice of its kind of notion, and only that", async () => {
+    const errors = await errorsOf({
+      "technique/reformuler.md": technique,
+      "lesson/reformuler.md": techniqueLesson(`applyTopics: [a, b, c]
+freeTopics: [a, b, c, d]
+replies: [Un ?, Deux ?]`),
+    });
+    expect(errors.join()).toContain("applyLines: required for a technique");
+    expect(errors.join()).toContain("applyTopics: only for a figure");
+  });
+
   test("accepts the lesson of a validated notion", async () => {
     const errors = await errorsOf({
       "figure/metaphore.md": figure("validated"),
