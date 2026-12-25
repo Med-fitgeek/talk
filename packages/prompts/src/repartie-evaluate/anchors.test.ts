@@ -22,7 +22,7 @@ describe("anchors of repartie-evaluate", () => {
         expect([0, 1, 2, 3], anchor.id).toContain(score);
       }
       expect(anchor.grades.technique !== undefined, anchor.id).toBe(
-        anchor.imposedTechniqueId !== null,
+        anchor.imposedTechniqueId !== null || anchor.imposedFigureId !== undefined,
       );
     }
   });
@@ -36,11 +36,18 @@ describe("anchors of repartie-evaluate", () => {
 
   test("point to scenarios and techniques of the corpus", async () => {
     for (const anchor of ANCHORS) {
-      const [kind, slug] = anchor.scenario.id.split(".");
-      expect(
-        await exists(resolve(CONTENT, kind ?? "", `${slug ?? ""}.md`)),
-        anchor.scenario.id,
-      ).toBe(true);
+      if (anchor.imposedFigureId) {
+        // A reply of a notion's path: its line belongs to the figure's lesson, not to a scenario.
+        const figure = anchor.imposedFigureId.split(".")[1] ?? "";
+        expect(anchor.scenario.id).toBe(`lesson.${figure}`);
+        expect(await exists(resolve(CONTENT, "figure", `${figure}.md`)), figure).toBe(true);
+      } else {
+        const [kind, slug] = anchor.scenario.id.split(".");
+        expect(
+          await exists(resolve(CONTENT, kind ?? "", `${slug ?? ""}.md`)),
+          anchor.scenario.id,
+        ).toBe(true);
+      }
       if (anchor.imposedTechniqueId) {
         const technique = anchor.imposedTechniqueId.split(".")[1] ?? "";
         expect(await exists(resolve(CONTENT, "technique", `${technique}.md`)), technique).toBe(

@@ -16,6 +16,8 @@ export interface ProductionAnchor {
     | { kind: "word"; id: string; form: string; definition: string }
     | { kind: "figure"; id: string; name: string; definition: string };
   register: ProductionRegister;
+  /** Set on a sentence asked on a topic (ADR 0019). */
+  topic?: string;
   answer: string;
   grades: { exactitude: number; naturel: number; registre: number };
 }
@@ -572,5 +574,73 @@ export const PRODUCTION_ANCHORS: ProductionAnchor[] = [
     answer:
       "La livraison présente un léger décalage par rapport au calendrier : nous vous proposons le 15 au lieu du 3.",
     grades: { exactitude: 3, naturel: 3, registre: 3 },
+  },
+  {
+    id: "prod-test-21",
+    use: "test",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-25",
+    item: {
+      kind: "figure",
+      id: "figure.metaphore",
+      name: "Métaphore",
+      definition:
+        "Désigner une chose par le nom ou les traits d'une autre qui lui ressemble, sans aucun mot de comparaison.",
+    },
+    register: "courant",
+    topic: "Ton trajet",
+    answer: "Le bus du matin, c'est une boîte de sardines sur roues.",
+    grades: { exactitude: 3, naturel: 3, registre: 3 },
+  },
+  {
+    id: "prod-test-22",
+    use: "test",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-25",
+    item: {
+      kind: "figure",
+      id: "figure.anaphore",
+      name: "Anaphore",
+      definition:
+        "Reprendre le même mot ou le même groupe de mots au début de plusieurs phrases, vers ou membres de phrase successifs.",
+    },
+    register: "courant",
+    topic: "Ton dimanche idéal",
+    answer:
+      "Un dimanche sans réveil, un dimanche sans courses, un dimanche sans personne à rappeler.",
+    grades: { exactitude: 3, naturel: 3, registre: 3 },
+  },
+  {
+    id: "prod-test-23",
+    use: "test",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-25",
+    item: {
+      kind: "figure",
+      id: "figure.hyperbole",
+      name: "Hyperbole",
+      definition: "Exagérer nettement une réalité, en plus ou en moins, pour la mettre en relief.",
+    },
+    register: "courant",
+    topic: "La météo",
+    answer: "Il fait un peu chaud aujourd'hui, on pourrait ouvrir la fenêtre.",
+    grades: { exactitude: 0, naturel: 3, registre: 3 },
+  },
+  {
+    id: "prod-test-24",
+    use: "test",
+    gradedBy: "agent-consensus",
+    gradedAt: "2026-12-25",
+    item: {
+      kind: "figure",
+      id: "figure.metaphore",
+      name: "Métaphore",
+      definition:
+        "Désigner une chose par le nom ou les traits d'une autre qui lui ressemble, sans aucun mot de comparaison.",
+    },
+    register: "courant",
+    topic: "Le sport",
+    answer: "Mon voisin m'a prêté son vélo jeudi dernier.",
+    grades: { exactitude: 0, naturel: 3, registre: 3 },
   },
 ];
