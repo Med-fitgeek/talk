@@ -5,12 +5,11 @@ import { messages } from "../../i18n/index.ts";
 export const VIEWS = ["today", "path", "progress", "settings"] as const;
 export type View = (typeof VIEWS)[number];
 
-// Line icons: a temple, a winding path, three columns, two sliders.
+// Line icons: a house, a winding path, three columns of growing height, two sliders.
 const ICONS: Record<View, string> = {
-  today: "M3 8.5 12 3l9 5.5H3zM5.5 11.5v6M10 11.5v6M14 11.5v6M18.5 11.5v6M3 20.5h18",
-  path: "M8 19h8a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h8M6 19h.1M18 5h.1",
-  progress:
-    "M2.8 13h4.4M3.8 13v7M6.2 13v7M9.8 9h4.4M10.8 9v11M13.2 9v11M16.8 4h4.4M17.8 4v16M20.2 4v16M2 20.5h20",
+  today: "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z",
+  path: "M6 20c8 0 12-3 6-8S10 4 18 4M4.5 20h.1M19.5 4h.1",
+  progress: "M5 20v-6M12 20V9M19 20V4",
   settings: "M4 8h10M18 8h2M4 16h2M10 16h10M14 6v4M6 14v4",
 };
 

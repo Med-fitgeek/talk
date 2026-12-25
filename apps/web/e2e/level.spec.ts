@@ -25,8 +25,8 @@ test("level 2 opens after the tenth graded drill, and survives export and import
   await expect(page.getByText("(9 sur 10)")).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/level-1.png` });
 
-  await openFormat(page, "Drill éclair");
-  await page.getByRole("button", { name: "Lancer le drill" }).click();
+  await openFormat(page, "Défi éclair");
+  await page.getByRole("button", { name: "Lancer le défi" }).click();
   await page.getByRole("textbox", { name: "Ta réponse" }).fill("Sur quel dossier ?");
   await page.getByRole("button", { name: "Valider" }).click();
 
@@ -41,7 +41,7 @@ test("level 2 opens after the tenth graded drill, and survives export and import
   await expect(opened).toBeHidden();
 
   // The chrono, the techniques and what is left to do follow the level.
-  await openFormat(page, "Drill éclair");
+  await openFormat(page, "Défi éclair");
   await expect(page.getByText("moins de 15 secondes")).toBeVisible();
   await openPaths(page);
   await page.getByRole("button", { name: "Repartie", exact: true }).click();

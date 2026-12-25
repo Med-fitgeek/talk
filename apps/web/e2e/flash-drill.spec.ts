@@ -52,13 +52,13 @@ test("a written flash drill runs from the situation to the streamed feedback", a
   // F-05: first use opens on the privacy notice.
   await expect(page.getByRole("heading", { name: "Avant de commencer" })).toBeVisible();
   await page.getByRole("button", { name: "J'ai compris" }).click();
-  await openFormat(page, "Drill éclair");
+  await openFormat(page, "Défi éclair");
   await writeAnswers(page);
   // ADR 0014: the context is read without a chrono; the line waits for the start.
   await expect(page.getByText("Contexte :")).toBeVisible();
   await expect(page.locator(".their-line")).toHaveCount(0);
   await expect(page.getByRole("timer")).toHaveCount(0);
-  await page.getByRole("button", { name: "Lancer le drill" }).click();
+  await page.getByRole("button", { name: "Lancer le défi" }).click();
 
   await expect(page.locator(".their-line")).toBeVisible();
   await expect(page.getByRole("timer")).toBeVisible();
@@ -73,7 +73,7 @@ test("a written flash drill runs from the situation to the streamed feedback", a
   await expect(page.getByRole("heading", { name: "Auto-évaluation (facultative)" })).toBeVisible();
   await page.getByRole("button", { name: "Passer" }).click();
 
-  await expect(page.getByRole("heading", { name: "Feedback" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ton retour" })).toBeVisible();
   await expect(page.getByText("Je reformule : tu parles du délai ?")).toBeVisible();
   await expect(page.locator(".their-line")).toHaveCSS("font-size", "27px");
   await expect(page.locator(".model-answers p").first()).toHaveCSS("font-style", "italic");

@@ -4,7 +4,7 @@ import { currentStreak, currentWeek, type WeekDay } from "@talk/engine";
 import type { CSSProperties } from "react";
 
 import { messages } from "../../i18n/index.ts";
-import { Laurel } from "../antique/Laurel.tsx";
+import { Icon } from "../exercise/Icon.tsx";
 import { CheckIcon } from "./CheckIcon.tsx";
 
 const t = messages.home;
@@ -29,7 +29,7 @@ export function HomeHeader({
       {answers && week && (
         <>
           <p className="streak">
-            <Laurel />
+            <Icon name="flame" />
             {t.days(
               currentStreak(answers, now),
               week.some((d) => d.today && d.counted),

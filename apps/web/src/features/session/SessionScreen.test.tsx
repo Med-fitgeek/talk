@@ -142,7 +142,7 @@ async function warmUp() {
 
 async function drill(number: number) {
   expect(await screen.findByText(`Repartie : ${String(number)} sur 4`)).toBeInTheDocument();
-  await click("Lancer le drill");
+  await click("Lancer le défi");
   fireEvent.change(screen.getByRole("textbox", { name: "Ta réponse" }), {
     target: { value: `Réponse ${String(number)}` },
   });
@@ -165,7 +165,7 @@ describe("daily session (F-50)", () => {
 
     expect(await screen.findByRole("heading", { name: "Session terminée" })).toBeInTheDocument();
     expect(screen.getByText("1 carte révisée")).toBeInTheDocument();
-    expect(screen.getByText("4 drills éclairs")).toBeInTheDocument();
+    expect(screen.getByText("4 défis éclairs")).toBeInTheDocument();
     const [session] = await store.listSessions();
     expect(session?.endedAt).toBeInstanceOf(Date);
     const attempts = await store.listAttempts();
@@ -257,7 +257,7 @@ test("a resumed session drops its notion once another one was discovered (T10.1)
   expect(screen.queryByText("Échauffement")).not.toBeInTheDocument();
   await click("Reprendre la session");
   // Straight to the drills: no sheet of the notion.
-  await screen.findByRole("button", { name: "Lancer le drill" });
+  await screen.findByRole("button", { name: "Lancer le défi" });
 });
 
 describe("daily session with a joute (ADR 0013)", () => {

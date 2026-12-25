@@ -16,7 +16,7 @@ test("an interrupted start test resumes at the next question", async ({ page }) 
   await page.getByRole("button", { name: "Commencer" }).click();
   await expect(page.getByText("Question 1 sur 27")).toBeVisible();
 
-  await page.getByRole("button", { name: "Lancer le drill" }).click();
+  await page.getByRole("button", { name: "Lancer le défi" }).click();
   await page.getByRole("textbox", { name: "Ta réponse" }).fill("Je comprends, voyons ça.");
   await page.getByRole("button", { name: "Valider" }).click();
   await expect(page.getByText("Question 2 sur 27")).toBeVisible();

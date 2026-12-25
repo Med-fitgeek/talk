@@ -56,89 +56,77 @@
     U+A720-A7FF;
 }
 
-/* "Antique" tokens (specs/docs/design.md, section 3). The theme follows the device. */
+/* Tokens (specs/docs/design.md and ADR 0020; maquettes/moderne). The theme follows the device. */
 :root {
   --bg: #ffffff;
   --card: #ffffff;
-  --ink: #1c1a17;
-  --muted: #5e574c;
-  --line: #d9d1c0;
-  --line-strong: #c9bfa9;
+  --ink: #14120f;
+  --muted: #5f5a52;
+  --line: #eceae6;
+  --line-strong: #dcd8d0;
   /* The edge of a field needs 3:1 against what surrounds it (WCAG 1.4.11). */
-  --field-edge: #8c8272;
-  --soft: #f6f2ea;
+  --field-edge: #8c877d;
+  --soft: #f6f5f2;
   --accent: #8a5f14;
   --on-accent: #ffffff;
   /* The chrono in its last five seconds. */
   --late: #9e4a2f;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  /* The metallic bronze, on what is touched or earned (ADR 0017). Text stays plain accent. */
-  --metal-from: #62430a;
-  --metal-mid: #8a5f14;
-  --metal-light: #996d1e;
-  --metal-to: #5e3f08;
-  --metal: linear-gradient(
-    105deg,
-    var(--metal-from) 0%,
-    var(--metal-mid) 24%,
-    var(--metal-light) 44%,
-    var(--metal-light) 52%,
-    var(--metal-mid) 70%,
-    var(--metal-to) 100%
-  );
-  --metal-edge: inset 0 1px 0 #ffe7ae99, inset 0 -1px 0 #3d290466;
-  --metal-text-shadow: 0 1px 0 #0003;
   --danger: #b42318;
   --good: #1f7a3d;
-  --gutter: 1.5rem;
-  --radius-card: 0.5rem;
-  --radius-field: 0.5rem;
+  /* A disabled button: neutral grey, still readable. */
+  --off: #e6e4e0;
+  --off-ink: #5f5a52;
+  /* The floating bars. Opaque enough for their text to keep AA over anything (tokens.test.ts). */
+  --glass: rgb(255 255 255 / 86%);
+  --glass-edge: rgb(20 18 15 / 10%);
+  --glass-shadow: 0 10px 34px rgb(0 0 0 / 14%), inset 0 1px 0 rgb(255 255 255 / 40%);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --gutter: 1.25rem;
+  --radius-card: 1.375rem;
+  --radius-field: 0.875rem;
+  --radius-button: 1.125rem;
+  --radius-bar: 1.75rem;
   --font-title: "EB Garamond", Georgia, serif;
+  --font-text: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: light dark;
-  font-family:
-    "Nunito",
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
+  font-family: var(--font-text);
   font-size: 100%;
-  line-height: 1.5;
+  line-height: 1.45;
   color: var(--ink);
   background: var(--bg);
   accent-color: var(--accent);
-  /* A focused element scrolls above the tab bar, not under it. */
-  scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  -webkit-font-smoothing: antialiased;
+  /* A focused element scrolls above the floating bar, not under it. */
+  scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #141311;
-    --card: #1d1b18;
-    --ink: #f2ede3;
-    --muted: #aba294;
-    --line: #38332b;
-    --line-strong: #4d463b;
-    --field-edge: #7c7466;
-    --soft: #25221d;
+    --bg: #100f0e;
+    --card: #161513;
+    --ink: #f4f1ea;
+    --muted: #a8a297;
+    --line: #2a2825;
+    --line-strong: #3d3a35;
+    --field-edge: #7c776d;
+    --soft: #1c1b19;
     --accent: #d9b36c;
-    --on-accent: #1c1a17;
+    --on-accent: #17140e;
     --late: #e08a6a;
-    --metal-from: #b88f45;
-    --metal-mid: #d9b36c;
-    --metal-light: #f3da9e;
-    --metal-to: #b88f45;
-    --metal-edge: inset 0 1px 0 #fff3d2, inset 0 -1px 0 #7a5a2499;
-    --metal-text-shadow: none;
     --danger: #ff8f86;
     --good: #6fdc96;
+    --off: #2c2a27;
+    --off-ink: #b5afa4;
+    --glass: rgb(26 25 23 / 86%);
+    --glass-edge: rgb(255 255 255 / 10%);
+    --glass-shadow: 0 10px 34px rgb(0 0 0 / 45%), inset 0 1px 0 rgb(255 255 255 / 8%);
   }
 }
 
 @media (max-width: 379px) {
   :root {
-    --gutter: 1.125rem;
+    --gutter: 1rem;
   }
 }
 
@@ -167,19 +155,25 @@ a {
   color: var(--accent);
 }
 
+/* The serif is for big titles and quotes only (ADR 0020). */
 h1,
-h2,
-h3 {
+h2 {
   font-family: var(--font-title);
   font-weight: 600;
-  line-height: 1.15;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+h3 {
+  font-weight: 800;
+  line-height: 1.25;
 }
 
 .app {
   max-width: 430px;
   margin: 0 auto;
   padding: max(var(--gutter), env(safe-area-inset-top))
-    max(var(--gutter), env(safe-area-inset-right)) calc(6rem + env(safe-area-inset-bottom))
+    max(var(--gutter), env(safe-area-inset-right)) calc(7.5rem + env(safe-area-inset-bottom))
     max(var(--gutter), env(safe-area-inset-left));
 }
 
@@ -216,16 +210,16 @@ h3 {
 
 .button {
   width: 100%;
-  min-height: 3.375rem;
+  min-height: 3.5rem;
   /* Sideways in viewport units past 4vw: a long word at twice the size keeps its room. */
   padding: 0.75rem min(1rem, 4vw);
   border: 1.5px solid transparent;
-  border-radius: var(--radius-field);
-  background: var(--accent);
-  color: var(--on-accent);
+  border-radius: var(--radius-button);
+  background: var(--ink);
+  color: var(--bg);
   font: inherit;
   font-size: 1.0625rem;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .button + .button {
@@ -240,7 +234,9 @@ h3 {
 }
 
 .button:disabled {
-  opacity: 0.5;
+  border-color: transparent;
+  background: var(--off);
+  color: var(--off-ink);
 }
 
 .button-stop {
@@ -296,20 +292,19 @@ textarea {
 }
 
 .button-secondary {
-  border-color: var(--accent);
-  background: transparent;
-  color: var(--accent);
+  background: var(--soft);
+  color: var(--ink);
 }
 
 .tag {
-  display: inline-block;
-  margin: 0 0 0.75rem;
-  padding: 0.125rem 0.625rem;
-  border-radius: 999px;
-  background: var(--soft);
-  color: var(--ink);
-  font-size: 0.875rem;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  color: var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 800;
 }
 
 .label {
@@ -320,8 +315,8 @@ textarea {
   margin: 1.25rem 0;
   padding: 0.25rem 0 0.25rem 1rem;
   /* The line down the side is drawn as a background, so that it can grow. */
-  border-left: 2px solid transparent;
-  background: linear-gradient(var(--accent), var(--accent)) left top / 2px 100% no-repeat;
+  border-left: 3px solid transparent;
+  background: linear-gradient(var(--accent), var(--accent)) left top / 3px 100% no-repeat;
   background-origin: border-box;
   font-family: var(--font-title);
   font-size: 1.6875rem;
@@ -349,7 +344,7 @@ textarea {
 @keyframes line {
   from {
     opacity: 0.4;
-    background-size: 2px 0;
+    background-size: 3px 0;
   }
 }
 
@@ -606,9 +601,14 @@ textarea {
   color: var(--card);
 }
 
-.button:disabled.button-right,
+.button:disabled.button-right {
+  background: var(--good);
+  color: var(--card);
+}
+
 .button:disabled.button-wrong {
-  opacity: 1;
+  background: var(--danger);
+  color: var(--card);
 }
 
 .imposed {
@@ -628,34 +628,39 @@ textarea {
   min-width: 0;
   min-height: 2.75rem;
   padding: 0 0.25rem;
-  border: 1.5px solid var(--line-strong);
-  border-radius: var(--radius-field);
-  background: var(--card);
+  border: 0;
+  border-radius: 999px;
+  background: var(--soft);
   font: inherit;
   font-size: 0.875rem;
   font-weight: 700;
 }
 
 .tab[aria-current="page"] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--ink);
+  color: var(--bg);
 }
 
 /* The four views of the app, within reach of the thumb. */
 .tab-bar {
   position: fixed;
-  z-index: 1;
-  inset: auto 0 0;
+  z-index: 3;
+  inset: auto 0 max(0.75rem, env(safe-area-inset-bottom));
   display: grid;
+  width: min(398px, calc(100% - 1.5rem));
+  margin: 0 auto;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  padding: 0.375rem max(0.5rem, env(safe-area-inset-right))
-    calc(0.375rem + env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
-  border-top: 1px solid var(--line);
-  background: var(--card);
+  padding: 0.375rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-bar);
+  background: var(--glass);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
 }
 
 .tab-bar button {
+  position: relative;
   display: flex;
   min-width: 0;
   min-height: 3.25rem;
@@ -665,33 +670,24 @@ textarea {
   gap: 0.125rem;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-field);
+  border-radius: 1.375rem;
   background: none;
   color: var(--muted);
   font: inherit;
+  font-weight: 700;
   /* Capped in viewport units: four names share the width without breaking a word. */
-  font-size: min(0.71875rem, 3.2vw);
+  font-size: min(0.6875rem, 3.2vw);
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
 .tab-bar button[aria-current="page"] {
-  color: var(--accent);
-  font-weight: 700;
+  color: var(--ink);
 }
 
 .tab-bar svg {
   width: 1.5rem;
   height: 1.5rem;
-}
-
-/* On a wide screen the bar stays as narrow as the column above it. */
-@media (min-width: 431px) {
-  .tab-bar {
-    max-width: 430px;
-    margin: 0 auto;
-    border-inline: 1px solid var(--line);
-  }
 }
 
 /* A keyboard that shrinks the screen leaves no room for the bar while typing. */
@@ -857,8 +853,6 @@ textarea {
 }
 
 .exercise .card .tags .tag {
-  padding: 0;
-  background: none;
   color: var(--muted);
 }
 
@@ -866,9 +860,15 @@ textarea {
   color: var(--muted);
 }
 
-.exercise .card h2,
+.exercise .card h2 {
+  font-size: 1.5rem;
+}
+
+.exercise .card .tip h2,
 .tip h2 {
-  font-size: 1.3125rem;
+  margin: 0;
+  color: var(--accent);
+  font-size: 0.8125rem;
 }
 
 .foot {
@@ -1028,19 +1028,9 @@ textarea {
 .streak {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: 0.375rem;
   margin: 1.25rem 0 -0.25rem;
-  font-weight: 700;
-}
-
-.roman::before {
-  content: attr(data-roman);
-}
-
-.laurel {
-  flex: none;
-  width: 2.5rem;
-  height: 2.5rem;
+  font-weight: 800;
 }
 
 .back {
@@ -1232,14 +1222,16 @@ td {
 }
 
 .timeline-mark {
-  display: flex;
+  display: grid;
   flex: none;
   width: 1.75rem;
-  justify-content: center;
+  height: 1.75rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--soft);
   color: var(--accent);
-  font-family: var(--font-title);
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-size: 0.875rem;
+  font-weight: 800;
 }
 
 .timeline-body {
@@ -1273,16 +1265,13 @@ td {
   border-top: 1px solid var(--line);
   background: none;
   font: inherit;
-  font-family: var(--font-title);
-  font-size: 1.375rem;
-  font-weight: 600;
-  line-height: 1.25;
+  font-weight: 800;
+  line-height: 1.3;
   text-align: left;
 }
 
 .rows small {
   color: var(--muted);
-  font-family: "Nunito", system-ui, sans-serif;
   font-size: 0.875rem;
   font-weight: 500;
 }
@@ -1296,14 +1285,6 @@ td {
   margin: 0;
   font-size: 0.875rem;
   color: var(--muted);
-}
-
-.wreath {
-  display: block;
-  width: 11.875rem;
-  max-width: 100%;
-  height: auto;
-  margin: 0 auto 0.5rem;
 }
 
 .done-lines {
@@ -1320,8 +1301,8 @@ td {
 
 .tip {
   padding: 1.125rem;
+  border: 1.5px solid var(--accent);
   border-radius: var(--radius-card);
-  background: var(--soft);
 }
 
 .tip p,
@@ -1348,16 +1329,17 @@ td {
 /* The learning paths (T6.3b). */
 .page-title {
   margin: 0 0 1rem;
-  font-size: 2.5rem;
-  line-height: 1.05;
+  font-size: 2.375rem;
+  line-height: 1.08;
+  text-wrap: balance;
 }
 
 /* The four categories, a row that scrolls to make room for more. */
 .categories {
   display: flex;
   gap: 0.5rem;
-  margin: 0 -1.125rem 1rem;
-  padding: 0.25rem 1.125rem;
+  margin: 0 calc(-1 * var(--gutter)) 1rem;
+  padding: 0.25rem var(--gutter);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -1368,19 +1350,18 @@ td {
   min-height: 2.75rem;
   align-items: center;
   gap: 0.375rem;
-  padding: 0 0.875rem;
-  border: 1.5px solid var(--line-strong);
+  padding: 0 1rem;
+  border: 0;
   border-radius: 999px;
-  background: var(--card);
+  background: var(--soft);
   font: inherit;
   font-size: 0.875rem;
   font-weight: 700;
 }
 
 .categories button[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--ink);
+  color: var(--bg);
 }
 
 .categories .icon {
@@ -1493,16 +1474,15 @@ ul.hint {
 .path-mark {
   display: flex;
   flex: none;
-  width: 4rem;
-  height: 4rem;
+  width: 3rem;
+  height: 3rem;
   align-items: center;
   justify-content: center;
   border: 2px solid var(--accent);
-  border-radius: 50%;
+  border-radius: var(--radius-field);
   color: var(--accent);
-  font-family: var(--font-title);
-  font-size: 1.5rem;
-  font-weight: 600;
+  font-size: 1.25rem;
+  font-weight: 800;
 }
 
 .level-done {
@@ -1525,10 +1505,9 @@ ul.hint {
 }
 
 .path-name {
-  font-family: var(--font-title);
-  font-size: 1.375rem;
-  font-weight: 600;
-  line-height: 1.25;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  line-height: 1.3;
 }
 
 .path-state {
@@ -1602,13 +1581,6 @@ ul.hint {
 
 .verdicts {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.foot.sticky {
-  position: sticky;
-  bottom: 0;
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
-  background: var(--bg);
 }
 
 /* A form whose actions sit at the bottom of the screen. */
@@ -1786,9 +1758,7 @@ body:has(.panel[open]) {
 .day {
   margin: 1.25rem 0 0.5rem;
   color: var(--muted);
-  font-size: 0.8125rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.875rem;
 }
 
 .attempt {
@@ -1841,10 +1811,7 @@ body:has(.panel[open]) {
 /* Grouped lists (Réglages). */
 .group-title {
   margin: 1.5rem 0 0.5rem;
-  color: var(--muted);
-  font-size: 0.8125rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 1rem;
 }
 
 .group {
@@ -2064,8 +2031,8 @@ body:has(.panel[open]) {
 }
 
 .path-mark {
-  width: min(4rem, 18vw);
-  height: min(4rem, 18vw);
+  width: min(3rem, 15vw);
+  height: min(3rem, 15vw);
 }
 
 .path-formats {
@@ -2094,12 +2061,13 @@ h2,
 }
 
 /* Small labels and row names are not titles: they stay in the text face. */
-.setting h3,
 .group-title,
 .day,
-.closing h2 {
-  font-family: "Nunito", system-ui, sans-serif;
-  font-weight: 700;
+.closing h2,
+.tip h2 {
+  font-family: var(--font-text);
+  font-weight: 800;
+  letter-spacing: 0;
 }
 
 /* At twice the text size, the words move under the mark rather than break (WCAG 1.4.4). */
@@ -2121,63 +2089,20 @@ input[type="time"]:focus-within {
   outline-offset: 2px;
 }
 
-/* Metal (design.md section 3): the main button, counted days, grade segments, progress bars,
-   the line of the open tab and the laurel. */
-.button:not(
-  .button-secondary,
-  .button-ghost,
-  .button-stop,
-  .button-danger,
-  .button-right,
-  .button-wrong
-) {
-  background-image: var(--metal);
-  box-shadow:
-    var(--metal-edge),
-    0 6px 16px #8a5f1433;
-  text-shadow: var(--metal-text-shadow);
-}
-
-.week-counted .week-box {
-  border-color: transparent;
-  background: var(--metal) border-box;
-  box-shadow: var(--metal-edge);
-}
-
-.dots i[data-on="true"],
-.segments i[data-done="true"],
-.chrono-bar .chrono-left {
-  background: var(--metal);
-}
-
-.path-progress::-webkit-progress-value {
-  background: var(--metal);
-}
-
-.path-progress::-moz-progress-bar {
-  background: var(--metal);
-}
-
-/* The line over the open tab, on the bar's top edge. */
+/* The mark that slides to the open tab, behind its icon and name. */
 .tab-line {
   position: absolute;
-  top: -0.375rem;
+  z-index: 0;
+  top: 0;
   right: 0;
   left: 0;
   /* All four lines: an end left to "auto" would reach the far edge of the bar. */
   grid-area: 1 / 1 / 2 / 2;
-  height: 2px;
+  height: 100%;
+  border-radius: 1.375rem;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
   pointer-events: none;
   translate: calc(var(--tab) * 100%) 0;
-}
-
-.tab-line::after {
-  content: "";
-  display: block;
-  width: 2.125rem;
-  height: 100%;
-  margin: 0 auto;
-  background: var(--metal);
 }
 
 /* Movement (design.md section 3, ADR 0017). It plays on arrival, when an element appears, and
@@ -2232,7 +2157,7 @@ summary,
   transform: scale(0.97);
 }
 
-/* The line slides to the open tab, whose icon bounces. */
+/* The mark slides to the open tab, whose icon bounces. */
 .tab-line {
   transition: translate 350ms var(--ease-out);
 }
@@ -2244,32 +2169,6 @@ summary,
 @keyframes pop {
   from {
     transform: scale(0.6);
-  }
-}
-
-/* The laurel, leaf by leaf along its stems. */
-.stem {
-  stroke-dasharray: 1;
-  animation: draw 1s var(--ease-out) backwards;
-}
-
-.leaf {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: leaf 450ms var(--ease-spring) backwards;
-  animation-delay: calc(250ms + var(--leaf) * 70ms);
-}
-
-@keyframes draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-}
-
-@keyframes leaf {
-  from {
-    opacity: 0;
-    transform: scale(0);
   }
 }
 
@@ -2292,40 +2191,6 @@ header .week-today:not(.week-counted) .week-box {
 @keyframes breathe {
   50% {
     box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 16%, transparent);
-  }
-}
-
-/* A glint passes over the main button every six seconds. */
-.button:not(
-  .button-secondary,
-  .button-ghost,
-  .button-stop,
-  .button-danger,
-  .button-right,
-  .button-wrong,
-  :disabled
-) {
-  background-image:
-    linear-gradient(105deg, transparent 42%, #ffffff45 50%, transparent 58%), var(--metal);
-  background-repeat: no-repeat;
-  background-position: 0 0;
-  background-size:
-    300% 100%,
-    100% 100%;
-  background-origin: border-box;
-  animation: shine 6s 900ms infinite;
-}
-
-@keyframes shine {
-  0% {
-    background-position:
-      100% 0,
-      0 0;
-  }
-
-  22%,
-  100% {
-    background-position: 0 0;
   }
 }
 
@@ -2357,7 +2222,7 @@ header .week-today:not(.week-counted) .week-box {
 
 .exercise .dots i[data-on="true"] {
   background:
-    var(--metal) left / 100% 100% no-repeat,
+    linear-gradient(var(--accent), var(--accent)) left / 100% 100% no-repeat,
     var(--line);
   animation: fill 350ms var(--ease-out) backwards;
   animation-delay: calc(250ms + var(--row, 0) * 150ms + var(--segment, 0) * 50ms);
@@ -2397,8 +2262,8 @@ header .week-today:not(.week-counted) .week-box {
   }
 }
 
-/* The closing: the wreath, then the title, the week and the strong point. */
-.closing > :not(.wreath, .actions) {
+/* The closing: the tick is drawn, then the title, the week and the strong point. */
+.closing > :not(.done-mark, .actions) {
   animation: cascade 450ms var(--ease-out) backwards;
   animation-delay: calc(500ms + var(--i, 0) * 120ms);
 }
@@ -2589,7 +2454,83 @@ li.technique-row .button {
   margin-top: 1.25rem;
 }
 
-/* "Reduce motion": everything is immediate. The still metal stays. */
+/* Flame of the streak and the tick of a finished session. */
+.streak .icon {
+  color: var(--accent);
+}
+
+.done-mark {
+  display: grid;
+  width: 6rem;
+  height: 6rem;
+  margin: 1rem auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.done-mark .check-icon {
+  width: 3rem;
+  height: 3rem;
+}
+
+.done-mark path {
+  stroke-dasharray: 1;
+  animation: draw 500ms var(--ease-out) 150ms backwards;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* The action bar: the main button of an exercise floats on glass, within reach of the thumb. */
+.exercise .card > .foot:not(:has(.mic)),
+.foot.sticky {
+  position: sticky;
+  z-index: 2;
+  bottom: max(0.5rem, env(safe-area-inset-bottom));
+  margin-inline: -0.375rem;
+  padding: 0.375rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-bar);
+  background: var(--glass);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+}
+
+.exercise .card > .foot > .hint {
+  margin: 0.25rem 0.75rem;
+}
+
+/* With the keyboard up on a short screen, the bar stays in the flow and hides nothing. */
+@media (max-height: 32rem) {
+  body:has(textarea:focus, input[type="text"]:focus) .exercise .card > .foot {
+    position: static;
+  }
+}
+
+/* Without blur, or when transparency is turned down, the bars are opaque. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass: var(--card);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .tab-bar,
+  .exercise .card > .foot:not(:has(.mic)),
+  .foot.sticky {
+    background: var(--card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* "Reduce motion": everything is immediate. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -101,7 +101,7 @@ describe("ProgressScreen", () => {
     });
     render(<ProgressScreen store={store} corpus={[]} now={NOW} />);
     fireEvent.click(await screen.findByRole("button", { name: "Historique" }));
-    expect(screen.getAllByText("Drill éclair")).toHaveLength(2);
+    expect(screen.getAllByText("Défi éclair")).toHaveLength(2);
     expect(screen.getAllByText("Test")).toHaveLength(1);
     expect(screen.getByText("Une seconde.")).toBeTruthy();
     expect(screen.getByText("Ajoute une échéance.")).toBeTruthy();

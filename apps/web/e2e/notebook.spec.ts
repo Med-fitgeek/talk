@@ -59,7 +59,7 @@ test("a fictitious situation becomes three drills, readable offline, then delete
   await expect(page.getByRole("heading", { name: "Vérifie la version anonymisée" })).toBeVisible();
   expect(await stored(page)).not.toContain("Zébulon");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/notebook-check.png`, fullPage: true });
-  await page.getByRole("button", { name: "Valider et créer les drills" }).click();
+  await page.getByRole("button", { name: "Valider et créer les défis" }).click();
 
   const entry = page.locator("details.attempt");
   await entry.locator("summary").click();
@@ -69,7 +69,7 @@ test("a fictitious situation becomes three drills, readable offline, then delete
 
   await entry.getByRole("button", { name: "S'entraîner" }).click();
   await writeAnswers(page);
-  await page.getByRole("button", { name: "Lancer le drill" }).click();
+  await page.getByRole("button", { name: "Lancer le défi" }).click();
   await expect(page.getByRole("blockquote", { name: "On te dit" })).toContainText(
     "Réplique fictive",
   );

@@ -60,8 +60,8 @@ export const fr = {
       resultsButton: "Voir les résultats",
     },
     intro:
-      "Aucun feedback pendant le test : les résultats arrivent à la fin. Tu peux t'arrêter et reprendre plus tard.",
-    modeLegend: "Répondre aux drills et aux prises de parole",
+      "Aucun retour pendant le test : les résultats arrivent à la fin. Tu peux t'arrêter et reprendre plus tard.",
+    modeLegend: "Répondre aux défis et aux prises de parole",
     modeHint: "Le mode choisi vaut pour tout le test.",
     voiceNeedsNetwork: "Le test à l'oral demande une connexion réseau.",
     begin: "Commencer",
@@ -98,7 +98,7 @@ export const fr = {
     expectedFigure: "Figure attendue",
   },
   flashDrill: {
-    title: "Drill éclair",
+    title: "Défi éclair",
     objective: (seconds: number) =>
       `Objectif : répondre à la réplique en moins de ${String(seconds)} secondes.`,
     objectiveWithTechnique: (name: string, seconds: number) =>
@@ -124,7 +124,7 @@ export const fr = {
     voiceUnsupported: "Ce navigateur ne permet pas d'enregistrer l'audio : réponds à l'écrit.",
     micDenied:
       "Accès au micro refusé. Autorise-le dans les réglages du navigateur, ou réponds à l'écrit.",
-    start: "Lancer le drill",
+    start: "Lancer le défi",
     contextLabel: "Contexte",
     theirLineLabel: "On te dit",
     secondsLeft: (seconds: number) => `${String(seconds)} s`,
@@ -145,7 +145,7 @@ export const fr = {
     latencyValue: (ms: number) => `${(ms / 1000).toFixed(1).replace(".", ",")} s`,
     rateValue: (wpm: number) => `${String(Math.round(wpm))} mots par minute`,
     unmeasured: "non mesuré",
-    next: "Drill suivant",
+    next: "Défi suivant",
   },
   joute: {
     history: "Échanges précédents",
@@ -186,7 +186,7 @@ export const fr = {
   notebook: {
     title: "Carnet de l'esprit de l'escalier",
     intro:
-      "Une réplique à laquelle tu as mal répondu ? Note-la : elle devient trois drills, proposés en priorité la première semaine.",
+      "Une réplique à laquelle tu as mal répondu ? Note-la : elle devient trois défis, proposés en priorité la première semaine.",
     add: "Noter une situation",
     empty: "Aucune situation pour l'instant.",
     writeTitle: "Noter une situation",
@@ -205,16 +205,16 @@ export const fr = {
     checkHint:
       "Corrige ce qui permet encore de reconnaître quelqu'un. Seule cette version sera enregistrée.",
     privacyFlag: "Ce texte semblait contenir une donnée sensible : relis-le avec soin.",
-    validate: "Valider et créer les drills",
-    generating: "Création des drills en cours…",
-    needsNetwork: "La saisie et la création des drills demandent une connexion réseau.",
+    validate: "Valider et créer les défis",
+    generating: "Création des défis en cours…",
+    needsNetwork: "La saisie et la création des défis demandent une connexion réseau.",
     failed: "L'opération a échoué. Réessaie.",
     quota: (resetsOn: string) => `Le quota d'appels du jour est atteint. Il repart le ${resetsOn}.`,
     budget: (resetsOn: string) => `Le plafond du mois est atteint. Il repart le ${resetsOn}.`,
-    variants: "Les trois drills",
+    variants: "Les trois défis",
     train: "S'entraîner",
     delete: "Supprimer",
-    confirmDelete: "Supprimer cette situation et ses drills ? C'est définitif.",
+    confirmDelete: "Supprimer cette situation et ses défis ? C'est définitif.",
     confirm: "Supprimer définitivement",
     cancel: "Annuler",
     backToList: "Retour au carnet",
@@ -279,7 +279,7 @@ export const fr = {
       vocabulaire: (n: number) => `${String(n)} ${n > 1 ? "mots et expressions" : "mot"}`,
       figures: (n: number) => `${String(n)} ${n > 1 ? "figures" : "figure"}`,
     },
-    mixedDrill: "Drill mélangé",
+    mixedDrill: "Défi mélangé",
     joute: "Joute",
     notebook: "Carnet",
     understand: "Comprendre",
@@ -287,9 +287,9 @@ export const fr = {
     resumeNotion: "Continuer la découverte",
     lesson: "Revoir la leçon",
     afterDiscovery: "S'entraîner s'ouvre après la découverte.",
-    afterRecognition: "Le drill s'ouvre quand la technique est reconnue en révision.",
+    afterRecognition: "Le défi s'ouvre quand la technique est reconnue en révision.",
     formats: {
-      imposed: "Drill à technique imposée",
+      imposed: "Défi à technique imposée",
       talk: "Prise de parole",
       production: "Production libre",
       guidedProduction: "Production guidée",
@@ -371,7 +371,7 @@ export const fr = {
     close: "Terminer",
     summary: "Résumé de la session",
     strengthLine: (criterion: string) => `Point fort : ${criterion}`,
-    toPathDetail: "Drills, joute, carnet, révisions",
+    toPathDetail: "Défis, joute, carnet, révisions",
     start: "Commencer la session",
     resume: "Reprendre la session",
     steps: {
@@ -396,7 +396,7 @@ export const fr = {
     doneCards: (n: number) => (n === 1 ? "1 carte révisée" : `${String(n)} cartes révisées`),
     doneTalks: (n: number) => (n === 1 ? "1 prise de parole" : `${String(n)} prises de parole`),
     doneProductions: (n: number) => (n === 1 ? "1 production" : `${String(n)} productions`),
-    doneDrills: (n: number) => (n === 1 ? "1 drill éclair" : `${String(n)} drills éclairs`),
+    doneDrills: (n: number) => (n === 1 ? "1 défi éclair" : `${String(n)} défis éclairs`),
     doneJoutes: (n: number) => (n === 1 ? "1 joute" : `${String(n)} joutes`),
     strength: "Point fort",
     weakness: "Point à travailler",
@@ -434,8 +434,8 @@ export const fr = {
     chronoChange: (day: string) =>
       `Pointillés au ${day} : depuis, le chrono part après la lecture ; les mesures d'avant l'incluent`,
     latency: {
-      voice: "Délai avant de répondre en drill, à l'oral",
-      text: "Délai avant de répondre en drill, à l'écrit",
+      voice: "Délai avant de répondre en défi, à l'oral",
+      text: "Délai avant de répondre en défi, à l'écrit",
     },
     rate: "Débit",
     structure: "Structure (PREP)",
@@ -467,18 +467,18 @@ export const fr = {
     } as Record<number, string>,
     toOpen: (level: number) => `Pour ouvrir le niveau ${String(level)}`,
     last: "C'est le dernier niveau.",
-    sinceOpening: "Seuls comptent les drills et les joutes faits depuis l'ouverture de ce niveau.",
+    sinceOpening: "Seuls comptent les défis et les joutes faits depuis l'ouverture de ce niveau.",
     met: "fait",
     techniques: (done: number, target: number) =>
       `Techniques de base acquises : ${String(done)} sur ${String(target)}`,
     joutes: (done: number, target: number) =>
       `Joutes terminées : ${String(done)} sur ${String(target)}`,
     delay: (drills: number, value: string | null) =>
-      `Délai médian sous 4 s sur les 10 derniers drills répondus : ${value ?? "pas encore mesuré"} (${String(drills)} sur 10)`,
+      `Délai médian sous 4 s sur les 10 derniers défis répondus : ${value ?? "pas encore mesuré"} (${String(drills)} sur 10)`,
     score: (informal: boolean, drills: number, value: string | null) =>
-      `Moyenne d'au moins 2 sur 3 sur les 10 derniers drills${informal ? " informels" : ""} évalués : ${value ?? "pas encore de note"} (${String(drills)} sur 10)`,
+      `Moyenne d'au moins 2 sur 3 sur les 10 derniers défis${informal ? " informels" : ""} évalués : ${value ?? "pas encore de note"} (${String(drills)} sur 10)`,
     effect: (drills: number, value: string | null) =>
-      `Note « Effet » d'au moins 2 sur 3 sur les 10 derniers drills d'humour évalués : ${value ?? "pas encore de note"} (${String(drills)} sur 10)`,
+      `Note « Effet » d'au moins 2 sur 3 sur les 10 derniers défis d'humour évalués : ${value ?? "pas encore de note"} (${String(drills)} sur 10)`,
     opened: (level: number) => `Niveau ${String(level)} de repartie ouvert`,
     acknowledge: "Compris",
   },
@@ -491,7 +491,7 @@ export const fr = {
     valid: "Validé",
     invalid: "Non validé",
     types: {
-      "flash-drill": "Drill éclair",
+      "flash-drill": "Défi éclair",
       production: "Production libre",
       speaking: "Prise de parole",
       joute: "Joute",
@@ -660,7 +660,7 @@ export const fr = {
   },
   feedback: {
     why: "Pourquoi ces notes",
-    title: "Feedback",
+    title: "Ton retour",
     selfTitle: "Auto-évaluation (facultative)",
     selfIntro:
       "Note ta réponse avant de voir l'évaluation : savoir te juger fait partie de l'entraînement.",

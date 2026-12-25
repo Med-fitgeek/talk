@@ -19,14 +19,14 @@ test("the home screen of the first day announces no production time", async ({ p
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/6-accueil.png` });
   const session = page.getByRole("region", { name: "Session du jour" });
   await expect(session.getByText("Environ 10 minutes")).toBeVisible();
-  await expect(session.getByRole("listitem").filter({ hasText: "4 drills éclairs" })).toBeVisible();
+  await expect(session.getByRole("listitem").filter({ hasText: "4 défis éclairs" })).toBeVisible();
   await expect(session.getByText(/prise de parole|productions/)).toHaveCount(0);
 });
 
 test("the Valider button of a written drill is on screen", async ({ page }) => {
-  await openFormat(page, "Drill éclair");
+  await openFormat(page, "Défi éclair");
   await writeAnswers(page);
-  await page.getByRole("button", { name: "Lancer le drill" }).click();
+  await page.getByRole("button", { name: "Lancer le défi" }).click();
   await expect(page.getByRole("textbox", { name: "Ta réponse" })).toBeFocused();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/2-drill.png` });
   await expect(page.getByRole("button", { name: "Valider" })).toBeInViewport({ ratio: 1 });
@@ -38,8 +38,8 @@ test("the Valider button of a written drill is on screen", async ({ page }) => {
 });
 
 test("an exercise has no tabs, and its cross leads back", async ({ page }) => {
-  await openFormat(page, "Drill éclair");
-  await expect(page.getByRole("button", { name: "Lancer le drill" })).toBeVisible();
+  await openFormat(page, "Défi éclair");
+  await expect(page.getByRole("button", { name: "Lancer le défi" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Réglages" })).toHaveCount(0);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/3-exercice.png` });
   await page.getByRole("button", { name: "Retour : Repartie" }).click();
@@ -79,9 +79,9 @@ test("an answer given offline is evaluated from the history", async ({ page, con
       })}\n\n`,
     }),
   );
-  await openFormat(page, "Drill éclair");
+  await openFormat(page, "Défi éclair");
   await context.setOffline(true);
-  await page.getByRole("button", { name: "Lancer le drill" }).click();
+  await page.getByRole("button", { name: "Lancer le défi" }).click();
   await page.getByRole("textbox", { name: "Ta réponse" }).fill("Tu parles de quel délai ?");
   await page.getByRole("button", { name: "Valider" }).click();
   await context.setOffline(false);

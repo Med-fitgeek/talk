@@ -13,7 +13,7 @@ export const PREP_STEPS = ["Point", "Raison", "Exemple", "Point"];
 /** How each format is reached from the home page of the paths. */
 const ROUTES = {
   "Toutes les révisions": ["Repartie", /^Réviser tout/],
-  "Drill éclair": ["Repartie", "Drill mélangé"],
+  "Défi éclair": ["Repartie", "Défi mélangé"],
   Joute: ["Repartie", "Joute"],
   Carnet: ["Repartie", "Carnet"],
   "Prise de parole": ["Structuration", /PREP/, "Prise de parole"],

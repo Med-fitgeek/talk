@@ -301,7 +301,7 @@ test("the full feedback: measured Rapidité, criteria, improvement, model answer
   expect(screen.getByText(/Techniques repérées/).parentElement).toHaveTextContent("Reformuler");
   expect(screen.queryByText(/donnée confidentielle/)).not.toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole("button", { name: "Drill suivant" }));
+  fireEvent.click(screen.getByRole("button", { name: "Défi suivant" }));
   expect(onNext).toHaveBeenCalledOnce();
 });
 

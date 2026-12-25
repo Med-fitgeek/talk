@@ -160,7 +160,7 @@ test("a notion goes from its lesson to a reply, and resumes where it was left", 
   await write(page, "Mon réveil est un tyran.");
 
   await writeAnswers(page);
-  await page.getByRole("button", { name: "Lancer le drill" }).click();
+  await page.getByRole("button", { name: "Lancer le défi" }).click();
   await page.getByRole("textbox", { name: "Ta réponse" }).fill("Mon salon est un musée.");
   await page.getByRole("button", { name: "Valider" }).click();
   await page.getByRole("button", { name: "Passer" }).click();

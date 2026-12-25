@@ -216,7 +216,7 @@ test("a path lists the steps by level, the closed ones locked with their conditi
   expect(screen.getByRole("region", { name: /Niveau 5 · Maîtrise/ })).toHaveTextContent(
     "S'ouvre après le niveau 2.",
   );
-  for (const name of ["Drill mélangé", "Joute", "Carnet"]) {
+  for (const name of ["Défi mélangé", "Joute", "Carnet"]) {
     expect(screen.getByRole("button", { name })).toBeEnabled();
   }
 });
@@ -236,7 +236,7 @@ test("a technique step opens its sheet and its exercises, then leads back", () =
   expect(within(sheet).getByText("Second paragraphe.")).toBeInTheDocument();
 
   // Learning: the drill waits for the card to be right once.
-  expect(within(sheet).getByRole("button", { name: "Drill à technique imposée" })).toBeDisabled();
+  expect(within(sheet).getByRole("button", { name: "Défi à technique imposée" })).toBeDisabled();
   expect(sheet).toHaveTextContent("Aucune carte due sur cette étape.");
   open(/^Fermer$/);
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -295,7 +295,7 @@ test("a step's cards are its own due ones (T6.3c)", () => {
   });
   open(/^Repartie$/);
   open(/Reformuler/);
-  expect(screen.getByRole("button", { name: "Drill à technique imposée" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Défi à technique imposée" })).toBeEnabled();
   open(/^Carte de la technique \(1 due\)$/);
   open(/^Commencer$/);
   expect(screen.getByText(/Réponse avec Reformuler/)).toBeInTheDocument();

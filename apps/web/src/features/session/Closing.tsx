@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 
 import { messages } from "../../i18n/index.ts";
 import type { Store } from "../../storage/index.ts";
-import { Laurel } from "../antique/Laurel.tsx";
+import { CheckIcon } from "./CheckIcon.tsx";
 import { Week } from "./HomeHeader.tsx";
 
 const t = messages.session;
@@ -65,7 +65,9 @@ export function Closing({
 
   return (
     <section className="closing" aria-labelledby="closing-title">
-      <Laurel className="wreath" />
+      <span className="done-mark" aria-hidden="true">
+        <CheckIcon />
+      </span>
       <h1 id="closing-title" className="page-title">
         {t.finished}
       </h1>

@@ -17,7 +17,6 @@ import {
 import type { CorpusEntry, NotionPathData, ReviewLogData } from "@talk/shared";
 
 import { messages } from "../../i18n/index.ts";
-import { RomanLevels } from "../antique/Roman.tsx";
 import { Icon } from "../exercise/Icon.tsx";
 import { FrameworkSheet } from "../catalogue/FrameworkSheet.tsx";
 import { TechniqueSheet } from "../catalogue/TechniqueSheet.tsx";
@@ -57,13 +56,7 @@ export function StepPage(props: StepPageProps) {
         </button>
       </div>
       <h2 id="step-title">{stepName(step, category)}</h2>
-      {step.state === "locked" ? (
-        <p>
-          <RomanLevels text={props.condition} />
-        </p>
-      ) : (
-        <Training {...props} />
-      )}
+      {step.state === "locked" ? <p>{props.condition}</p> : <Training {...props} />}
       {step.state !== "locked" && (
         <>
           {step.kind === "technique" && (

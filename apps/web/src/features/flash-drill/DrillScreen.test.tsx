@@ -160,7 +160,7 @@ describe("written answer", () => {
     renderDrill();
     await advance(60_000);
     expect(screen.queryByRole("timer")).not.toBeInTheDocument();
-    await click("Lancer le drill");
+    await click("Lancer le défi");
     await advance(1000);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Non" } });
     await click("Valider");
@@ -170,7 +170,7 @@ describe("written answer", () => {
 
   test("measures latency to the first keystroke and shows the answer", async () => {
     renderDrill();
-    await click("Lancer le drill");
+    await click("Lancer le défi");
     expect(screen.getByText(/ton projet est en retard/)).toBeInTheDocument();
     expect(screen.getByRole("timer")).toHaveTextContent("20 s");
     // F-05: the free-text field carries the privacy reminder.
@@ -188,7 +188,7 @@ describe("written answer", () => {
     await click("Valider");
     await click("Passer");
 
-    expect(screen.getByRole("heading", { name: "Feedback" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Ton retour" })).toBeInTheDocument();
     expect(screen.getByText("C'est plus nuancé que ça.")).toBeInTheDocument();
     expect(screen.getByText("2,5 s")).toBeInTheDocument();
     expect(screen.queryByText("Débit")).not.toBeInTheDocument();
@@ -196,20 +196,20 @@ describe("written answer", () => {
 
   test("the chrono ends the drill and keeps what was typed", async () => {
     renderDrill();
-    await click("Lancer le drill");
+    await click("Lancer le défi");
     await advance(4000);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Pas tout à fait" } });
     await advance(16_000);
     await click("Passer");
 
-    expect(screen.getByRole("heading", { name: "Feedback" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Ton retour" })).toBeInTheDocument();
     expect(screen.getByText("Pas tout à fait")).toBeInTheDocument();
     expect(screen.getByText("4,0 s")).toBeInTheDocument();
   });
 
   test("time running out with nothing typed records no answer and no latency", async () => {
     renderDrill();
-    await click("Lancer le drill");
+    await click("Lancer le défi");
     await advance(20_000);
     expect(screen.getByText(/Temps écoulé sans réponse/)).toBeInTheDocument();
     expect(screen.getByText("non mesuré")).toBeInTheDocument();
@@ -230,7 +230,7 @@ describe("oral answer", () => {
       ),
     );
     renderDrill({ answerMode: "voice", client: { transcribe, evaluate: pendingEvaluate } });
-    await click("Lancer le drill");
+    await click("Lancer le défi");
     expect(screen.getByText("Enregistrement en cours : réponds à voix haute.")).toBeInTheDocument();
 
     // The level is read every 20 ms: speech starts on the 1800 ms reading.
@@ -258,7 +258,7 @@ describe("oral answer", () => {
     vi.stubGlobal("AudioContext", undefined);
     const transcribe = vi.fn(() => Promise.resolve(transcript([["Non", 0, 1300]])));
     renderDrill({ answerMode: "voice", client: { transcribe, evaluate: pendingEvaluate } });
-    await click("Lancer le drill");
+    await click("Lancer le défi");
     await advance(20_000);
     await click("Valider la réponse");
     await click("Passer");
@@ -269,7 +269,7 @@ describe("oral answer", () => {
   test("can be stopped before the chrono ends", async () => {
     const transcribe = vi.fn(() => Promise.resolve(transcript([["Non", 900, 1300]])));
     renderDrill({ answerMode: "voice", client: { transcribe, evaluate: pendingEvaluate } });
-    await click("Lancer le drill");
+    await click("Lancer le défi");
     await advance(3000);
     await click("J'ai fini");
     expect(transcribe).toHaveBeenCalledOnce();
@@ -281,7 +281,7 @@ describe("oral answer", () => {
   test("silence until the end records no answer", async () => {
     const transcribe = vi.fn(() => Promise.resolve(transcript([])));
     renderDrill({ answerMode: "voice", client: { transcribe, evaluate: pendingEvaluate } });
-    await click("Lancer le drill");
+    await click("Lancer le défi");
     await advance(20_000);
     expect(screen.getByText(/Temps écoulé sans réponse/)).toBeInTheDocument();
   });
@@ -289,11 +289,11 @@ describe("oral answer", () => {
   test("a failed transcription says so and offers the next drill", async () => {
     const transcribe = vi.fn(() => Promise.reject(new Error("network")));
     renderDrill({ answerMode: "voice", client: { transcribe, evaluate: pendingEvaluate } });
-    await click("Lancer le drill");
+    await click("Lancer le défi");
     await advance(20_000);
     expect(screen.getByRole("alert")).toHaveTextContent("La transcription a échoué.");
-    await click("Drill suivant");
-    expect(screen.getByRole("button", { name: "Lancer le drill" })).toBeInTheDocument();
+    await click("Défi suivant");
+    expect(screen.getByRole("button", { name: "Lancer le défi" })).toBeInTheDocument();
   });
 
   test("quitting while recording sends nothing to transcribe", async () => {
@@ -302,7 +302,7 @@ describe("oral answer", () => {
       answerMode: "voice",
       client: { transcribe, evaluate: pendingEvaluate },
     });
-    await click("Lancer le drill");
+    await click("Lancer le défi");
     unmount();
     await advance(1000);
     expect(transcribe).not.toHaveBeenCalled();
@@ -326,10 +326,10 @@ test("choosing a mode reports it so the profile keeps it as default (F-10)", () 
 
 test("the next drill brings a different situation", async () => {
   renderDrill();
-  await click("Lancer le drill");
+  await click("Lancer le défi");
   await advance(20_000);
-  await click("Drill suivant");
-  await click("Lancer le drill");
+  await click("Défi suivant");
+  await click("Lancer le défi");
   expect(screen.getByText("Ton équipe est vraiment trop lente.")).toBeInTheDocument();
 });
 
@@ -392,7 +392,7 @@ test("a drill with an imposed technique names it, and its evaluation counts as a
   expect(
     screen.getByText("Objectif : appliquer « Reformuler » en moins de 20 secondes."),
   ).toBeInTheDocument();
-  await click("Lancer le drill");
+  await click("Lancer le défi");
   expect(screen.getByText("Technique imposée : Reformuler")).toBeInTheDocument();
   await advance(2000);
   fireEvent.change(screen.getByRole("textbox"), { target: { value: "Tu parles de quel délai ?" } });

@@ -1,0 +1,72 @@
+// T13.1: both themes keep the AA contrast, on the bars too, which let a little show through.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+// Read from disk: Vitest empties the CSS it imports.
+const css = readFileSync(join(import.meta.dirname, "styles.css"), "utf8");
+
+const [light = "", dark = ""] = css.split("@media (prefers-color-scheme: dark)");
+
+type Rgb = [number, number, number];
+
+function token(theme: string, name: string): Rgb {
+  const value = new RegExp(`--${name}: #([0-9a-f]{6});`).exec(theme)?.[1];
+  if (!value) throw new Error(`Missing token ${name}`);
+  return [0, 2, 4].map((at) => parseInt(value.slice(at, at + 2), 16)) as Rgb;
+}
+
+/** The bar's colour over what is behind it, at its worst. */
+function onGlass(theme: string, behind: Rgb): Rgb {
+  const value = /--glass: rgb\((\d+) (\d+) (\d+) \/ (\d+)%\);/.exec(theme);
+  if (!value) throw new Error("Missing token glass");
+  const [r = 0, g = 0, b = 0, alpha = 0] = value.slice(1).map(Number);
+  const mix = (over: number, under: number) => (over * alpha + under * (100 - alpha)) / 100;
+  return [mix(r, behind[0]), mix(g, behind[1]), mix(b, behind[2])];
+}
+
+function luminance(colour: Rgb): number {
+  const [r = 0, g = 0, b = 0] = colour.map((channel) => {
+    const c = channel / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: Rgb, b: Rgb): number {
+  const [low = 0, high = 0] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+  return (high + 0.05) / (low + 0.05);
+}
+
+describe.each([
+  ["light", light],
+  ["dark", dark],
+])("the %s theme", (_, theme) => {
+  it.each([
+    ["ink", "bg"],
+    ["muted", "bg"],
+    ["muted", "soft"],
+    ["muted", "card"],
+    ["accent", "bg"],
+    ["accent", "soft"],
+    ["bg", "ink"],
+    ["on-accent", "accent"],
+    ["off-ink", "off"],
+    ["late", "bg"],
+    ["danger", "bg"],
+    ["good", "bg"],
+  ])("reads %s on %s", (text, ground) => {
+    expect(contrast(token(theme, text), token(theme, ground))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // The blur evens out what is behind; black and white are the extremes it can reach.
+  it.each(["ink", "muted"])("reads %s on a floating bar, whatever is behind", (text) => {
+    for (const behind of [
+      [0, 0, 0],
+      [255, 255, 255],
+    ] as Rgb[]) {
+      expect(contrast(token(theme, text), onGlass(theme, behind))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});

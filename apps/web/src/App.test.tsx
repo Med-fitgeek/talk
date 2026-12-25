@@ -48,7 +48,7 @@ describe("privacy notice (F-05)", () => {
     for (const name of names) fireEvent.click(screen.getByRole("button", { name }));
   }
   const reviewAll = () => openPath(/^Réviser tout/);
-  const mixedDrill = () => openPath(/^Repartie/, "Drill mélangé");
+  const mixedDrill = () => openPath(/^Repartie/, "Défi mélangé");
 
   test("on first use, only the notice shows until it is acknowledged", async () => {
     const store = new DexieStore(db);
@@ -58,7 +58,7 @@ describe("privacy notice (F-05)", () => {
     expect(screen.getByText(/Cloudflare/)).toBeInTheDocument();
     expect(screen.getByText(/Anthropic/)).toBeInTheDocument();
     expect(screen.getByText(/ni le nom réel/)).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Drill éclair" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Défi éclair" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "J'ai compris" }));
     expect(await screen.findByRole("heading", { name: "Session du jour" })).toBeInTheDocument();
@@ -119,12 +119,12 @@ describe("privacy notice (F-05)", () => {
 
     await mixedDrill();
     fireEvent.click(screen.getByRole("button", { name: "Réglages" }));
-    expect(screen.getByRole("heading", { name: "Drill éclair", hidden: true })).not.toBeVisible();
+    expect(screen.getByRole("heading", { name: "Défi éclair", hidden: true })).not.toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Parcours" }));
-    expect(screen.getByRole("heading", { name: "Drill éclair" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Défi éclair" })).toBeVisible();
     // A second tap changes nothing (ADR 0015).
     fireEvent.click(screen.getByRole("button", { name: "Parcours" }));
-    expect(screen.getByRole("heading", { name: "Drill éclair" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Défi éclair" })).toBeVisible();
   });
 
   test("a framework is introduced first, and listed with its status (F-30)", async () => {
@@ -217,7 +217,7 @@ describe("privacy notice (F-05)", () => {
     render(<App store={store} />);
 
     await openPath(/^Repartie/, /Reformuler/);
-    expect(screen.getByRole("button", { name: "Drill à technique imposée" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Défi à technique imposée" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Découvrir" }));
     fireEvent.click(screen.getByRole("button", { name: "Passer à la carte" }));
     const choices = screen.getByRole("group", { name: /Quelle technique/ });
@@ -231,7 +231,7 @@ describe("privacy notice (F-05)", () => {
     await waitFor(() => {
       expect(screen.getByRole("article", { name: "Reformuler" })).toHaveTextContent("En cours");
     });
-    expect(screen.getByRole("button", { name: "Drill à technique imposée" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Défi à technique imposée" })).toBeDisabled();
   });
 
   test("a recognized technique's step drills that technique (T6.3c)", async () => {
@@ -248,8 +248,8 @@ describe("privacy notice (F-05)", () => {
     });
     render(<App store={store} />);
 
-    await openPath(/^Repartie/, /Reformuler/, "Drill à technique imposée");
-    expect(screen.getByRole("heading", { name: "Drill éclair" })).toBeInTheDocument();
+    await openPath(/^Repartie/, /Reformuler/, "Défi à technique imposée");
+    expect(screen.getByRole("heading", { name: "Défi éclair" })).toBeInTheDocument();
     expect(screen.getByText(/appliquer « Reformuler »/)).toBeInTheDocument();
   });
 
