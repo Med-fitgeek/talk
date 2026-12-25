@@ -308,7 +308,7 @@ describe("export, import and erasure (F-04)", () => {
   /** A store with at least one record in every table. */
   async function filled(name: string) {
     const store = open(name);
-    await store.updateProfile({ sessionMinutes: 15, reminderTime: "07:45" });
+    await store.updateProfile({ sessionMinutes: 15, reminderTime: "07:45", theme: "dark" });
     await store.addAttempt(attempt);
     await store.recordCardReview(
       {
@@ -376,6 +376,18 @@ describe("export, import and erasure (F-04)", () => {
     const written = await dump(database("talk-export-1"));
     expect(Object.values(written).every((rows) => rows.length > 0)).toBe(true);
     expect(await dump(database("talk-import-1"))).toEqual(written);
+  });
+
+  // ADR 0020: files written before the theme choice still open, on "auto".
+  test("imports a profile without a theme", async () => {
+    const source = await filled("talk-export-3");
+    const data = await source.exportData();
+    delete data.profile.theme;
+    const parsed = parseBackup(serializeBackup(data));
+    if (!parsed.ok) throw new Error(parsed.reason);
+    const target = open("talk-import-3");
+    await target.importData(parsed.data);
+    expect((await target.getProfile()).theme).toBeUndefined();
   });
 
   test("changes nothing when one record cannot be written", async () => {

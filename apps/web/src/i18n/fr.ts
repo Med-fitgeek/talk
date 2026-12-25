@@ -557,6 +557,9 @@ export const fr = {
     noAnswer: "Sans réponse",
   },
   settings: {
+    display: "Affichage",
+    theme: "Thème",
+    themes: { auto: "Auto", light: "Clair", dark: "Sombre" },
     title: "Réglages",
     session: "Séance",
     reminderAndMic: "Rappel et micro",

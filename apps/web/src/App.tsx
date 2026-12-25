@@ -54,6 +54,7 @@ import { ProgressScreen } from "./features/progress/ProgressScreen.tsx";
 import { ReminderSettings } from "./features/reminder/ReminderSettings.tsx";
 import { SessionScreen } from "./features/session/SessionScreen.tsx";
 import { DurationSettings } from "./features/settings/DurationSettings.tsx";
+import { ThemeSettings } from "./features/settings/ThemeSettings.tsx";
 import { VoiceSettings } from "./features/settings/VoiceSettings.tsx";
 import { messages } from "./i18n/index.ts";
 import { type Store, requestPersistentStorage, store as defaultStore } from "./storage/index.ts";
@@ -89,6 +90,12 @@ export function App({ store = defaultStore }: { store?: Store }) {
 
   /** F-45: there is progress from before the current method, to be erased with consent. */
   const [resetDue, setResetDue] = useState(false);
+
+  // The profile is the reference; public/theme.js keeps a copy for the next first paint.
+  const theme = profile ? (profile.theme ?? "auto") : null;
+  useEffect(() => {
+    if (theme) window.talkTheme?.(theme);
+  }, [theme]);
 
   useEffect(() => {
     if (!profile || profile.method === CURRENT_METHOD) return;
@@ -460,6 +467,13 @@ export function App({ store = defaultStore }: { store?: Store }) {
                   <VoiceSettings
                     opponentVoice={profile.opponentVoice}
                     onChange={(opponentVoice) => void updateProfile({ opponentVoice })}
+                  />
+                </div>
+                <h2 className="group-title">{messages.settings.display}</h2>
+                <div className="group">
+                  <ThemeSettings
+                    theme={profile.theme ?? "auto"}
+                    onChange={(theme) => void updateProfile({ theme })}
                   />
                 </div>
                 <h2 className="group-title">{messages.settings.reminderAndMic}</h2>

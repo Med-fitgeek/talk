@@ -36,6 +36,8 @@ export const Profile = Record.extend({
     .nullable(),
   defaultAnswerMode: AnswerMode,
   opponentVoice: z.boolean(),
+  /** The theme chosen in the settings (ADR 0020); absent means "auto", which follows the device. */
+  theme: z.enum(["auto", "light", "dark"]).optional(),
   /** Current level per module. */
   levels: z.record(ModuleId, z.number().int().min(1)),
   /** When the current repartie level opened; absent at level 1. */

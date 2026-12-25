@@ -56,7 +56,7 @@
     U+A720-A7FF;
 }
 
-/* Tokens (specs/docs/design.md and ADR 0020; maquettes/moderne). The theme follows the device. */
+/* Tokens (specs/docs/design.md and ADR 0020; maquettes/moderne). public/theme.js picks the theme. */
 :root {
   --bg: #ffffff;
   --card: #ffffff;
@@ -101,7 +101,7 @@
   --radius-bar: 1.75rem;
   --font-title: "EB Garamond", Georgia, serif;
   --font-text: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  color-scheme: light dark;
+  color-scheme: light;
   font-family: var(--font-text);
   font-size: 100%;
   line-height: 1.45;
@@ -113,37 +113,36 @@
   scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #100f0e;
-    --card: #161513;
-    --ink: #f4f1ea;
-    --muted: #a8a297;
-    --line: #2a2825;
-    --line-strong: #3d3a35;
-    --field-edge: #7c776d;
-    --soft: #1c1b19;
-    --accent: #d9b36c;
-    --on-accent: #17140e;
-    --late: #e08a6a;
-    --danger: #ff8f86;
-    --good: #6fdc96;
-    --off: #2c2a27;
-    --off-ink: #b5afa4;
-    --glass: rgb(26 25 23 / 86%);
-    --glass-edge: rgb(255 255 255 / 10%);
-    --glass-shadow: 0 10px 34px rgb(0 0 0 / 45%), inset 0 1px 0 rgb(255 255 255 / 8%);
-    --hero: #f4f1ea;
-    --hero-ink: #14120f;
-    --hero-muted: #5f5a52;
-    --hero-glow: rgb(184 143 69 / 45%);
-    --hue-family: #f08a62;
-    --hue-friends: #7db0f5;
-    --hue-couple: #ee8fbd;
-    --hue-neighbours: #6fc9a0;
-    --hue-shop: #e3b45a;
-    --hue-work: #ad96ee;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #100f0e;
+  --card: #161513;
+  --ink: #f4f1ea;
+  --muted: #a8a297;
+  --line: #2a2825;
+  --line-strong: #3d3a35;
+  --field-edge: #7c776d;
+  --soft: #1c1b19;
+  --accent: #d9b36c;
+  --on-accent: #17140e;
+  --late: #e08a6a;
+  --danger: #ff8f86;
+  --good: #6fdc96;
+  --off: #2c2a27;
+  --off-ink: #b5afa4;
+  --glass: rgb(26 25 23 / 86%);
+  --glass-edge: rgb(255 255 255 / 10%);
+  --glass-shadow: 0 10px 34px rgb(0 0 0 / 45%), inset 0 1px 0 rgb(255 255 255 / 8%);
+  --hero: #f4f1ea;
+  --hero-ink: #14120f;
+  --hero-muted: #5f5a52;
+  --hero-glow: rgb(184 143 69 / 45%);
+  --hue-family: #f08a62;
+  --hue-friends: #7db0f5;
+  --hue-couple: #ee8fbd;
+  --hue-neighbours: #6fc9a0;
+  --hue-shop: #e3b45a;
+  --hue-work: #ad96ee;
 }
 
 @media (max-width: 379px) {
@@ -2963,7 +2962,8 @@ li.technique-row .button {
 
 /* Without blur, or when transparency is turned down, the bars are opaque. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root {
+  :root,
+  :root[data-theme] {
     --glass: var(--card);
   }
 }
