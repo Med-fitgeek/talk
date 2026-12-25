@@ -230,7 +230,7 @@ test("a technique step opens its sheet and its exercises, then leads back", () =
   open(/Reformuler/);
 
   const sheet = screen.getByRole("article", { name: "Reformuler" });
-  expect(within(sheet).getByText("En apprentissage")).toBeInTheDocument();
+  expect(within(sheet).getByText("En cours", { selector: ".badge" })).toBeInTheDocument();
   expect(within(sheet).getByText("Principe de Reformuler.")).toBeInTheDocument();
   expect(within(sheet).getByText("Quand utiliser Reformuler.")).toBeInTheDocument();
   expect(within(sheet).getByText("Quand éviter Reformuler.")).toBeInTheDocument();
@@ -239,8 +239,8 @@ test("a technique step opens its sheet and its exercises, then leads back", () =
   expect(within(sheet).getByText("Second paragraphe.")).toBeInTheDocument();
 
   // Learning: the drill waits for the card to be right once.
-  expect(within(sheet).getByRole("button", { name: "Défi à technique imposée" })).toBeDisabled();
-  expect(sheet).toHaveTextContent("Aucune carte due sur cette étape.");
+  expect(within(sheet).getByRole("button", { name: "Défi avec cette technique" })).toBeDisabled();
+  expect(sheet).toHaveTextContent("Rien à réviser ici pour l'instant.");
   open(/^Fermer$/);
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
@@ -278,7 +278,7 @@ test("a level of words shows what was seen and acquired, and each word's status"
   open(/S'entraîner sur ce niveau/);
   const sheet = screen.getByRole("article", { name: "Le mot juste" });
   expect(sheet).toHaveTextContent("1 vu sur 1, 0 acquis");
-  expect(within(sheet).getByRole("listitem")).toHaveTextContent("jalon En apprentissage");
+  expect(within(sheet).getByRole("listitem")).toHaveTextContent("jalon En cours");
   expect(within(sheet).getByRole("button", { name: "Production libre" })).toBeEnabled();
 });
 
@@ -304,7 +304,7 @@ test("a step's cards are its own due ones (T6.3c)", () => {
   open(/^Repartie$/);
   level(1);
   open(/Reformuler/);
-  expect(screen.getByRole("button", { name: "Défi à technique imposée" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Défi avec cette technique" })).toBeEnabled();
   open(/^Carte de la technique \(1 due\)$/);
   open(/^Commencer$/);
   expect(screen.getByText(/Réponse avec Reformuler/)).toBeInTheDocument();

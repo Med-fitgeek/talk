@@ -49,7 +49,7 @@ test("the paths open offline and every open step can be read", async ({ page, co
   );
   await fits(page);
   // T10.1: nothing to train yet, but any step to discover offers it.
-  await expect(page.getByRole("button", { name: "Défi à technique imposée" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Défi avec cette technique" })).toBeDisabled();
   await expect(page.getByRole("dialog").getByRole("button", { name: "Découvrir" })).toBeVisible();
   await shot(page, "technique");
   await shot(page, "technique-full", true);

@@ -348,6 +348,7 @@ textarea {
 }
 
 .their-line.quoted,
+.their-line.dialogue,
 .model-answers p {
   font-style: italic;
 }
@@ -2914,8 +2915,8 @@ li.technique-row .button {
   --c4: #4fc3d9;
 }
 
-/* Figures of style, and every lesson. */
-:root:has([data-halo="figures"]:not([hidden] *), .notion:not([hidden] *)) {
+/* Figures of style. A lesson takes the colours of its module. */
+:root:has([data-halo="figures"]:not([hidden] *)) {
   --c1: #a88bff;
   --c2: #d99bf0;
   --c3: #8fb0ff;
