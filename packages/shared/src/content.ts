@@ -223,7 +223,21 @@ export const LessonQuestion = z
   });
 export type LessonQuestion = z.infer<typeof LessonQuestion>;
 
-/** What teaches a figure, technique or framework before any exercise (ADR 0019). */
+/** A line to answer in a technique's path (ADR 0022): who says it, when, and in which register. */
+export const LessonLine = z.strictObject({ speaker: text, line: text, register: Register });
+export type LessonLine = z.infer<typeof LessonLine>;
+
+/** A line the learner picks by its setting in step 4: family, friends, work... */
+export const LessonSituation = LessonLine.extend({ situation: text });
+export type LessonSituation = z.infer<typeof LessonSituation>;
+
+/** The practice of steps 3 to 5, by the kind of notion the lesson teaches. */
+const PRACTICE = {
+  figure: ["applyTopics", "freeTopics", "replies"],
+  technique: ["applyLines", "situations", "challengeLines"],
+} as const;
+
+/** What teaches a figure, technique or framework before any exercise (ADR 0019, ADR 0022). */
 export const Lesson = Base.extend({
   kind: z.literal("lesson"),
   target: text, // id of a figure, technique or framework
@@ -232,9 +246,32 @@ export const Lesson = Base.extend({
   examples: z.array(z.strictObject({ situation: text, text })).min(3),
   trap: LessonQuestion,
   recognize: z.array(LessonQuestion).min(2),
-  applyTopics: z.array(text).min(3), // given topics, step 3
-  freeTopics: z.array(text).min(4), // subjects to choose from, step 4
-  replies: z.array(text).min(2), // lines to answer, step 5
+  // A figure's lesson.
+  applyTopics: z.array(text).min(3).optional(), // given topics, step 3
+  freeTopics: z.array(text).min(4).optional(), // subjects to choose from, step 4
+  replies: z.array(text).min(2).optional(), // lines to answer, step 5
+  // A technique's lesson.
+  applyLines: z.array(LessonLine).min(3).optional(), // lines to answer, step 3
+  situations: z.array(LessonSituation).min(4).optional(), // situations to choose from, step 4
+  challengeLines: z.array(LessonLine).min(2).optional(), // lines to answer against the clock, step 5
+}).check((ctx) => {
+  const kind = ctx.value.target.split(".")[0];
+  if (kind !== "figure" && kind !== "technique") return;
+  const other = kind === "figure" ? "technique" : "figure";
+  for (const [keys, wanted] of [
+    [PRACTICE[kind], true],
+    [PRACTICE[other], false],
+  ] as const) {
+    for (const key of keys) {
+      if ((ctx.value[key] !== undefined) === wanted) continue;
+      ctx.issues.push({
+        code: "custom",
+        input: ctx.value,
+        path: [key],
+        message: wanted ? `required for a ${kind}` : `only for a ${other}`,
+      });
+    }
+  }
 });
 export type Lesson = z.infer<typeof Lesson>;
 
