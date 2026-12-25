@@ -4,7 +4,9 @@ kind: lesson
 module: repartie
 level: 1
 version: 1
-status: draft
+status: validated
+validatedBy: agent
+validatedAt: 2026-12-25
 sources: [redaction-interne]
 target: technique.reformuler
 idea: "Avant de répondre, tu redis avec tes mots ce que l'autre vient de dire. Tu gagnes quelques secondes, et l'autre voit que tu l'as écouté."
@@ -20,9 +22,9 @@ examples:
   - situation: "En couple"
     text: "« Je fais tout ici et personne ne le voit. » Toi : « Tu as l'impression de porter la maison sans un merci ? »"
   - situation: "Chez les voisins"
-    text: "« Votre musique, ça devient n'importe quoi. » Toi : « Le bruit vous gêne le soir, c'est bien ça ? »"
+    text: "« Votre musique, ça devient n'importe quoi. » Toi : « Le bruit vous dérange, c'est bien ça ? »"
   - situation: "Au travail"
-    text: "« Ton fichier, personne n'y comprend rien. » Toi : « Vous avez du mal à vous y retrouver ? »"
+    text: "« Ton fichier, personne n'y comprend rien. » Toi : « Vous êtes plusieurs à vous y perdre, c'est ça ? »"
 trap:
   question: "Ton ami lâche : « Tu es toujours en retard. » Quelle réponse reformule ?"
   options:
@@ -43,15 +45,15 @@ recognize:
   - question: "Que fait la réponse ?"
     quote: "Ta sœur : « C'est toujours moi qui pense aux cadeaux. » Toi : « Tu voudrais qu'on se partage ça ? »"
     options:
-      - "Elle reformule ce que ta sœur attend."
-      - "Elle rejette le reproche."
-      - "Elle change de sujet."
+      - "Elle redit à sa manière ce que ta sœur attend."
+      - "Elle lui demande de citer des exemples."
+      - "Elle reconnaît un tort, puis avance un argument."
     answer: 0
     explanation: "Sous la plainte, il y a une demande. Tu la redis, et vous pouvez en parler."
   - question: "Laquelle garde le fond sans le durcir ?"
     quote: "Ton voisin : « Vos cartons traînent dans le couloir depuis des jours. »"
     options:
-      - "« Donc pour vous, je vis dans une décharge ? »"
+      - "« Vous voulez que je vide tout mon appartement, c'est ça ? »"
       - "« Quels cartons ? »"
       - "« Les cartons vous gênent pour passer, c'est ça ? »"
     answer: 2
