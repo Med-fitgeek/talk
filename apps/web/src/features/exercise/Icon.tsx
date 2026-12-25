@@ -2,6 +2,10 @@ import type { ReactNode } from "react";
 
 const PATHS = {
   back: <path d="M15 5l-7 7 7 7" />,
+  next: <path d="M9 6l6 6-6 6" />,
+  flame: <path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 0 2 1 3 2 3 1-2 0-5 1-8z" />,
+  play: <path d="M8 5l11 7-11 7z" fill="currentColor" />,
+  pause: <path d="M8 5v14M16 5v14" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   mic: (
     <>

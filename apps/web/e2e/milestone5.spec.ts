@@ -50,7 +50,7 @@ test("joute, notebook, level 2 and a disputed evaluation, all in writing", async
   await page.getByLabel(/Le contexte/).fill("Point d'équipe fictif.");
   await page.getByLabel(/La phrase de l'autre/).fill("Tu as encore oublié ?");
   await page.getByRole("button", { name: "Anonymiser" }).click();
-  await page.getByRole("button", { name: "Valider et créer les drills" }).click();
+  await page.getByRole("button", { name: "Valider et créer les défis" }).click();
   await expect(page.locator("details.attempt")).toHaveCount(1);
 
   // The tenth graded drill opens level 2; its evaluation is marked on the feedback.
@@ -59,9 +59,9 @@ test("joute, notebook, level 2 and a disputed evaluation, all in writing", async
   await page.evaluate(() => {
     Math.random = () => 0;
   });
-  await openFormat(page, "Drill éclair");
+  await openFormat(page, "Défi éclair");
   await expect(page.getByText("Scène fictive")).toHaveCount(0);
-  await page.getByRole("button", { name: "Lancer le drill" }).click();
+  await page.getByRole("button", { name: "Lancer le défi" }).click();
   await send("Sur quel dossier ?");
   await page.getByRole("button", { name: "Passer" }).click();
   await page.getByRole("button", { name: "Injuste" }).click();

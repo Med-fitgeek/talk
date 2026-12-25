@@ -12,7 +12,6 @@ import type { Attempt, CorpusEntry, Profile } from "@talk/shared";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { messages } from "../../i18n/index.ts";
-import { Roman, RomanLevels } from "../antique/Roman.tsx";
 import { Icon, type IconName } from "../exercise/Icon.tsx";
 import type { Store } from "../../storage/index.ts";
 import { describeCondition } from "../progress/LevelCard.tsx";
@@ -93,9 +92,7 @@ export function CategoryPage(props: CategoryPageProps) {
         />
         <span className="hint">{t.count(path.acquired, path.total)}</span>
       </div>
-      <p className="hint">
-        <RomanLevels text={currentLine(path, category)} />
-      </p>
+      <p className="hint">{currentLine(path, category)}</p>
       {category === "repartie" && (
         <div className="path-formats">
           {formats.map(([format, label, icon]) => (
@@ -124,9 +121,7 @@ export function CategoryPage(props: CategoryPageProps) {
       ))}
       {category === "structuration" && inPath.every((level) => level === 1) && (
         <section className="path-level" aria-labelledby="level-upcoming">
-          <h3 id="level-upcoming">
-            <RomanLevels text={t.upcoming} />
-          </h3>
+          <h3 id="level-upcoming">{t.upcoming}</h3>
           <p className="hint">{t.upcomingHint}</p>
         </section>
       )}
@@ -144,11 +139,7 @@ export function CategoryPage(props: CategoryPageProps) {
 }
 
 function Hint({ text }: { text: string }) {
-  return (
-    <p className="hint">
-      <RomanLevels text={text} />
-    </p>
-  );
+  return <p className="hint">{text}</p>;
 }
 
 function Level({
@@ -205,9 +196,7 @@ function Level({
               <Icon name="check" />
             </span>
             <span className="path-body">
-              <span className="path-name">
-                <RomanLevels text={title} />
-              </span>
+              <span className="path-name">{title}</span>
               <span className="path-state">{t.levelAcquired(steps.length)}</span>
             </span>
             <span className="hint">{unfolded ? t.hide : t.show}</span>
@@ -216,9 +205,7 @@ function Level({
         </>
       ) : (
         <>
-          <h3 id={id}>
-            <RomanLevels text={title} />
-          </h3>
+          <h3 id={id}>{title}</h3>
           {condition}
           {rows}
         </>
@@ -252,7 +239,7 @@ function StepRow({
       <span aria-hidden="true" className="path-mark">
         {/* A level of words or figures bears its number; its state is written beside it. */}
         {step.kind === "level" && step.state !== "acquired" ? (
-          <Roman value={step.level} />
+          step.level
         ) : (
           <Icon name={MARKS[step.state]} />
         )}
@@ -295,7 +282,7 @@ function RepartieConditions({ corpus, profile, states, store, visible }: Categor
       <ul className="hint">
         {conditions.map((condition) => (
           <li key={condition.kind}>
-            <RomanLevels text={describeCondition(condition)} />
+            {describeCondition(condition)}
             {condition.met && <span className="badge">{messages.level.met}</span>}
           </li>
         ))}

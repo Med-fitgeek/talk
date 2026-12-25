@@ -61,7 +61,7 @@ describe("notebook (F-23)", () => {
       target: { value: "Tu as oublié ?" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Anonymiser" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Valider et créer les drills" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Valider et créer les défis" }));
     await waitFor(() => {
       expect(onAdd).toHaveBeenCalled();
     });

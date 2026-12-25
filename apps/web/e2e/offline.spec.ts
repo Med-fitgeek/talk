@@ -150,15 +150,15 @@ test("offline, what needs the network says so", async ({ page, context }) => {
   }
   await expect(page.getByText("La transcription demande une connexion réseau.")).toBeVisible();
   await expect(page.getByText("Régler le rappel demande une connexion réseau.")).toBeVisible();
-  await openFormat(page, "Drill éclair");
+  await openFormat(page, "Défi éclair");
   await expect(
     page.getByText("La réponse orale demande une connexion réseau pour la transcription."),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "Lancer le drill" }).click();
+  await page.getByRole("button", { name: "Lancer le défi" }).click();
   await page.getByRole("textbox", { name: "Ta réponse" }).fill("Tu parles de quel délai ?");
   await page.getByRole("button", { name: "Valider" }).click();
   await page.getByRole("button", { name: "Passer" }).click();
   await expect(page.getByText(/L'évaluation demande une connexion réseau/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Drill suivant" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Défi suivant" })).toBeVisible();
 });

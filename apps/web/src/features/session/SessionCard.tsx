@@ -3,7 +3,6 @@ import { isStepDone } from "@talk/engine";
 import type { SessionPlan, SessionStep } from "@talk/shared";
 
 import { messages } from "../../i18n/index.ts";
-import { Roman } from "../antique/Roman.tsx";
 import { CheckIcon } from "./CheckIcon.tsx";
 
 const t = messages.session;
@@ -89,7 +88,7 @@ function Row({
 }) {
   return (
     <li data-done={done}>
-      <span className="timeline-mark">{done ? <CheckIcon /> : <Roman value={number} />}</span>
+      <span className="timeline-mark">{done ? <CheckIcon /> : number}</span>
       <span className="timeline-body">
         <span className="timeline-name">{name}</span>
         {done && <span className="visually-hidden">, {t.stepDone}</span>}

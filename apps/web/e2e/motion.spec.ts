@@ -14,9 +14,9 @@ async function open(page: Page) {
 }
 
 async function startDrill(page: Page) {
-  await openFormat(page, "Drill éclair");
+  await openFormat(page, "Défi éclair");
   await writeAnswers(page);
-  await page.getByRole("button", { name: "Lancer le drill" }).click();
+  await page.getByRole("button", { name: "Lancer le défi" }).click();
 }
 
 test("the chrono runs and the field takes the answer while the line appears", async ({ page }) => {
@@ -52,7 +52,7 @@ test.describe("with reduced motion", () => {
     await page.getByRole("textbox", { name: "Ta réponse" }).fill("Tu parles de quel délai ?");
     await page.getByRole("button", { name: "Valider" }).click();
     await page.getByRole("button", { name: "Passer" }).click();
-    await expect(page.getByRole("heading", { name: "Feedback" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Ton retour" })).toBeVisible();
     // The loading spinner included.
     expect(await running(page), "feedback").toBe(0);
   });

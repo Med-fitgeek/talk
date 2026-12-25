@@ -32,7 +32,7 @@ async function noOverflow(page: Page) {
 async function drill(page: Page, number: number) {
   await expect(page.getByText(`Repartie : ${String(number)} sur 4`)).toBeVisible();
   await writeAnswers(page);
-  await page.getByRole("button", { name: "Lancer le drill" }).click();
+  await page.getByRole("button", { name: "Lancer le défi" }).click();
   await page.getByRole("textbox", { name: "Ta réponse" }).fill("Tu parles de quel délai ?");
   await page.getByRole("button", { name: "Valider" }).click();
   await page.getByRole("button", { name: "Passer" }).click();
@@ -81,7 +81,7 @@ test("a daily session runs to its closing, and resumes after an interruption", a
   for (const number of [2, 3, 4]) await drill(page, number);
 
   await expect(page.getByRole("heading", { name: "Session terminée" })).toBeVisible();
-  await expect(page.getByText("4 drills éclairs")).toBeVisible();
+  await expect(page.getByText("4 défis éclairs")).toBeVisible();
   await expect(page.getByText("Pertinence (repartie)")).toBeVisible();
   await expect(page.getByText("Concision (repartie)")).toBeVisible();
   await expect(page.getByText("Coupe la justification.")).toBeVisible();
@@ -91,5 +91,5 @@ test("a daily session runs to its closing, and resumes after an interruption", a
   await page.reload();
   await expect(page.getByRole("heading", { name: "C'est fait pour aujourd'hui" })).toBeVisible();
   await page.getByRole("button", { name: /^Résumé de la session/ }).click();
-  await expect(page.getByText("4 drills éclairs")).toBeVisible();
+  await expect(page.getByText("4 défis éclairs")).toBeVisible();
 });
