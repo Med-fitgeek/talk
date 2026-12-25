@@ -1,4 +1,5 @@
 import {
+  type FigureItemCard,
   type FlashDrillEvaluateRequest,
   RepartieEvaluation,
   type TechniqueCard,
@@ -13,7 +14,8 @@ import { RUBRIC, RUBRIC_VERSION } from "./rubric.ts";
 // specs/docs/prompts.md. Any change that can move grades bumps the version.
 // @2: sharper Concision levels (the first anchor run had a mean gap of 0.60 on Concision).
 // @3: the learner is addressed as "tu" (ADR 0013).
-export const REPARTIE_EVALUATE_ID = "repartie-evaluate@3";
+// @4: a figure may be imposed instead of a technique (ADR 0019).
+export const REPARTIE_EVALUATE_ID = "repartie-evaluate@4";
 
 export const CONCISION_RULE = `- Concision judges length and clarity only, never quality: weakness belongs to pertinence and effet. Count the sentences. Give 3 only to an answer of one or two sentences with no filler, hesitation, repetition or redundant question. Three sentences or more, or any repetition, is at most 2. A very short answer that is clear gets 2, even when it is weak. An answer that rambles, restarts or is full of hesitations ("euh", "enfin", "bon") gets 0.`;
 
@@ -39,6 +41,21 @@ ${CONCISION_RULE}
 - A spoken answer was transcribed and may contain transcription errors: judge what the learner meant.
 - Set rubricVersion to "${RUBRIC_VERSION}".
 </rules>`;
+
+// Only for a drill that imposes a figure (ADR 0019): the other drills keep their prompt as it was.
+const FIGURE_RULES = `<figure_rules>
+This drill imposes a figure of speech, described in <figure>, instead of a technique.
+- Grade the "technique" criterion on that figure: 0 when the figure is absent, 1 when it is attempted but badly built or a neighbouring figure is used instead, 2 when it is used, 3 when it is used naturally.
+- The figure's definition and confusions in <figure> are the only theory about it.
+- Every model answer uses the figure and is labelled with the figure's id. detectedTechniques keeps technique ids from <corpus> only.
+</figure_rules>`;
+
+export function figureBlock(figure: FigureItemCard): string {
+  const confusions = figure.confusions.map((c) => `${c.with} : ${c.difference}`).join(" / ");
+  return `<figure id="${figure.id}">\nNom : ${figure.name}\nDéfinition : ${figure.definition}\nEffet : ${figure.effect}\nExemples : ${figure.conversationExamples.join(" / ")}${
+    confusions === "" ? "" : `\nÀ ne pas confondre : ${confusions}`
+  }\n</figure>`;
+}
 
 export function rubricBlock(): string {
   const criteria = RUBRIC.map((criterion) => {
@@ -83,10 +100,14 @@ export function buildRepartieEvaluatePrompt(
   const corpus = techniquesBlock(request.techniques);
   const imposed = request.techniques.find((card) => card.id === request.imposedTechniqueId);
   const { latencyMs, wordsPerMinute } = request.metrics;
+  const figure = request.imposedFigure;
 
   const user = [
     `<corpus>\n${escapeTags(corpus)}\n</corpus>`,
-    `<exercise>\nFormat : drill éclair, réponse en ${String(request.timeLimitSeconds)} secondes maximum.\nRegistre : ${request.scenario.register}\nContexte : ${escapeTags(request.scenario.context)}\nL'interlocuteur dit : « ${escapeTags(request.scenario.theirLine)} »\nTechnique imposée : ${imposed ? `${imposed.id} (${imposed.name})` : "aucune"}\n</exercise>`,
+    ...(figure ? [escapeTags(figureBlock(figure))] : []),
+    `<exercise>\nFormat : drill éclair, réponse en ${String(request.timeLimitSeconds)} secondes maximum.\nRegistre : ${request.scenario.register}\nContexte : ${escapeTags(request.scenario.context)}\nL'interlocuteur dit : « ${escapeTags(request.scenario.theirLine)} »\nTechnique imposée : ${imposed ? `${imposed.id} (${imposed.name})` : "aucune"}${
+      figure ? `\nFigure imposée : ${figure.id} (${escapeTags(figure.name)})` : ""
+    }\n</exercise>`,
     `<measured>\nlatencyMs: ${latencyMs === null ? "inconnu" : String(latencyMs)}\nwordsPerMinute: ${wordsPerMinute === null ? "inconnu" : String(Math.round(wordsPerMinute))}\n</measured>`,
     `<learner_answer>\n${escapeTags(request.answer)}\n</learner_answer>`,
   ].join("\n");
@@ -95,7 +116,7 @@ export function buildRepartieEvaluatePrompt(
   return {
     id: REPARTIE_EVALUATE_ID,
     rubricVersion: RUBRIC_VERSION,
-    system: `${ROLE}\n${rubricBlock()}${anchorsBlock(anchors)}`,
+    system: `${ROLE}\n${rubricBlock()}${anchorsBlock(anchors)}${figure ? `\n${FIGURE_RULES}` : ""}`,
     user,
     // Effort to tune against the anchors: low keeps the first feedback under NF-01's 4 s.
     maxTokens: 4096,
@@ -104,16 +125,26 @@ export function buildRepartieEvaluatePrompt(
     // The model sometimes grades "technique" with no imposed technique: drop it rather than
     // pay for a second call, since it leaves the other grades untouched.
     normalize: (output) => {
+      // Every model answer of a figure drill uses the figure, so its label is not the model's call.
+      if (figure) {
+        const modelAnswers = output.modelAnswers.map((m) => ({ ...m, technique: figure.id }));
+        return { ...output, modelAnswers };
+      }
       if (imposed || !output.criteria.technique) return output;
       const { technique: _unrequested, ...criteria } = output.criteria;
       return { ...output, criteria };
     },
     check: (output) => {
       const problems: string[] = [];
-      const ids = [...output.detectedTechniques, ...output.modelAnswers.map((m) => m.technique)];
+      const ids = [
+        ...output.detectedTechniques,
+        ...output.modelAnswers.map((m) => m.technique).filter((id) => id !== figure?.id),
+      ];
       for (const id of ids) if (!allowed.has(id)) problems.push(`unknown technique id ${id}`);
-      if (imposed && !output.criteria.technique) problems.push("missing technique criterion");
-      if (!imposed && output.criteria.technique)
+      if ((imposed || figure) && !output.criteria.technique) {
+        problems.push("missing technique criterion");
+      }
+      if (!imposed && !figure && output.criteria.technique)
         problems.push("technique graded without imposed technique");
       return problems;
     },

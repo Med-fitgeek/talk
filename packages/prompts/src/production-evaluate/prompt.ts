@@ -12,7 +12,8 @@ import { PRODUCTION_RUBRIC, PRODUCTION_RUBRIC_VERSION } from "./rubric.ts";
 // Evaluates one sentence in which the learner uses a word or a figure, on rubric production-v1.
 // Follows the eight rules of specs/docs/prompts.md. Any change that can move grades bumps the
 // version.
-export const PRODUCTION_EVALUATE_ID = "production-evaluate@3";
+// @4: a topic may be given with the sentence (ADR 0019).
+export const PRODUCTION_EVALUATE_ID = "production-evaluate@4";
 
 const ROLE = `<role>
 You are a demanding but fair French speaking coach. The learner trains to use precise words and figures of speech in conversation. You grade one sentence or short passage in which they use the item of the exercise.
@@ -35,6 +36,11 @@ Address the learner as « tu », never « vous », in every justification. The c
 - A spoken answer was transcribed and may contain transcription errors: judge what the learner meant.
 - Set rubricVersion to "${PRODUCTION_RUBRIC_VERSION}".
 </rules>`;
+
+// Only for a sentence asked on a topic (ADR 0019): the other requests keep their prompt as it was.
+const TOPIC_RULES = `<topic_rules>
+<exercise> gives a topic. It is context, not a criterion: never lower a grade because the sentence strays from it. The better example stays on this topic.
+</topic_rules>`;
 
 function rubricBlock(): string {
   const criteria = PRODUCTION_RUBRIC.map((criterion) => {
@@ -93,14 +99,18 @@ export function buildProductionEvaluatePrompt(
 ): BuiltPrompt<ProductionEvaluation> {
   const user = [
     `<item kind="${request.item.kind}">\n${escapeTags(itemBlock(request.item))}\n</item>`,
-    `<exercise>\nFormat : production libre, sans chronomètre.\nRegistre demandé : ${request.register}\n</exercise>`,
+    `<exercise>\nFormat : production libre, sans chronomètre.\nRegistre demandé : ${request.register}${
+      request.topic === undefined ? "" : `\nThème : ${escapeTags(request.topic)}`
+    }\n</exercise>`,
     `<learner_answer>\n${escapeTags(request.answer)}\n</learner_answer>`,
   ].join("\n");
 
   return {
     id: PRODUCTION_EVALUATE_ID,
     rubricVersion: PRODUCTION_RUBRIC_VERSION,
-    system: `${ROLE}\n${rubricBlock()}${anchorsBlock(anchors)}`,
+    system: `${ROLE}\n${rubricBlock()}${anchorsBlock(anchors)}${
+      request.topic === undefined ? "" : `\n${TOPIC_RULES}`
+    }`,
     user,
     maxTokens: 2048,
     effort: "low",

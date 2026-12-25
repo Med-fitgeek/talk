@@ -59,6 +59,18 @@ export const ScenarioCard = Scenario.pick({ id: true, context: true, theirLine: 
 });
 export type ScenarioCard = z.infer<typeof ScenarioCard>;
 
+/** The parts of a figure the evaluator needs. */
+export const FigureItemCard = Figure.pick({
+  kind: true,
+  id: true,
+  name: true,
+  definition: true,
+  effect: true,
+  conversationExamples: true,
+  confusions: true,
+});
+export type FigureItemCard = z.infer<typeof FigureItemCard>;
+
 /** POST /evaluate for a flash drill. The client sends the corpus the call needs (architecture). */
 export const FlashDrillEvaluateRequest = z.object({
   exerciseType: z.literal("flash-drill"),
@@ -68,6 +80,8 @@ export const FlashDrillEvaluateRequest = z.object({
   techniques: z.array(TechniqueCard).min(1).max(20),
   /** Set for a drill with an imposed technique; must be one of `techniques`. */
   imposedTechniqueId: z.string().nullable(),
+  /** The figure to answer with, in the last step of a notion's path (ADR 0019). */
+  imposedFigure: FigureItemCard.optional(),
   timeLimitSeconds: z.number().int().min(5).max(120),
   answer: z.string().min(1).max(2000),
   /** Measured by the app and passed in; Claude does not grade them (prompts.md rule 5). */
@@ -115,15 +129,7 @@ export const ProductionItemCard = z.discriminatedUnion("kind", [
     examples: true,
     commonMistakes: true,
   }),
-  Figure.pick({
-    kind: true,
-    id: true,
-    name: true,
-    definition: true,
-    effect: true,
-    conversationExamples: true,
-    confusions: true,
-  }),
+  FigureItemCard,
 ]);
 export type ProductionItemCard = z.infer<typeof ProductionItemCard>;
 
@@ -158,6 +164,8 @@ export const ProductionEvaluateRequest = z.object({
   rubricVersion: z.literal("production-v1"),
   item: ProductionItemCard,
   register: ProductionRegister,
+  /** The topic given or chosen for the sentence, in a notion's path (ADR 0019). */
+  topic: z.string().min(1).max(200).optional(),
   answer: z.string().min(1).max(MAX_PRODUCTION_LENGTH),
 });
 export type ProductionEvaluateRequest = z.infer<typeof ProductionEvaluateRequest>;

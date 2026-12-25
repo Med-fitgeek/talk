@@ -8,7 +8,12 @@ import {
   REPARTIE_EVALUATE_ID,
   buildRepartieEvaluatePrompt,
 } from "@talk/prompts";
-import type { FlashDrillEvaluateRequest, TechniqueCard } from "@talk/shared";
+import {
+  type FigureItemCard,
+  type FlashDrillEvaluateRequest,
+  type TechniqueCard,
+  productionItemCard,
+} from "@talk/shared";
 import { describe, expect, test } from "vitest";
 
 import { API_KEY, EVAL_API_URL, RUN, checkGrades, grade, selected } from "./harness.ts";
@@ -30,8 +35,26 @@ async function levelOneTechniques(): Promise<TechniqueCard[]> {
   );
 }
 
-function requestFor(anchor: Anchor, techniques: TechniqueCard[]): FlashDrillEvaluateRequest {
+async function figureCards(): Promise<Map<string, FigureItemCard>> {
+  const corpus = await loadCorpus(resolve(import.meta.dirname, "../../../../content"));
+  return new Map(
+    validatedEntries(corpus).flatMap((entry) => {
+      if (entry.kind !== "figure") return [];
+      const card = productionItemCard(entry);
+      return card.kind === "figure" ? [[entry.id, card] as const] : [];
+    }),
+  );
+}
+
+function requestFor(
+  anchor: Anchor,
+  techniques: TechniqueCard[],
+  figures: Map<string, FigureItemCard>,
+): FlashDrillEvaluateRequest {
+  const figure = anchor.imposedFigureId ? figures.get(anchor.imposedFigureId) : undefined;
+  if (anchor.imposedFigureId && !figure) throw new Error(`${anchor.imposedFigureId} is missing`);
   return {
+    ...(figure ? { imposedFigure: figure } : {}),
     exerciseType: "flash-drill",
     rubricVersion: "repartie-v1",
     scenario: anchor.scenario,
@@ -54,13 +77,13 @@ describe.skipIf(!RUN)("repartie-evaluate anchors (real API)", () => {
   });
 
   test("test anchors are graded within 1 point, mean gap under 0.5 per criterion", async () => {
-    const techniques = await levelOneTechniques();
+    const [techniques, figures] = await Promise.all([levelOneTechniques(), figureCards()]);
     const anchors = selected(
       ANCHORS.filter((a) => a.use === "test" && a.gradedBy !== "claude-proposal"),
     );
     const outputs = await Promise.all(
       anchors.map((anchor) => {
-        const request = requestFor(anchor, techniques);
+        const request = requestFor(anchor, techniques, figures);
         return grade(anchor.id, request, buildRepartieEvaluatePrompt(request));
       }),
     );

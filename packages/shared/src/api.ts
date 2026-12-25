@@ -39,7 +39,10 @@ export const EvaluateRequest = z.discriminatedUnion("exerciseType", [
   FlashDrillEvaluateRequest.refine(
     (r) => r.imposedTechniqueId === null || r.techniques.some((t) => t.id === r.imposedTechniqueId),
     { path: ["imposedTechniqueId"], error: "The imposed technique must be in techniques" },
-  ),
+  ).refine((r) => r.imposedTechniqueId === null || r.imposedFigure === undefined, {
+    path: ["imposedFigure"],
+    error: "A drill imposes a technique or a figure, not both",
+  }),
   ProductionEvaluateRequest,
   StructurationEvaluateRequest,
 ]);

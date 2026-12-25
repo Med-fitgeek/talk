@@ -22,7 +22,7 @@ describe("anchors of repartie-evaluate", () => {
         expect([0, 1, 2, 3], anchor.id).toContain(score);
       }
       expect(anchor.grades.technique !== undefined, anchor.id).toBe(
-        anchor.imposedTechniqueId !== null,
+        anchor.imposedTechniqueId !== null || anchor.imposedFigureId !== undefined,
       );
     }
   });
@@ -41,6 +41,10 @@ describe("anchors of repartie-evaluate", () => {
         await exists(resolve(CONTENT, kind ?? "", `${slug ?? ""}.md`)),
         anchor.scenario.id,
       ).toBe(true);
+      if (anchor.imposedFigureId) {
+        const figure = anchor.imposedFigureId.split(".")[1] ?? "";
+        expect(await exists(resolve(CONTENT, "figure", `${figure}.md`)), figure).toBe(true);
+      }
       if (anchor.imposedTechniqueId) {
         const technique = anchor.imposedTechniqueId.split(".")[1] ?? "";
         expect(await exists(resolve(CONTENT, "technique", `${technique}.md`)), technique).toBe(

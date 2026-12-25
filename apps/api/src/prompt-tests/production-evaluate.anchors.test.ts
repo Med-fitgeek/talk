@@ -39,6 +39,7 @@ function requestFor(
     rubricVersion: "production-v1",
     item,
     register: anchor.register,
+    ...(anchor.topic === undefined ? {} : { topic: anchor.topic }),
     answer: anchor.answer,
   };
 }
