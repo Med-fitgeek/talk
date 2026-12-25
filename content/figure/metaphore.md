@@ -3,6 +3,7 @@ id: figure.metaphore
 kind: figure
 module: figures
 level: 1
+order: 1
 version: 1
 status: validated
 validatedBy: agent

@@ -3,6 +3,7 @@ id: figure.hyperbole
 kind: figure
 module: figures
 level: 1
+order: 3
 version: 1
 status: validated
 validatedBy: agent
