@@ -528,9 +528,9 @@ validatedAt: 2026-12-25
 target: technique.reformuler
 idea: Une idée.
 examples:
-  - { situation: En famille, text: Un. }
-  - { situation: Entre amis, text: Deux. }
-  - { situation: Au travail, text: Trois. }
+  - { situation: En famille, text: "« Un. » Toi : « Deux. »" }
+  - { situation: Entre amis, text: "« Trois ? » Toi : « Quatre. »" }
+  - { situation: Au travail, text: "« Cinq. » Toi : « Six ? »" }
 trap: ${question(1)}
 recognize:
   - ${question(0)}
@@ -559,6 +559,14 @@ replies: [Un ?, Deux ?]`),
     });
     expect(errors.join()).toContain("applyLines: required for a technique");
     expect(errors.join()).toContain("applyTopics: only for a figure");
+  });
+
+  test("a technique's examples are a line and a reply, which the app shows apart", async () => {
+    const errors = await errorsOf({
+      "technique/reformuler.md": technique,
+      "lesson/reformuler.md": techniqueLesson(practice).replace("« Un. » Toi : « Deux. »", "Un."),
+    });
+    expect(errors.join()).toContain("examples.0.text");
   });
 
   test("accepts the lesson of a validated notion", async () => {

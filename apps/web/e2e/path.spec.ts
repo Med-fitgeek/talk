@@ -44,13 +44,19 @@ test("the paths open offline and every open step can be read", async ({ page, co
   await fits(page);
 
   await level1.getByRole("button", { name: /Silence assumé/ }).click();
-  await expect(page.getByRole("article", { name: "Silence assumé" })).toContainText(
-    "Marquer une pause volontaire",
-  );
+  const intro = page.getByRole("article", { name: "Silence assumé" });
+  await expect(intro).toContainText("tu laisses passer deux ou trois secondes");
+  await expect(intro).toContainText("5 étapes, de la leçon au défi.");
   await fits(page);
-  // T10.1: nothing to train yet, but any step to discover offers it.
-  await expect(page.getByRole("button", { name: "Défi avec cette technique" })).toBeDisabled();
+  // Before its discovery there is nothing to train: the path, and the sheet one tap away.
+  await expect(page.getByRole("button", { name: "Défi avec cette technique" })).toHaveCount(0);
   await expect(page.getByRole("dialog").getByRole("button", { name: "Découvrir" })).toBeVisible();
+  await intro.getByText("Quand l'utiliser, quand l'éviter").click();
+  await expect(intro).toContainText("Face à une provocation");
+  await intro.getByText("Tous les exemples").click();
+  await expect(intro).toContainText("Dans un magasin");
+  await expect(intro).toContainText("Franchement, est-ce que tu sais ce que tu fais ?");
+  await fits(page);
   await shot(page, "technique");
   await shot(page, "technique-full", true);
   // The panel closes on Escape, on its backdrop and on its cross.

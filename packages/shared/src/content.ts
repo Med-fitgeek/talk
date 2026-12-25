@@ -242,6 +242,12 @@ const PRACTICE = {
   technique: ["applyLines", "situations", "challengeLines"],
 } as const;
 
+/** An exchange written « line » Toi : « reply »: how a technique's lesson words its examples. */
+export function splitExample(text: string): { line: string; reply: string } | null {
+  const [, line, reply] = /^«\s*([^«»]+?)\s*»\s*Toi\s*:\s*«\s*([^«»]+?)\s*»$/.exec(text) ?? [];
+  return line === undefined || reply === undefined ? null : { line, reply };
+}
+
 /** What teaches a figure, technique or framework before any exercise (ADR 0019, ADR 0022). */
 export const Lesson = Base.extend({
   kind: z.literal("lesson"),
@@ -262,6 +268,17 @@ export const Lesson = Base.extend({
 }).check((ctx) => {
   const kind = ctx.value.target.split(".")[0];
   if (kind !== "figure" && kind !== "technique") return;
+  if (kind === "technique") {
+    ctx.value.examples.forEach((example, i) => {
+      if (splitExample(example.text)) return;
+      ctx.issues.push({
+        code: "custom",
+        input: ctx.value,
+        path: ["examples", i, "text"],
+        message: "must read « line » Toi : « reply »",
+      });
+    });
+  }
   const other = kind === "figure" ? "technique" : "figure";
   for (const [keys, wanted] of [
     [PRACTICE[kind], true],
