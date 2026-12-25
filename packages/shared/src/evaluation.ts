@@ -84,6 +84,8 @@ export const FlashDrillEvaluateRequest = z.object({
   imposedFigure: FigureItemCard.optional(),
   /** null without a chrono: steps 3 and 4 of a technique's path (ADR 0022). */
   timeLimitSeconds: z.number().int().min(5).max(120).nullable(),
+  /** A transcript carries no silence, so the grader must know. Optional: older apps omit it. */
+  answerMode: z.enum(["text", "voice"]).optional(),
   answer: z.string().min(1).max(2000),
   /** Measured by the app and passed in; Claude does not grade them (prompts.md rule 5). */
   metrics: z.object({

@@ -402,6 +402,7 @@ export function evaluateRequest(drill: GradedDrill, answer: DrillAnswer): Evalua
     imposedTechniqueId: drill.imposedTechniqueId,
     ...(drill.imposedFigure ? { imposedFigure: drill.imposedFigure } : {}),
     timeLimitSeconds: drill.timeLimitSeconds,
+    answerMode: answer.answerMode,
     answer: answer.answerText.slice(0, MAX_ANSWER_LENGTH),
     metrics: answer.metrics,
   };

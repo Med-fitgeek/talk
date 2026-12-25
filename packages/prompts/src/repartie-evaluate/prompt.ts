@@ -16,7 +16,8 @@ import { RUBRIC, RUBRIC_VERSION } from "./rubric.ts";
 // @3: the learner is addressed as "tu" (ADR 0013).
 // @4: a figure may be imposed instead of a technique (ADR 0019).
 // @5: a reply may have no chrono (ADR 0022); a mocking reformulation is graded as cutting.
-export const REPARTIE_EVALUATE_ID = "repartie-evaluate@5";
+// @6: a spoken answer is not asked to show the pause of "silence assumé", which nobody can hear.
+export const REPARTIE_EVALUATE_ID = "repartie-evaluate@6";
 
 export const CONCISION_RULE = `- Concision judges length and clarity only, never quality: weakness belongs to pertinence and effet. Count the sentences. Give 3 only to an answer of one or two sentences with no filler, hesitation, repetition or redundant question. Three sentences or more, or any repetition, is at most 2. A very short answer that is clear gets 2, even when it is weak. An answer that rambles, restarts or is full of hesitations ("euh", "enfin", "bon") gets 0.`;
 
@@ -57,6 +58,13 @@ This drill imposes a figure of speech, described in <figure>, instead of a techn
 const REFORMULATION_RULES = `<reformulation_rules>
 An echo of the other person's words said with irony or sarcasm mocks them: Ton is 0, informal register included, and "technique" is at most 1.
 </reformulation_rules>`;
+
+// Only for a spoken answer to "silence assumé": the transcript starts at the first word, so the
+// pause is gone. A written answer shows it as "(pause)" and keeps the prompt it had.
+const SPOKEN_SILENCE_RULES = `<spoken_silence_rules>
+This answer was spoken, so the pause cannot be seen: never count its absence against the answer, and never ask for it in the improvement.
+Grade "technique" on what the pause is for, a composed reply: 3 when it is short, clear and calm; 2 when it is calm but wordy or slightly reactive; 1 when it hedges or hesitates; 0 when it is a heated comeback.
+</spoken_silence_rules>`;
 
 export function figureBlock(figure: FigureItemCard): string {
   const confusions = figure.confusions.map((c) => `${c.with} : ${c.difference}`).join(" / ");
@@ -135,6 +143,10 @@ export function buildRepartieEvaluatePrompt(
     rubricVersion: RUBRIC_VERSION,
     system: `${ROLE}\n${rubricBlock()}${anchorsBlock(anchors)}${figure ? `\n${FIGURE_RULES}` : ""}${
       imposed?.id === "technique.reformuler" ? `\n${REFORMULATION_RULES}` : ""
+    }${
+      imposed?.id === "technique.silence-assume" && request.answerMode === "voice"
+        ? `\n${SPOKEN_SILENCE_RULES}`
+        : ""
     }`,
     user,
     // Effort to tune against the anchors: low keeps the first feedback under NF-01's 4 s.
