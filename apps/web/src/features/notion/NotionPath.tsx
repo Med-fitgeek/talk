@@ -16,6 +16,7 @@ import {
   ProductionEvaluation,
   productionItemCard,
   RepartieEvaluation,
+  splitExample,
 } from "@talk/shared";
 import { type ReactNode, useEffect, useState } from "react";
 
@@ -31,7 +32,8 @@ import { type DrillAnswer, FlashDrill } from "../flash-drill/FlashDrill.tsx";
 import { ProductionFeedback } from "../production/ProductionFeedback.tsx";
 import { type ProductionAnswer, ProductionField } from "../production/ProductionField.tsx";
 import { techniqueCatalogue } from "../reviews/review-states.ts";
-import { situationOf } from "./situations.ts";
+import { Exchange } from "./Exchange.tsx";
+import { shownExamples, situationOf } from "./situations.ts";
 
 const t = messages.notion;
 
@@ -172,6 +174,57 @@ function Quote({ source }: { source: string }) {
   );
 }
 
+/** Three examples: dialogues for a technique, cards for a figure, whose others stay folded. */
+function Examples({ lesson }: { lesson: AnyLesson }) {
+  const shown = shownExamples(lesson.examples);
+  if (lesson.target.startsWith("technique.")) {
+    return (
+      <ul className="examples exchanges">
+        {shown.map((example) => {
+          const exchange = splitExample(example.text);
+          return (
+            <li key={example.text}>
+              <span className="tag">{example.situation}</span>
+              {exchange ? <Exchange {...exchange} you /> : <p>{tie(example.text)}</p>}
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+  const others = lesson.examples.filter((example) => !shown.includes(example));
+  return (
+    <>
+      <FigureExamples examples={shown} />
+      {others.length > 0 && (
+        <details>
+          <summary>{t.otherExamples}</summary>
+          <FigureExamples examples={others} />
+        </details>
+      )}
+    </>
+  );
+}
+
+function FigureExamples({ examples }: { examples: AnyLesson["examples"] }) {
+  return (
+    <ul className="examples">
+      {examples.map((example) => {
+        const { hue, icon } = situationOf(example.situation);
+        return (
+          <li key={example.text} data-hue={hue}>
+            <span className="situation">
+              <Icon name={icon} />
+              {example.situation}
+            </span>
+            <p>{tie(example.text)}</p>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function LessonScreens({
   lesson,
   name,
@@ -218,20 +271,7 @@ function LessonScreens({
         <>
           <p className="tag">{t.examplesTag}</p>
           <h1>{name}</h1>
-          <ul className="examples">
-            {lesson.examples.map((example) => {
-              const { hue, icon } = situationOf(example.situation);
-              return (
-                <li key={example.text} data-hue={hue}>
-                  <span className="situation">
-                    <Icon name={icon} />
-                    {example.situation}
-                  </span>
-                  <p>{tie(example.text)}</p>
-                </li>
-              );
-            })}
-          </ul>
+          <Examples lesson={lesson} />
         </>
       )}
       <div className="foot">

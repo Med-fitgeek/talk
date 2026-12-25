@@ -315,6 +315,8 @@ export const fr = {
     understand: "Comprendre",
     train: "S'entraîner",
     resumeNotion: "Continuer la découverte",
+    pathSummary: (steps: number) =>
+      `${String(steps)} étapes, de la leçon au défi. Tu peux t'arrêter et reprendre.`,
     lesson: "Revoir la leçon",
     afterDiscovery: "S'entraîner s'ouvre après la découverte.",
     afterRecognition: "Le défi s'ouvre après une révision réussie.",
@@ -582,6 +584,8 @@ export const fr = {
     theySay: "On dit",
     answer: "Réponse",
     notes: "À retenir",
+    whenToUseOrAvoid: "Quand l'utiliser, quand l'éviter",
+    allExamples: "Tous les exemples",
   },
   frameworks: {
     // "Cadre" is masculine: these replace the feminine labels of the techniques. Words too.
@@ -678,6 +682,8 @@ export const fr = {
     progress: (step: number, total: number) => `Étape ${String(step)} sur ${String(total)}`,
     ideaTag: "Leçon · l'idée",
     examplesTag: "Dans la vraie vie",
+    you: "Toi",
+    otherExamples: "Tous les exemples",
     trapTag: "Le piège",
     recognizeTag: (i: number, total: number) => `Reconnaître · ${String(i)} sur ${String(total)}`,
     applyTag: "Appliquer · thème donné",

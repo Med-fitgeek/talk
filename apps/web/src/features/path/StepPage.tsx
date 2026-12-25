@@ -5,6 +5,7 @@ import {
   FRAMEWORK_STEPS,
   imposableTechniqueIds,
   lessonOf,
+  NOTION_STEPS,
   notionStep,
   type ItemStatus,
   type LevelStep,
@@ -20,7 +21,11 @@ import type { CorpusEntry, NotionPathData, ReviewLogData } from "@talk/shared";
 import { messages } from "../../i18n/index.ts";
 import { Icon } from "../exercise/Icon.tsx";
 import { FrameworkSheet } from "../catalogue/FrameworkSheet.tsx";
-import { TechniqueSheet } from "../catalogue/TechniqueSheet.tsx";
+import {
+  TechniqueIntro,
+  type TechniqueLesson,
+  TechniqueSheet,
+} from "../catalogue/TechniqueSheet.tsx";
 import type { ExerciseChoice } from "./Exercise.tsx";
 import { stepName } from "./names.ts";
 import { NotionRows } from "./NotionRows.tsx";
@@ -44,14 +49,22 @@ interface StepPageProps {
 
 /** A step: what to understand, then the exercises limited to it (T6.3c). */
 export function StepPage(props: StepPageProps) {
-  const { step, category, states } = props;
+  const { step, category, states, corpus } = props;
+  const lesson =
+    step.kind === "technique"
+      ? corpus.find((e): e is TechniqueLesson => e.kind === "lesson" && e.target === step.id)
+      : undefined;
   const statusOf = (id: string, cardType: string): ItemStatus =>
     states.find((s) => s.itemId === id && s.cardType === cardType)?.status ?? "new";
 
   return (
     <article aria-labelledby="step-title">
       <div className="panel-head">
-        <span className="tag">{t.states[step.state]}</span>
+        <span className="tag">
+          {step.kind === "technique" && lesson && step.state === "to-discover"
+            ? t.eyebrow(t.categories[category], step.item.level)
+            : t.states[step.state]}
+        </span>
         <button type="button" className="quit" aria-label={t.close} onClick={props.onClose}>
           <Icon name="close" />
         </button>
@@ -59,6 +72,10 @@ export function StepPage(props: StepPageProps) {
       <h2 id="step-title">{stepName(step, category)}</h2>
       {step.state === "locked" ? (
         <p>{props.condition}</p>
+      ) : step.kind === "technique" && lesson && step.state === "to-discover" ? (
+        <TechniqueIntro technique={step.item} lesson={lesson}>
+          <Discovery {...props} />
+        </TechniqueIntro>
       ) : (
         <>
           {step.kind === "level" && <Level {...props} step={step} />}
@@ -69,7 +86,7 @@ export function StepPage(props: StepPageProps) {
                 status={statusOf(step.id, TECHNIQUE_CARD_TYPE)}
               />
               <h3>{t.understand}</h3>
-              <TechniqueSheet technique={step.item} folded />
+              <TechniqueSheet technique={step.item} lesson={lesson} folded />
             </>
           )}
           {step.kind === "framework" && (
@@ -97,6 +114,35 @@ function Level(props: StepPageProps & { step: LevelStep }) {
       <p className="hint">{t.levelProgress[module](step.seen, step.items.length, step.acquired)}</p>
       <NotionRows {...props} step={step} module={module} />
       {step.introduction !== null && <p>{step.introduction}</p>}
+    </>
+  );
+}
+
+/** The one action of a technique not met yet: its path, begun or taken up again. */
+function Discovery(props: StepPageProps) {
+  const { step, states, items, notionPaths, onTrain } = props;
+  if (step.kind !== "technique") return null;
+  const ids = new Set([step.id]);
+  const started = notionPaths.some((p) => p.itemId === step.id && notionStep(p.done) !== null);
+  const next = discovery({ items, states, now: new Date(), itemIds: ids });
+  return (
+    <>
+      <p>{t.pathSummary(NOTION_STEPS.length)}</p>
+      {started || next?.kind === "today" ? (
+        <div className="actions">
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              onTrain({ format: "notion", itemId: step.id });
+            }}
+          >
+            {started ? t.resumeNotion : t.discover}
+          </button>
+        </div>
+      ) : (
+        next?.kind === "tomorrow" && <p className="hint">{t.discoverTomorrow(DAILY_DISCOVERIES)}</p>
+      )}
     </>
   );
 }

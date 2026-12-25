@@ -207,6 +207,9 @@ test("a technique goes from its lesson to the timed challenge", async ({ page })
     await page.getByRole("button", { name: /Reformuler/ }).click();
   };
   await openStep();
+  await expect(page.getByRole("article", { name: "Reformuler" })).toContainText(
+    "Repartie · niveau 1",
+  );
   await page.getByRole("button", { name: "Découvrir", exact: true }).click();
 
   // The lesson: the idea, the examples, the trap, then three recognitions.
@@ -214,6 +217,9 @@ test("a technique goes from its lesson to the timed challenge", async ({ page })
   expect(await halo(page)).toBe("#ff7a59");
   await noOverflow(page);
   await next(page).click();
+  // Three exchanges, everyday life first; the others wait in "Tous les exemples".
+  await expect(page.getByText("Toi", { exact: true })).toHaveCount(3);
+  await expect(page.getByText("En couple")).toHaveCount(0);
   await noOverflow(page);
   await next(page).click();
   await answer(page, "« Tu en as assez de m'attendre, c'est ça ? »");
