@@ -17,7 +17,8 @@ import { RUBRIC, RUBRIC_VERSION } from "./rubric.ts";
 // @4: a figure may be imposed instead of a technique (ADR 0019).
 // @5: a reply may have no chrono (ADR 0022); a mocking reformulation is graded as cutting.
 // @6: a spoken answer is not asked to show the pause of "silence assumé", which nobody can hear.
-export const REPARTIE_EVALUATE_ID = "repartie-evaluate@6";
+// @7: "disque rayé" is graded on one turn: a drill shows no second insistence to repeat against.
+export const REPARTIE_EVALUATE_ID = "repartie-evaluate@7";
 
 export const CONCISION_RULE = `- Concision judges length and clarity only, never quality: weakness belongs to pertinence and effet. Count the sentences. Give 3 only to an answer of one or two sentences with no filler, hesitation, repetition or redundant question. Three sentences or more, or any repetition, is at most 2. A very short answer that is clear gets 2, even when it is weak. An answer that rambles, restarts or is full of hesitations ("euh", "enfin", "bon") gets 0.`;
 
@@ -65,6 +66,18 @@ const SPOKEN_SILENCE_RULES = `<spoken_silence_rules>
 This answer was spoken, so the pause cannot be seen: never count its absence against the answer, and never ask for it in the improvement.
 Grade "technique" on what the pause is for, a composed reply: 3 when it is short, clear and calm; 2 when it is calm but wordy or slightly reactive; 1 when it hedges or hesitates; 0 when it is a heated comeback.
 </spoken_silence_rules>`;
+
+// Only where "disque rayé" is imposed: its principle is a repetition, and an exercise has one turn,
+// often with no earlier refusal to repeat.
+const BROKEN_RECORD_RULES = `<broken_record_rules>
+This exercise has a single turn: take the other person's line as them insisting, after the learner has already said no. Never count against the answer that nothing is repeated twice in it, that <exercise> quotes no earlier refusal, or that the conversation stops there, and never say so in a justification or in the improvement.
+Grade "technique" on what one turn of the technique shows:
+3 when it briefly shows the request was heard, then holds a clear position calmly, with no new reason and no opening; an offer of help that leaves the position as it is does not count against it;
+2 when the position is clear and calm with no new reason, but the request is not acknowledged;
+1 when it argues with new reasons or justifications, or hedges and leaves the door open;
+0 when it gives in, or answers with an attack.
+When <exercise> quotes the learner's earlier refusal, keeping its position, in the same or nearly the same words, is what the technique asks.
+</broken_record_rules>`;
 
 export function figureBlock(figure: FigureItemCard): string {
   const confusions = figure.confusions.map((c) => `${c.with} : ${c.difference}`).join(" / ");
@@ -147,7 +160,7 @@ export function buildRepartieEvaluatePrompt(
       imposed?.id === "technique.silence-assume" && request.answerMode === "voice"
         ? `\n${SPOKEN_SILENCE_RULES}`
         : ""
-    }`,
+    }${imposed?.id === "technique.disque-raye" ? `\n${BROKEN_RECORD_RULES}` : ""}`,
     user,
     // Effort to tune against the anchors: low keeps the first feedback under NF-01's 4 s.
     maxTokens: 4096,

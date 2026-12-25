@@ -18,12 +18,13 @@ import { describe, expect, test } from "vitest";
 
 import { API_KEY, EVAL_API_URL, RUN, checkGrades, grade, selected } from "./harness.ts";
 
-async function levelOneTechniques(): Promise<TechniqueCard[]> {
+async function techniqueCards(): Promise<(TechniqueCard & { level: number })[]> {
   const corpus = await loadCorpus(resolve(import.meta.dirname, "../../../../content"));
   return validatedEntries(corpus).flatMap((entry) =>
-    entry.kind === "technique" && entry.level === 1
+    entry.kind === "technique"
       ? [
           {
+            level: entry.level,
             id: entry.id,
             name: entry.name,
             principle: entry.principle,
@@ -48,11 +49,15 @@ async function figureCards(): Promise<Map<string, FigureItemCard>> {
 
 function requestFor(
   anchor: Anchor,
-  techniques: TechniqueCard[],
+  cards: (TechniqueCard & { level: number })[],
   figures: Map<string, FigureItemCard>,
 ): FlashDrillEvaluateRequest {
   const figure = anchor.imposedFigureId ? figures.get(anchor.imposedFigureId) : undefined;
   if (anchor.imposedFigureId && !figure) throw new Error(`${anchor.imposedFigureId} is missing`);
+  // The cards of level 1, plus the imposed one of a higher level, as the app sends them.
+  const techniques = cards
+    .filter((card) => card.level === 1 || card.id === anchor.imposedTechniqueId)
+    .map(({ level: _level, ...card }) => card);
   return {
     ...(figure ? { imposedFigure: figure } : {}),
     exerciseType: "flash-drill",
@@ -78,13 +83,13 @@ describe.skipIf(!RUN)("repartie-evaluate anchors (real API)", () => {
   });
 
   test("test anchors are graded within 1 point, mean gap under 0.5 per criterion", async () => {
-    const [techniques, figures] = await Promise.all([levelOneTechniques(), figureCards()]);
+    const [cards, figures] = await Promise.all([techniqueCards(), figureCards()]);
     const anchors = selected(
       ANCHORS.filter((a) => a.use === "test" && a.gradedBy !== "claude-proposal"),
     );
     const outputs = await Promise.all(
       anchors.map((anchor) => {
-        const request = requestFor(anchor, techniques, figures);
+        const request = requestFor(anchor, cards, figures);
         return grade(anchor.id, request, buildRepartieEvaluatePrompt(request));
       }),
     );

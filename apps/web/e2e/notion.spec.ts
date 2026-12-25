@@ -51,7 +51,7 @@ async function fakeCorrections(page: Page) {
               betterExample: "Un autre emploi.",
               privacyFlag: false,
             },
-        promptVersion: reply ? "repartie-evaluate@6" : "production-evaluate@4",
+        promptVersion: reply ? "repartie-evaluate@7" : "production-evaluate@4",
         rubricVersion: reply ? "repartie-v1" : "production-v1",
         model: "m",
       }),
