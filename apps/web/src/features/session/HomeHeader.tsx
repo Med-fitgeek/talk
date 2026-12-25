@@ -27,6 +27,7 @@ export function HomeHeader({
     <header>
       {!online && <p className="banner">{t.offline}</p>}
       <div className="home-top">
+        <h1 className="page-title">{title}</h1>
         {answers && (
           <p className="streak">
             <Icon name="flame" />
@@ -35,7 +36,6 @@ export function HomeHeader({
           </p>
         )}
       </div>
-      <h1 className="page-title">{title}</h1>
       {week && <Week days={week} />}
     </header>
   );

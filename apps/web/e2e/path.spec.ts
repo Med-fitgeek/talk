@@ -20,7 +20,6 @@ test("the paths open offline and every open step can be read", async ({ page, co
   await page.goto("/");
   await page.getByRole("button", { name: "J'ai compris" }).click();
   await openPaths(page);
-  await expect(page.getByText(/prête à fonctionner hors-ligne/)).toBeVisible();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
 
   await context.setOffline(true);

@@ -11,7 +11,6 @@ test("a written talk is recorded once PREP was presented, offline", async ({ pag
   await page.goto("/");
   await page.getByRole("button", { name: "J'ai compris" }).click();
   await openFormat(page);
-  await expect(page.getByText(/prête à fonctionner hors-ligne/)).toBeVisible();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
 
   // T6.3c: the step's talk waits for the framework to be discovered.

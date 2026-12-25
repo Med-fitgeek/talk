@@ -60,9 +60,7 @@ import { messages } from "./i18n/index.ts";
 import { type Store, requestPersistentStorage, store as defaultStore } from "./storage/index.ts";
 
 export function App({ store = defaultStore }: { store?: Store }) {
-  const {
-    offlineReady: [offlineReady],
-  } = useRegisterSW();
+  useRegisterSW(); // installs the service worker: the app then opens offline
   const [profile, setProfile] = useState<Profile | null>(null);
   const [reviews, setReviews] = useState<Reviews | null>(null);
   const [reviewStates, setReviewStates] = useState<ReviewState[] | null>(null);
@@ -344,9 +342,6 @@ export function App({ store = defaultStore }: { store?: Store }) {
 
   return (
     <main className="app">
-      <p role="status" className="status app-status">
-        {offlineReady ? messages.status.offlineReady : ""}
-      </p>
       {resetDue && <ResetScreen store={store} />}
       {profile?.method === CURRENT_METHOD &&
         (profile.privacyAcknowledgedAt === null ? (
