@@ -98,6 +98,18 @@ describe.each([
     },
   );
 
+  // ADR 0021: in light, each rubric wears its colour, deeper when chosen.
+  it.each([...css.matchAll(/--rubric: #([0-9a-f]{6});/g)].map(([, value = ""]) => value))(
+    "reads the ink on the rubric %s",
+    (value) => {
+      const ink = token(theme, "ink");
+      if (theme !== light) return;
+      for (const share of [0.26, 0.58]) {
+        expect(contrast(ink, mix(hex(value), [255, 255, 255], share))).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
+
   // The blur evens out what is behind; black and white are the extremes it can reach.
   it.each(["ink", "muted"])("reads %s on a floating bar, whatever is behind", (text) => {
     for (const behind of [

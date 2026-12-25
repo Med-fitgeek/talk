@@ -26,17 +26,22 @@ test("the paths open offline and every open step can be read", async ({ page, co
   await context.setOffline(true);
   await page.reload();
   await openPaths(page);
-  await expect(page.getByText("0 sur 14 étapes acquises")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Niveau 1/ })).toContainText(
+    "0 sur 5 techniques acquises",
+  );
   await expect(page.getByRole("button", { name: /^Réviser tout/ })).toBeVisible();
   await fits(page);
 
-  const level1 = page.getByRole("region", { name: /Niveau 1/ });
-  await expect(level1.getByRole("button")).toHaveCount(5);
-  await expect(level1.getByRole("button").first()).toContainText("Reformuler");
-  await expect(page.getByRole("button", { name: /Recadrer/ })).toContainText("Verrouillée");
+  await expect(page.getByRole("button", { name: /^Niveau 2/ })).toBeDisabled();
   await expect(page.getByText("Techniques de base acquises : 0 sur 5")).toBeVisible();
   await fits(page);
   await shot(page, "repartie", true);
+
+  await page.getByRole("button", { name: /^Niveau 1/ }).click();
+  const level1 = page.getByRole("list", { name: "Niveau 1" });
+  await expect(level1.getByRole("button")).toHaveCount(5);
+  await expect(level1.getByRole("button").first()).toContainText("Reformuler");
+  await fits(page);
 
   await level1.getByRole("button", { name: /Silence assumé/ }).click();
   await expect(page.getByRole("article", { name: "Silence assumé" })).toContainText(
@@ -61,11 +66,13 @@ test("the paths open offline and every open step can be read", async ({ page, co
   await panel.getByRole("button", { name: "Fermer" }).click();
   await expect(panel).toBeHidden();
 
+  await page.getByRole("button", { name: "Revenir aux niveaux" }).click();
   await page.getByRole("button", { name: "Structuration" }).click();
   await expect(page.getByRole("region", { name: "Niveaux 2 à 6" })).toContainText("À venir.");
   await shot(page, "structuration");
   if (PREP_SHIPPED) {
-    await page.getByRole("button", { name: /PREP/ }).click();
+    await page.getByRole("button", { name: /^Niveau 1/ }).click();
+    await page.getByRole("button", { name: /^PREP/ }).click();
     const sheet = page.getByRole("article", { name: "PREP" });
     await expect(sheet).toContainText("Ta réponse ou ta position");
     await expect(sheet).toContainText("Faut-il passer les réunions d'équipe à 30 minutes ?");
@@ -85,10 +92,12 @@ test("the paths open offline and every open step can be read", async ({ page, co
     await sheet.getByRole("button", { name: "Prise de parole" }).scrollIntoViewIfNeeded();
     await shot(page, "prep-in-progress");
     await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Revenir aux niveaux" }).click();
   }
 
   await page.getByRole("button", { name: "Vocabulaire" }).click();
   await shot(page, "vocabulaire", true);
+  await page.getByRole("button", { name: /^Niveau 1/ }).click();
   await page.getByRole("button", { name: "S'entraîner sur ce niveau" }).click();
   const words = page.getByRole("article", { name: "Le mot juste" });
   await expect(words).toContainText("0 vu sur 60, 0 acquis");
@@ -100,7 +109,8 @@ test("the paths open offline and every open step can be read", async ({ page, co
   await shot(page, "niveau-mots");
   await page.keyboard.press("Escape");
 
+  await page.getByRole("button", { name: "Revenir aux niveaux" }).click();
   await page.getByRole("button", { name: "Figures de style" }).click();
-  await expect(page.getByRole("button", { name: /\d+ figures/ })).toHaveCount(3);
+  await expect(page.locator(".level")).toHaveCount(3);
   await shot(page, "figures", true);
 });

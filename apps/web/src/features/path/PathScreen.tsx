@@ -10,11 +10,10 @@ import {
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { messages } from "../../i18n/index.ts";
-import { showWhole } from "../nav/show-whole.ts";
 import { ExerciseFrame } from "../exercise/ExerciseFrame.tsx";
 import { Icon, type IconName } from "../exercise/Icon.tsx";
 import { NotionScreen } from "../notion/NotionScreen.tsx";
-import { CategoryPage } from "./CategoryPage.tsx";
+import { CategoryPage, LevelPage } from "./CategoryPage.tsx";
 import { Exercise, type ExerciseChoice, type ExerciseProps } from "./Exercise.tsx";
 import { stepName } from "./names.ts";
 import { StepPage } from "./StepPage.tsx";
@@ -57,6 +56,7 @@ export function PathScreen({
 }) {
   const [category, setCategory] = useState(() => (shortcut ? "repartie" : lastCategory()));
   const [stepId, setStepId] = useState<string | null>(null);
+  const [level, setLevel] = useState<number | null>(null);
   const [choice, setChoice] = useState<ExerciseChoice | null>(shortcut);
   /** Where the path was when an exercise was opened from it. */
   const scroll = useRef(0);
@@ -66,15 +66,6 @@ export function PathScreen({
     levels: props.profile.levels,
   });
   const step = paths[category].steps.find((s) => s.id === stepId);
-
-  // The category in view may be past the edge of the row.
-  const row = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    const pressed = row.current?.querySelector('[aria-pressed="true"]');
-    // jsdom has no scrolling.
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-    pressed?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
-  }, [category, choice]);
 
   useLayoutEffect(() => {
     window.scrollTo(0, choice ? 0 : scroll.current);
@@ -92,6 +83,11 @@ export function PathScreen({
   function show(next: PathCategory) {
     localStorage.setItem(LAST_CATEGORY, next);
     setCategory(next);
+    window.scrollTo(0, 0);
+  }
+
+  function showLevel(next: number | null) {
+    setLevel(next);
     window.scrollTo(0, 0);
   }
 
@@ -138,37 +134,55 @@ export function PathScreen({
 
   return (
     <>
-      <nav ref={row} className="categories" aria-label={t.categoriesLabel}>
-        {PATH_CATEGORIES.map((other) => (
-          <button
-            key={other}
-            type="button"
-            aria-pressed={other === category}
-            onFocus={showWhole}
-            onClick={() => {
-              show(other);
-            }}
-          >
-            <Icon name={ICONS[other]} />
-            {t.categories[other]}
-          </button>
-        ))}
-      </nav>
-      <CategoryPage
-        key={category}
-        category={category}
-        path={paths[category]}
-        corpus={props.corpus}
-        profile={props.profile}
-        states={props.states}
-        items={props.items}
-        notionPaths={props.notionPaths}
-        log={props.log}
-        store={props.store}
-        visible={visible}
-        onOpen={setStepId}
-        onTrain={train}
-      />
+      {level === null ? (
+        <>
+          <nav className="rubrics" aria-label={t.categoriesLabel}>
+            {PATH_CATEGORIES.map((other) => (
+              <button
+                key={other}
+                type="button"
+                data-rubric={other}
+                aria-pressed={other === category}
+                onClick={() => {
+                  show(other);
+                }}
+              >
+                <Icon name={ICONS[other]} />
+                {t.categories[other]}
+              </button>
+            ))}
+          </nav>
+          <CategoryPage
+            key={category}
+            category={category}
+            path={paths[category]}
+            corpus={props.corpus}
+            profile={props.profile}
+            states={props.states}
+            items={props.items}
+            log={props.log}
+            store={props.store}
+            visible={visible}
+            onOpenLevel={showLevel}
+            onTrain={train}
+          />
+        </>
+      ) : (
+        <LevelPage
+          category={category}
+          level={level}
+          path={paths[category]}
+          corpus={props.corpus}
+          states={props.states}
+          items={props.items}
+          notionPaths={props.notionPaths}
+          onBack={() => {
+            showLevel(null);
+          }}
+          onOpen={setStepId}
+          onTrain={train}
+        />
+      )}
       {step && (
         <StepPanel
           labelledBy="step-title"

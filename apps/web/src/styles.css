@@ -88,9 +88,9 @@
   --hue-shop: #634200;
   --hue-work: #4a3288;
   /* Glass (ADR 0021): a translucent fill, a bright edge, and what is behind blurred. */
-  --surface: rgb(255 255 255 / 42%);
-  --edge: rgb(255 255 255 / 85%);
-  --lift: inset 0 1px 0 var(--edge), 0 8px 24px rgb(20 18 40 / 10%);
+  --surface: rgb(255 255 255 / 74%);
+  --edge: rgb(20 18 40 / 13%);
+  --lift: 0 8px 24px rgb(20 18 40 / 8%);
   --frost: blur(18px) saturate(170%);
   --halo-opacity: 0.45;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -1494,7 +1494,7 @@ td {
   text-wrap: balance;
 }
 
-/* The four categories, a row that scrolls to make room for more. */
+/* The measures of progress, a row of pills that scrolls. */
 .categories {
   display: flex;
   gap: 0.5rem;
@@ -1527,21 +1527,6 @@ td {
 .categories .icon {
   width: 1.125rem;
   height: 1.125rem;
-}
-
-.path-summary {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.path-summary .path-progress {
-  flex: 1;
-}
-
-.path-summary .hint {
-  margin: 0;
-  font-size: 0.875rem;
 }
 
 .path-progress {
@@ -1588,20 +1573,6 @@ td {
   color: var(--accent);
 }
 
-.path-level {
-  margin-top: 1.5rem;
-}
-
-.path-level h3 {
-  margin: 0 0 0.25rem;
-  font-size: 1.25rem;
-}
-
-.path-level .hint {
-  margin: 0 0 0.5rem;
-  font-size: 0.875rem;
-}
-
 ul.hint {
   padding-left: 1.25rem;
 }
@@ -1616,8 +1587,7 @@ ul.hint {
   border-top: 1px solid var(--line);
 }
 
-.path-step,
-.level-done {
+.path-step {
   display: flex;
   width: 100%;
   min-height: 3.5rem;
@@ -1643,20 +1613,6 @@ ul.hint {
   color: var(--accent);
   font-size: 1.25rem;
   font-weight: 800;
-}
-
-.level-done {
-  padding: 0.625rem 0.875rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--card);
-}
-
-.level-done .path-mark {
-  width: 2.75rem;
-  height: 2.75rem;
-  background: var(--accent);
-  color: var(--on-accent);
 }
 
 .path-body {
@@ -2185,7 +2141,6 @@ body:has(.panel[open]) {
   overflow-wrap: anywhere;
 }
 
-.level-done,
 .timeline li {
   flex-wrap: wrap;
 }
@@ -2231,17 +2186,6 @@ h2,
 }
 
 /* At twice the text size, the words move under the mark rather than break (WCAG 1.4.4). */
-.level-done .path-body {
-  flex: 1 1 10rem;
-}
-
-.path-summary {
-  flex-wrap: wrap;
-}
-
-.path-summary .path-progress {
-  flex: 1 1 6rem;
-}
 
 /* Chrome rings the segments of a time field, not the field. */
 input[type="time"]:focus-within {
@@ -2775,17 +2719,8 @@ li.technique-row .button {
   display: flex;
   min-height: 2rem;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 0.75rem;
-}
-
-.home-date {
-  margin: 0;
-  color: var(--muted);
-}
-
-.home-date::first-letter {
-  text-transform: uppercase;
 }
 
 .home-top .streak {
@@ -3039,7 +2974,6 @@ body::before {
 .notions .row,
 .again .row,
 .path-step,
-.level-done,
 .rows button,
 .glyph,
 .attempt,
@@ -3054,9 +2988,132 @@ body::before {
   box-shadow: var(--lift);
 }
 
-/* The row of categories scrolls, which would cut a shadow into a visible band. */
+/* The row of measures scrolls, which would cut a shadow into a visible band. */
 .categories button:not([aria-pressed="true"]) {
+  box-shadow: none;
+}
+
+:root[data-theme="dark"] .categories button:not([aria-pressed="true"]) {
   box-shadow: inset 0 1px 0 var(--edge);
+}
+
+/* The four rubrics, on two lines. */
+.rubrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.rubrics button {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.5rem;
+  border: 2px solid var(--edge);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.rubrics button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.rubrics .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.rubrics [data-rubric="repartie"] {
+  --rubric: #ff7a59;
+}
+
+.rubrics [data-rubric="structuration"] {
+  --rubric: #4f9cff;
+}
+
+.rubrics [data-rubric="vocabulaire"] {
+  --rubric: #3fc294;
+}
+
+.rubrics [data-rubric="figures"] {
+  --rubric: #9d7bff;
+}
+
+/* Light theme: each rubric wears its colour, the chosen one deeper, edged in a darker shade. */
+:root:not([data-theme="dark"]) .rubrics button {
+  border-color: color-mix(in srgb, var(--rubric) 45%, #ffffff);
+  background: color-mix(in srgb, var(--rubric) 26%, #ffffff);
+}
+
+:root:not([data-theme="dark"]) .rubrics button[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--rubric) 70%, #000000);
+  background: color-mix(in srgb, var(--rubric) 58%, #ffffff);
+  color: var(--ink);
+}
+
+/* The levels of a category, one card each. */
+.levels {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1.25rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.level {
+  display: flex;
+  width: 100%;
+  min-height: 3.5rem;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 1rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--lift);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+/* A closed level stays readable: its lock and its condition say it, not a fade. */
+.level:disabled {
+  box-shadow: none;
+}
+
+.level .path-body {
+  display: grid;
+  flex: 1;
+  gap: 0.25rem;
+}
+
+.level .tag {
+  margin: 0;
+}
+
+.level .icon {
+  flex: none;
+}
+
+.level-back {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
 }
 
 /* An answered option keeps the colour of its verdict on its edge. */
@@ -3109,7 +3166,6 @@ body::before {
 }
 
 .path-step,
-.level-done,
 .rows button {
   padding: 0.75rem;
   border-radius: var(--radius-card);
