@@ -65,6 +65,7 @@ export async function loadCorpus(contentDir: string): Promise<Corpus> {
   checkLinks(entries, sourceKeys, errors);
   checkOrders(entries, errors);
   checkIntroductions(entries, errors);
+  checkLessons(entries, errors);
   checkTestVersions(entries, errors);
   return { entries, errors };
 }
@@ -257,6 +258,29 @@ function checkIntroductions(entries: CorpusEntry[], errors: CorpusError[]) {
     );
     if (entry.status === "validated" && !presents)
       report(`no validated word or figure in ${level}`);
+  }
+}
+
+/** A lesson teaches a notion that exists, and each notion has one (ADR 0019). */
+function checkLessons(entries: CorpusEntry[], errors: CorpusError[]) {
+  const seen = new Map<string, string>();
+  for (const entry of entries) {
+    if (entry.kind !== "lesson") continue;
+    const report = (message: string) => {
+      errors.push({ file: fileOf(entry), message });
+    };
+    const other = seen.get(entry.target);
+    if (other) report(`target: "${entry.target}" already has a lesson: ${other}`);
+    else seen.set(entry.target, entry.id);
+    const target = entries.find(
+      (e) =>
+        e.id === entry.target &&
+        (e.kind === "figure" || e.kind === "technique" || e.kind === "framework"),
+    );
+    if (!target) report(`target: no figure, technique or framework "${entry.target}"`);
+    else if (entry.status === "validated" && target.status !== "validated") {
+      report(`target: "${entry.target}" is not validated yet`);
+    }
   }
 }
 

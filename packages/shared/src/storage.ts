@@ -215,6 +215,8 @@ export const SessionStep = z.discriminatedUnion("kind", [
     count: Count,
     done: Count,
   }),
+  // The path of the day's notion (ADR 0019); count 0 once the day's discovery went elsewhere.
+  z.object({ kind: z.literal("notion"), itemId: z.string(), count: Count, done: Count }),
   // Drills, counted one by one, unless it is a joute, counted once whole (ADR 0013).
   z.object({
     kind: z.literal("repartie"),
@@ -347,6 +349,16 @@ export const NewEscalierEntry = EscalierEntry.omit({
 });
 export type NewEscalierEntry = z.infer<typeof NewEscalierEntry>;
 
+// NotionPath (ADR 0019): how many of the five steps of a notion are done.
+export const NotionPathRecord = Record.extend({
+  itemId: z.string(),
+  done: Count.max(5),
+});
+export type NotionPathRecord = z.infer<typeof NotionPathRecord>;
+
+export const NotionPathData = NotionPathRecord.pick({ itemId: true, done: true });
+export type NotionPathData = z.infer<typeof NotionPathData>;
+
 // Export (architecture.md, "Export"; F-04): every table of the device.
 export const BackupData = z.object({
   profile: Profile,
@@ -357,6 +369,8 @@ export const BackupData = z.object({
   assessments: z.array(Assessment),
   /** Absent from the files written before the notebook (T5.4). */
   escalierEntries: z.array(EscalierEntry).default([]),
+  /** Absent from the files written before the notion paths (ADR 0019). */
+  notionPaths: z.array(NotionPathRecord).default([]),
 });
 export type BackupData = z.infer<typeof BackupData>;
 

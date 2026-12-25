@@ -5,6 +5,7 @@ import {
   type Attempt,
   type CorpusEntry,
   JouteTurnEvaluation,
+  type NotionPathData,
   ProductionEvaluation,
   type ProductionType,
   type Profile,
@@ -18,6 +19,7 @@ import {
 
 import { pickFlashDrill } from "./flash-drill.ts";
 import { pickPersona } from "./joute.ts";
+import { DISCOVERY_STEPS, NOTION_STEPS, lessonOf, unfinishedNotion } from "./notion.ts";
 import { producibleItems } from "./production.ts";
 import { cardsLeftToday } from "./session-progress.ts";
 import { REVIEW_CARD_TYPES, type ReviewItem, planReviews } from "./review-session.ts";
@@ -36,11 +38,13 @@ export interface ComposeSessionInput {
   states: readonly ReviewState[];
   levels: Profile["levels"];
   /** Card answers already given; those of today count towards the daily limit. */
-  log: readonly Pick<ReviewLogData, "itemId" | "cardType" | "reviewedAt">[];
+  log: readonly Pick<ReviewLogData, "itemId" | "cardType" | "reviewedAt" | "firstPresentation">[];
   /** Of the last session that did its production step (lastProductionType). */
   lastProduction: ProductionType | null;
   /** Of the last session that did its repartie step (lastRepartieFormat). */
   lastRepartie: RepartieFormat | null;
+  /** How far each notion's path was taken (ADR 0019). */
+  notionPaths?: readonly NotionPathData[];
   now: Date;
 }
 
@@ -49,14 +53,37 @@ export type RepartieFormat = "drills" | "joute";
 
 /** Today's plan, fixed when the session is created. A step without content is left out. */
 export function composeSession(input: ComposeSessionInput): SessionPlan {
-  const steps = [warmup(input), production(input), repartie(input)];
+  // A day with a notion that has a lesson holds its whole path, and no production (ADR 0019).
+  const notion = notionOfTheDay(input);
+  const steps = notion
+    ? [warmup(input, notion.itemId), notion, repartie(input)]
+    : [warmup(input), production(input), repartie(input)];
   return { minutes: input.minutes, steps: steps.filter((step) => step !== null) };
 }
 
-function warmup({ items, states, log, now }: ComposeSessionInput): SessionStep | null {
+/** The unfinished path, else the new notion when it has a lesson. */
+function notionOfTheDay({
+  corpus,
+  items,
+  states,
+  notionPaths = [],
+  now,
+}: ComposeSessionInput): Extract<SessionStep, { kind: "notion" }> | null {
+  const unfinished = unfinishedNotion({ corpus, items, states, paths: notionPaths });
+  const itemId = unfinished ?? planReviews({ items, states, now }).newItemId;
+  if (itemId === null || lessonOf(corpus, itemId) === null) return null;
+  const done = notionPaths.find((path) => path.itemId === itemId)?.done ?? 0;
+  return { kind: "notion", itemId, count: NOTION_STEPS.length, done };
+}
+
+/** With `notionId`, the session's notion has its own step: the warm-up introduces none. */
+function warmup(
+  { items, states, log, now }: ComposeSessionInput,
+  notionId?: string,
+): SessionStep | null {
   const limit = cardsLeftToday(log, now);
   const plan = planReviews({ items, states, now, limit });
-  const item = items.find((i) => i.id === plan.newItemId);
+  const item = notionId === undefined ? items.find((i) => i.id === plan.newItemId) : undefined;
   if (plan.cards.length === 0 && !item) return null;
   return {
     kind: "warmup",
@@ -150,7 +177,14 @@ export interface SummaryCriterion {
 }
 
 export interface SessionSummary {
-  done: { cards: number; talks: number; productions: number; drills: number; joutes: number };
+  done: {
+    cards: number;
+    notions: number;
+    talks: number;
+    productions: number;
+    drills: number;
+    joutes: number;
+  };
   /** null without any evaluation. */
   strength: SummaryCriterion | null;
   weakness: (SummaryCriterion & { improvement: string }) | null;
@@ -206,9 +240,10 @@ export function summarizeSession(
   plan: SessionPlan,
   attempts: readonly SummaryAttempt[],
 ): SessionSummary {
-  const done = { cards: 0, talks: 0, productions: 0, drills: 0, joutes: 0 };
+  const done = { cards: 0, notions: 0, talks: 0, productions: 0, drills: 0, joutes: 0 };
   for (const step of plan.steps) {
     if (step.kind === "warmup") done.cards += step.done.length;
+    else if (step.kind === "notion") done.notions += step.done >= DISCOVERY_STEPS ? 1 : 0;
     else if (step.kind === "repartie") {
       done[step.format === "joute" ? "joutes" : "drills"] += step.done;
     } else done[step.type === "talk" ? "talks" : "productions"] += step.done;

@@ -110,6 +110,7 @@ export {
   nextStep,
   recordSessionAttempt,
   recordSessionCard,
+  recordSessionNotion,
   warmupLeft,
 } from "./session-progress.ts";
 export {
@@ -159,3 +160,13 @@ export {
   type LevelCondition,
 } from "./repartie-level.ts";
 export { disputeExport } from "./disputes.ts";
+export {
+  DISCOVERY_STEPS,
+  NOTION_STEPS,
+  type NotionStep,
+  discoverNotion,
+  isNotionStepOpen,
+  lessonOf,
+  notionStep,
+  unfinishedNotion,
+} from "./notion.ts";

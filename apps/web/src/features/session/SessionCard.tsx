@@ -24,12 +24,15 @@ export function SessionCard({
   disabled: boolean;
   onStart: () => void;
 }) {
-  // A warm-up whose only notion was discovered in the path since has nothing to show.
-  const planned = plan.steps.filter(
-    (step) => step.kind !== "warmup" || step.cards.length > 0 || step.newItem !== null,
-  );
-  // Offline, only the reviews are done.
-  const steps = online ? planned : planned.filter((step) => step.kind === "warmup");
+  // A step whose notion was discovered in the path since has nothing to show.
+  const planned = plan.steps.filter((step) => {
+    if (step.kind === "warmup") return step.cards.length > 0 || step.newItem !== null;
+    return step.kind !== "notion" || step.count > 0;
+  });
+  // Offline, only the reviews and the start of a notion are done.
+  const steps = online
+    ? planned
+    : planned.filter((step) => step.kind === "warmup" || step.kind === "notion");
   return (
     <section className="card hero" aria-labelledby="session-title">
       <h2 id="session-title">{online ? t.title : t.reviewsTitle}</h2>
@@ -108,6 +111,8 @@ function content(step: SessionStep): string {
       return step.type === "talk" ? t.doneTalks(step.count) : t.doneProductions(step.count);
     case "repartie":
       return step.format === "joute" ? t.doneJoutes(step.count) : t.doneDrills(step.count);
+    case "notion":
+      return t.notionDetail;
   }
 }
 

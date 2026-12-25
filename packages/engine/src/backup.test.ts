@@ -36,6 +36,7 @@ const data: BackupData = {
   sessions: [],
   assessments: [],
   escalierEntries: [],
+  notionPaths: [],
 };
 
 const file = () => JSON.parse(serializeBackup(data)) as Record<string, unknown>;

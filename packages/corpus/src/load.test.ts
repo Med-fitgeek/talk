@@ -434,3 +434,86 @@ theme: projet
     expect(errors.join()).toContain("no validated word or figure");
   });
 });
+
+describe("lessons (ADR 0019)", () => {
+  const figure = (status: string) => `---
+id: figure.metaphore
+kind: figure
+module: figures
+level: 1
+version: 1
+status: ${status}
+${status === "validated" ? "validatedBy: agent\nvalidatedAt: 2026-12-25\n" : ""}name: Métaphore
+family: analogie
+definition: Désigner une chose par une autre.
+effect: Frappe.
+oralUse: En image.
+classicExamples: [Un., Deux.]
+conversationExamples: [Un., Deux.]
+---
+`;
+  const question = (answer: number) =>
+    `{ question: Laquelle ?, options: [Une., Autre.], answer: ${String(answer)}, explanation: Parce que. }`;
+  const lesson = (
+    slug: string,
+    { status = "validated", answer = 1, target = "figure.metaphore" },
+  ) =>
+    `---
+id: lesson.${slug}
+kind: lesson
+module: figures
+level: 1
+version: 1
+status: ${status}
+${status === "validated" ? "validatedBy: agent\nvalidatedAt: 2026-12-25\n" : ""}target: ${target}
+idea: Une idée.
+illustration: { from: a, to: b, sentence: A est b. }
+examples:
+  - { situation: En famille, text: Un. }
+  - { situation: Entre amis, text: Deux. }
+  - { situation: Au travail, text: Trois. }
+trap: ${question(answer)}
+recognize:
+  - ${question(0)}
+  - ${question(1)}
+applyTopics: [a, b, c]
+freeTopics: [a, b, c, d]
+replies: [Un ?, Deux ?]
+---
+`;
+
+  test("accepts the lesson of a validated notion", async () => {
+    const errors = await errorsOf({
+      "figure/metaphore.md": figure("validated"),
+      "lesson/metaphore.md": lesson("metaphore", {}),
+    });
+    expect(errors).toEqual([]);
+  });
+
+  test("its notion exists, and is validated when the lesson is", async () => {
+    const missing = await errorsOf({ "lesson/metaphore.md": lesson("metaphore", {}) });
+    expect(missing.join()).toContain('no figure, technique or framework "figure.metaphore"');
+    const draft = await errorsOf({
+      "figure/metaphore.md": figure("draft"),
+      "lesson/metaphore.md": lesson("metaphore", {}),
+    });
+    expect(draft.join()).toContain("is not validated yet");
+  });
+
+  test("a notion has one lesson", async () => {
+    const errors = await errorsOf({
+      "figure/metaphore.md": figure("validated"),
+      "lesson/metaphore.md": lesson("metaphore", {}),
+      "lesson/autre.md": lesson("autre", { status: "draft" }),
+    });
+    expect(errors.join()).toContain("already has a lesson");
+  });
+
+  test("the answer of a question is one of its options", async () => {
+    const errors = await errorsOf({
+      "figure/metaphore.md": figure("validated"),
+      "lesson/metaphore.md": lesson("metaphore", { answer: 2 }),
+    });
+    expect(errors.join()).toContain("answer: no option 2");
+  });
+});

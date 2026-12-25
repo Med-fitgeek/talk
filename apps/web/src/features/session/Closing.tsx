@@ -37,6 +37,7 @@ function useSummary({ session, store, revision }: Omit<SummaryProps, "onOpenPath
 function doneLines({ done }: SessionSummary): string[] {
   return [
     done.cards > 0 && t.doneCards(done.cards),
+    done.notions > 0 && t.doneNotions(done.notions),
     done.talks > 0 && t.doneTalks(done.talks),
     done.productions > 0 && t.doneProductions(done.productions),
     done.drills > 0 && t.doneDrills(done.drills),

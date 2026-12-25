@@ -99,12 +99,16 @@ describe("nextStep", () => {
 describe("cardsLeftToday", () => {
   const now = new Date("2026-12-22T10:00:00Z");
   const before = new Date("2026-12-19T12:00:00Z");
-  const line = (itemId: string, reviewedAt: Date, cardType?: string) => ({
+  const line = (itemId: string, reviewedAt: Date, cardType?: string, firstPresentation = true) => ({
     ...card(itemId, cardType),
     reviewedAt,
+    firstPresentation,
   });
   /** A card of an item known before, answered again. */
-  const review = (itemId: string, at = now) => [line(itemId, before), line(itemId, at)];
+  const review = (itemId: string, at = now) => [
+    line(itemId, before),
+    line(itemId, at, undefined, false),
+  ];
 
   test("ten a day, each card counted once, by Paris day", () => {
     expect(cardsLeftToday([], now)).toBe(10);

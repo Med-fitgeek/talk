@@ -207,15 +207,20 @@ export function withoutSpentNotion(
     now,
   }: { items: readonly ReviewItem[]; states: readonly ReviewState[]; now: Date },
 ): SessionPlan {
-  const spent = (step: SessionPlan["steps"][number]) =>
-    step.kind === "warmup" &&
-    step.newItem !== null &&
-    !step.done.some((card) => card.itemId === step.newItem?.itemId) &&
-    discoveredToday(introductions(items, states).introducedAt, now) > 0;
-  if (!plan.steps.some(spent)) return plan;
-  return {
-    ...plan,
-    // The step stays in its place, even left empty: an empty one is done.
-    steps: plan.steps.map((step) => (spent(step) ? { ...step, newItem: null } : step)),
+  const { introducedAt } = introductions(items, states);
+  const taken = discoveredToday(introducedAt, now) > 0;
+  const spent = (step: SessionPlan["steps"][number]) => {
+    if (!taken) return step;
+    if (step.kind === "warmup") {
+      const { newItem, done } = step;
+      return newItem === null || done.some((card) => card.itemId === newItem.itemId)
+        ? step
+        : { ...step, newItem: null };
+    }
+    const untouched = step.kind === "notion" && step.done === 0 && !introducedAt.has(step.itemId);
+    return untouched && step.count > 0 ? { ...step, count: 0 } : step;
   };
+  // A step stays in its place, even left empty: an empty one is done.
+  const steps = plan.steps.map(spent);
+  return steps.every((step, i) => step === plan.steps[i]) ? plan : { ...plan, steps };
 }

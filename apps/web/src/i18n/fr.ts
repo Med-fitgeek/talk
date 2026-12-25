@@ -349,12 +349,16 @@ export const fr = {
     progress: (done: number, total: number) =>
       `${String(done)} ${done > 1 ? "étapes" : "étape"} sur ${String(total)} ${done > 1 ? "faites" : "faite"}`,
     due: (n: number) => (n === 1 ? "1 carte due" : `${String(n)} cartes dues`),
+    notionDetail: "leçon et quatre exercices",
+    doneNotions: (n: number) =>
+      `${String(n)} notion${n > 1 ? "s" : ""} découverte${n > 1 ? "s" : ""}`,
     newNotion: "1 nouvelle notion",
     stepDone: "faite",
     closing: "Clôture",
     closingDetail: "Ton point fort, ton point à travailler",
     /** Indicative, from pedagogy.md. */
     times: {
+      notion: "8 min",
       warmup: "2 à 3 min",
       production: "3 à 4 min",
       repartie: "4 à 6 min",
@@ -367,6 +371,7 @@ export const fr = {
     start: "Commencer la session",
     resume: "Reprendre la session",
     steps: {
+      notion: "Nouvelle notion",
       warmup: "Échauffement",
       talk: "Prise de parole",
       items: "Production",

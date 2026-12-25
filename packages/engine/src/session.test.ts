@@ -102,6 +102,7 @@ describe("composeSession (F-50)", () => {
       itemId: `word.x${String(i)}`,
       cardType: "definition-to-word",
       reviewedAt,
+      firstPresentation: reviewedAt === monday,
     });
     // Seven cards known since the day before, then reviewed on the day of the session.
     const before = Array.from({ length: 7 }, (_, i) => line(i, monday));
@@ -264,7 +265,7 @@ describe("summarizeSession: the closing, computed on the device", () => {
       ],
     };
     expect(summarizeSession(plan, [])).toEqual({
-      done: { cards: 1, talks: 0, productions: 2, drills: 4, joutes: 0 },
+      done: { cards: 1, notions: 0, talks: 0, productions: 2, drills: 4, joutes: 0 },
       strength: null,
       weakness: null,
     });

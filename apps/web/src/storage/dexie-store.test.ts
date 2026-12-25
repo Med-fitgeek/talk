@@ -321,6 +321,7 @@ describe("export, import and erasure (F-04)", () => {
       completedAt: null,
       scores: null,
     });
+    await store.saveNotionPath({ itemId: "figure.metaphore", done: 2 });
     await store.addEscalierEntry({
       context: "Réunion.",
       theirLine: "Encore ?",
@@ -369,4 +370,14 @@ describe("export, import and erasure (F-04)", () => {
     const rows = Object.values(await dump(database("talk-erase"))).flat();
     expect(rows).toEqual([]);
   });
+});
+
+test("keeps one path per notion (ADR 0019)", async () => {
+  const db = new TalkDatabase("talk-notion-paths");
+  const store = new DexieStore(db);
+  await store.saveNotionPath({ itemId: "figure.metaphore", done: 1 });
+  await store.saveNotionPath({ itemId: "figure.metaphore", done: 2 });
+  expect(await store.listNotionPaths()).toMatchObject([{ itemId: "figure.metaphore", done: 2 }]);
+  db.close();
+  await db.delete();
 });
