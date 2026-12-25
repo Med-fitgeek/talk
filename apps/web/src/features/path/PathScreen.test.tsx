@@ -142,21 +142,29 @@ beforeEach(() => {
 const open = (name: RegExp) => {
   fireEvent.click(screen.getByRole("button", { name }));
 };
-const steps = (level: RegExp) =>
-  within(screen.getByRole("region", { name: level }))
+const steps = (level: string) =>
+  within(screen.getByRole("list", { name: level }))
     .getAllByRole("button")
     .map((row) => row.querySelector(".path-body")?.textContent);
 
-test("the first visit opens on repartie, with its progress and current step", () => {
+const level = (n: number) => {
+  open(new RegExp(`^Niveau ${String(n)}`));
+};
+const toLevels = () => {
+  open(/^Revenir aux niveaux$/);
+};
+
+test("the first visit opens on repartie, on its levels alone", () => {
   renderPaths({ states: [stateOf("technique.reformuler", "acquired")] });
   expect(screen.getByRole("button", { name: "Repartie" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("heading", { name: "Avoir la réplique" })).toBeInTheDocument();
-  expect(screen.getByText("1 sur 4 étapes acquises")).toBeInTheDocument();
-  expect(screen.getByText("À découvrir : Silence assumé")).toBeInTheDocument();
-  expect(screen.getByRole("progressbar")).toHaveAttribute("value", "1");
+  expect(screen.getByRole("button", { name: /^Niveau 1/ })).toHaveTextContent(
+    "Fondations1 sur 2 techniques acquises",
+  );
+  expect(screen.queryByRole("button", { name: /Reformuler/ })).not.toBeInTheDocument();
 
   open(/^Vocabulaire$/);
-  expect(screen.getByText(sentence("Niveau 1 : 0 vu, 0 acquis"))).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /^Niveau 1/ })).toHaveTextContent("0 sur 1 mot acquis");
 });
 
 test("the tab comes back to the last category consulted", () => {
@@ -177,43 +185,11 @@ test("review all is on each page, with the cards due", () => {
   }
 });
 
-test("a level with every step acquired folds to one line", () => {
-  renderPaths({
-    states: [
-      stateOf("technique.reformuler", "acquired"),
-      stateOf("technique.silence-assume", "acquired"),
-    ],
-  });
-  const row = screen.getByRole("button", { name: /Niveau 1 · Fondations/ });
-  expect(row).toHaveTextContent("2 sur 2 acquises");
-  expect(screen.queryByRole("button", { name: /Reformuler/ })).not.toBeInTheDocument();
-  fireEvent.click(row);
-  expect(screen.getByRole("button", { name: /Reformuler/ })).toBeInTheDocument();
-});
-
-test("a locked step opens on its condition alone", () => {
+test("a closed level stays shut and says what opens it", async () => {
   renderPaths();
-  open(/Recadrer/);
-  const panel = screen.getByRole("dialog", { name: "Recadrer" });
-  expect(panel).toHaveTextContent("S'ouvre après le niveau 1.");
-  expect(panel).not.toHaveTextContent("Principe de Recadrer.");
-  expect(within(panel).getAllByRole("button")).toHaveLength(1);
-  open(/^Fermer$/);
-  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-});
-
-test("a path lists the steps by level, the closed ones locked with their condition", async () => {
-  renderPaths({ states: [stateOf("technique.reformuler", "recognized")] });
-  expect(steps(/Niveau 1 · Fondations/)).toEqual([
-    "ReformulerEn cours",
-    "Silence assuméÀ découvrir",
-  ]);
-  expect(steps(/Niveau 2 · Pression/)).toEqual([
-    "RecadrerVerrouillée",
-    "PREP expressVerrouilléeS'ouvre quand le cadre Trois temps est reconnu.",
-  ]);
+  expect(screen.getByRole("button", { name: /^Niveau 2/ })).toBeDisabled();
   expect(await screen.findByText(sentence("Pour ouvrir le niveau 2"))).toBeInTheDocument();
-  expect(screen.getByRole("region", { name: /Niveau 5 · Maîtrise/ })).toHaveTextContent(
+  expect(screen.getByRole("button", { name: /^Niveau 5/ })).toHaveTextContent(
     "S'ouvre après le niveau 2.",
   );
   for (const name of ["Défi mélangé", "Joute", "Carnet"]) {
@@ -221,9 +197,34 @@ test("a path lists the steps by level, the closed ones locked with their conditi
   }
 });
 
+test("opening a level lists its steps, and leads back to the levels", () => {
+  renderPaths({ states: [stateOf("technique.reformuler", "recognized")] });
+  level(1);
+  expect(steps("Niveau 1")).toEqual(["ReformulerEn cours", "Silence assuméÀ découvrir"]);
+  expect(screen.queryByRole("navigation", { name: "Catégories" })).not.toBeInTheDocument();
+  toLevels();
+  expect(screen.getByRole("navigation", { name: "Catégories" })).toBeInTheDocument();
+});
+
+test("a step that waits for its framework says so", () => {
+  renderPaths({ level: 2 });
+  level(2);
+  expect(steps("Niveau 2")).toEqual([
+    "RecadrerÀ découvrir",
+    "PREP expressVerrouilléeS'ouvre quand le cadre Trois temps est reconnu.",
+  ]);
+  open(/PREP express/);
+  const panel = screen.getByRole("dialog", { name: "PREP express" });
+  expect(panel).not.toHaveTextContent("Principe de PREP express.");
+  expect(within(panel).getAllByRole("button")).toHaveLength(1);
+  open(/^Fermer$/);
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
 test("a technique step opens its sheet and its exercises, then leads back", () => {
   renderPaths({ states: [stateOf("technique.reformuler", "learning")] });
   open(/^Repartie$/);
+  level(1);
   open(/Reformuler/);
 
   const sheet = screen.getByRole("article", { name: "Reformuler" });
@@ -246,7 +247,8 @@ test("a framework step opens its sheet; the later levels are announced (F-30)", 
   renderPaths();
   open(/^Structuration$/);
   expect(screen.getByRole("region", { name: "Niveaux 2 à 6" })).toHaveTextContent("À venir.");
-  open(/Trois temps/);
+  level(1);
+  open(/^Trois temps/);
 
   const sheet = screen.getByRole("article", { name: "Trois temps" });
   expect(within(sheet).getByText("Nouveau")).toBeInTheDocument();
@@ -270,6 +272,7 @@ test("a level of words shows what was seen and acquired, and each word's status"
   open(/^Vocabulaire$/);
   // ADR 0020: a level is named by its theme, and its words are on the page.
   expect(screen.getByRole("heading", { level: 2, name: "Le mot juste" })).toBeInTheDocument();
+  level(1);
   open(/S'entraîner sur ce niveau/);
   const sheet = screen.getByRole("article", { name: "Le mot juste" });
   expect(sheet).toHaveTextContent("1 vu sur 1, 0 acquis");
@@ -281,7 +284,7 @@ test("the next closed level says what opens it, past an empty one", () => {
   const later = { ...word, id: "word.tard", level: 4 };
   renderPaths({ corpus: [word, { ...word, id: "word.puis", level: 2 }, later], vocabulaire: 2 });
   open(/^Vocabulaire$/);
-  expect(screen.getByRole("region", { name: "Niveau 4" })).toHaveTextContent(
+  expect(screen.getByRole("button", { name: /^Niveau 4/ })).toHaveTextContent(
     "S'ouvre quand tout le niveau 2 a été présenté.",
   );
 });
@@ -296,6 +299,7 @@ test("a step's cards are its own due ones (T6.3c)", () => {
     states: [dueState("technique.reformuler"), dueState("technique.silence-assume")],
   });
   open(/^Repartie$/);
+  level(1);
   open(/Reformuler/);
   expect(screen.getByRole("button", { name: "Défi à technique imposée" })).toBeEnabled();
   open(/^Carte de la technique \(1 due\)$/);
@@ -307,7 +311,8 @@ test("a step's cards are its own due ones (T6.3c)", () => {
 test("the day's notion is discovered from its step, without a detour (T6.3c)", () => {
   renderPaths();
   open(/^Structuration$/);
-  open(/Trois temps/);
+  level(1);
+  open(/^Trois temps/);
   open(/^Découvrir$/);
   expect(screen.getByRole("heading", { name: "Découvrir" })).toBeInTheDocument();
   expect(screen.getByText("Nouveau cadre")).toBeInTheDocument();
@@ -316,6 +321,7 @@ test("the day's notion is discovered from its step, without a detour (T6.3c)", (
 test("any step to discover offers it, not only the day's pick (T10.1)", () => {
   renderPaths();
   open(/^Repartie$/);
+  level(1);
   open(/Silence assumé/);
   expect(screen.getByRole("button", { name: "Découvrir" })).toBeEnabled();
 });
@@ -334,7 +340,8 @@ test("a fourth discovery of the day waits for tomorrow (T10.1)", () => {
     ],
   });
   open(/^Structuration$/);
-  open(/Trois temps/);
+  level(1);
+  open(/^Trois temps/);
   expect(screen.getByRole("article")).toHaveTextContent(
     "Tu as fait tes 3 découvertes du jour. Tu pourras en faire d'autres demain.",
   );
@@ -345,9 +352,11 @@ test("every unlocked technique has an open step", () => {
   renderPaths({ level: 2 });
   open(/^Repartie$/);
   const unlocked = catalogue.filter((entry) => isTechniqueAvailable(entry, 2, new Set()));
-  for (const { name } of unlocked) {
+  for (const { name, level: at } of unlocked) {
+    level(at);
     expect(screen.getByRole("button", { name: new RegExp(name) })).not.toHaveTextContent(
       "Verrouillée",
     );
+    toLevels();
   }
 });

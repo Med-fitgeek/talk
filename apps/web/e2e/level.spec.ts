@@ -45,6 +45,7 @@ test("level 2 opens after the tenth graded drill, and survives export and import
   await expect(page.getByText("moins de 15 secondes")).toBeVisible();
   await openPaths(page);
   await page.getByRole("button", { name: "Repartie", exact: true }).click();
+  await page.getByRole("button", { name: /^Niveau 2/ }).click();
   await expect(page.getByRole("button", { name: /Recadrer/ })).toBeEnabled();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/path-level-2.png` });
   await page.getByRole("button", { name: "Progression" }).click();

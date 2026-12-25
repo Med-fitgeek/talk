@@ -1,7 +1,6 @@
 import {
   cardsLeftToday,
   type CategoryPath,
-  type LevelStep,
   type LevelCondition,
   MAX_REPARTIE_LEVEL,
   type PathCategory,
@@ -10,7 +9,7 @@ import {
   repartieConditions,
 } from "@talk/engine";
 import type { Attempt, CorpusEntry, Profile } from "@talk/shared";
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { messages } from "../../i18n/index.ts";
 import { Icon } from "../exercise/Icon.tsx";
@@ -29,32 +28,15 @@ interface CategoryPageProps {
   profile: Profile;
   states: ExerciseProps["states"];
   items: ExerciseProps["items"];
-  notionPaths: ExerciseProps["notionPaths"];
   log: ExerciseProps["log"];
   store: Pick<Store, "listAttempts">;
   /** False while another view covers the tab. */
   visible: boolean;
-  onOpen: (stepId: string) => void;
+  onOpenLevel: (level: number) => void;
   onTrain: (choice: ExerciseChoice) => void;
 }
 
-/** The step in progress, or what comes next, in one line. */
-function currentLine(path: CategoryPath, category: PathCategory): string {
-  const { current } = path;
-  if (!current) return path.acquired === path.total ? t.allAcquired : t.noCurrent;
-  if (current.kind === "level") {
-    const module = category === "figures" ? "figures" : "vocabulaire";
-    return t.currentLevel(
-      current.level,
-      t.seen[module](current.seen),
-      t.acquired[module](current.acquired),
-    );
-  }
-  const name = stepName(current, category);
-  return current.state === "in-progress" ? t.currentStep(name) : t.nextStep(name);
-}
-
-/** A vertical path of steps, by level; each closed level says what opens it. */
+/** A category shows its levels only (ADR 0021): their elements come by opening one. */
 export function CategoryPage(props: CategoryPageProps) {
   const { category, path, onTrain } = props;
   const inPath = path.steps.map((step) => step.level);
@@ -72,33 +54,17 @@ export function CategoryPage(props: CategoryPageProps) {
     now,
     limit: cardsLeftToday(props.log, now),
   }).cards.length;
-  const name = t.categories[category];
-  const featured = featuredLevel(props);
   const framework = path.steps.find((step) => step.kind === "framework");
 
   return (
     <section className="cascade" data-halo={category} aria-labelledby="category-title">
       <header>
-        <p className="tag">{t.eyebrow(name, featured?.level ?? null)}</p>
+        <p className="tag">{t.categories[category]}</p>
         <h2 id="category-title" className="page-title">
-          {featured ? stepName(featured, category) : t.headlines[category]}
+          {t.headlines[category]}
         </h2>
-        {category === "repartie" || category === "structuration" ? (
-          <p className="lead">{t.leads[category]}</p>
-        ) : (
-          featured?.introduction != null && <p className="lead">{featured.introduction}</p>
-        )}
+        <p className="lead">{t.leads[category]}</p>
       </header>
-      <div className="path-summary">
-        <progress
-          className="path-progress"
-          aria-label={t.progressLabel(name)}
-          value={path.acquired}
-          max={Math.max(path.total, 1)}
-        />
-        <span className="hint">{t.count(path.acquired, path.total)}</span>
-      </div>
-      <p className="hint">{currentLine(path, category)}</p>
       {framework && framework.state !== "locked" && framework.state !== "to-discover" && (
         <section className="hero" aria-labelledby="talk-eyebrow">
           <p id="talk-eyebrow" className="overline">
@@ -117,25 +83,6 @@ export function CategoryPage(props: CategoryPageProps) {
           </button>
         </section>
       )}
-      {featured && (
-        <>
-          <NotionRows
-            key={featured.id}
-            {...props}
-            step={featured}
-            module={category === "figures" ? "figures" : "vocabulaire"}
-          />
-          <button
-            type="button"
-            className="button"
-            onClick={() => {
-              props.onOpen(featured.id);
-            }}
-          >
-            {t.trainLevel}
-          </button>
-        </>
-      )}
       {category === "repartie" && (
         <div className="path-formats">
           {formats.map(([format, label, icon]) => (
@@ -153,22 +100,30 @@ export function CategoryPage(props: CategoryPageProps) {
           ))}
         </div>
       )}
-      {category === "repartie" && <h3 className="section-title">{t.techniques}</h3>}
-      {levels.map((level, i) => (
-        <Level
-          key={level}
-          {...props}
-          level={level}
-          previous={levels[i - 1] ?? level - 1}
-          isNext={level === levels.find((l) => l > props.profile.levels[category])}
-        />
-      ))}
-      {category === "structuration" && inPath.every((level) => level === 1) && (
-        <section className="path-level" aria-labelledby="level-upcoming">
-          <h3 id="level-upcoming">{t.upcoming}</h3>
-          <p className="hint">{t.upcomingHint}</p>
-        </section>
-      )}
+      <ol className="levels">
+        {levels.map((level, i) => (
+          <li key={level}>
+            <LevelCard
+              {...props}
+              level={level}
+              previous={levels[i - 1] ?? level - 1}
+              isNext={level === levels.find((l) => l > props.profile.levels[category])}
+            />
+          </li>
+        ))}
+        {category === "structuration" && inPath.every((level) => level === 1) && (
+          <li>
+            <section className="level" aria-labelledby="level-upcoming">
+              <span className="path-body">
+                <span id="level-upcoming" className="tag">
+                  {t.upcoming}
+                </span>
+                <span className="path-state">{t.upcomingHint}</span>
+              </span>
+            </section>
+          </li>
+        )}
+      </ol>
       <button
         type="button"
         className="button button-secondary review-all"
@@ -182,89 +137,153 @@ export function CategoryPage(props: CategoryPageProps) {
   );
 }
 
-/** The level of words or figures under way: the current one, else the highest open. */
-function featuredLevel({ category, path, profile }: CategoryPageProps): LevelStep | null {
-  if (category !== "vocabulaire" && category !== "figures") return null;
-  const open = path.steps.filter(
-    (step): step is LevelStep => step.kind === "level" && step.level <= profile.levels[category],
-  );
-  return open.find((step) => step.id === path.current?.id) ?? open.at(-1) ?? null;
+/** What a level is called: its own name, or what it holds. */
+function levelTitle(category: PathCategory, level: number, steps: readonly PathStep[]): string {
+  if (category === "repartie") return t.repartieLevels[level] ?? t.level(level);
+  return steps.map((step) => stepName(step, category)).join(", ");
 }
 
-function Hint({ text }: { text: string }) {
-  return <p className="hint">{text}</p>;
+/** How far a level has come, counted in what it holds. */
+function levelCounts(steps: readonly PathStep[]): { acquired: number; total: number } {
+  const [first] = steps;
+  if (first?.kind === "level") return { acquired: first.acquired, total: first.items.length };
+  return { acquired: steps.filter((s) => s.state === "acquired").length, total: steps.length };
 }
 
-function Level({
+function LevelCard({
   level,
   previous,
   isNext,
   ...props
 }: CategoryPageProps & { level: number; previous: number; isNext: boolean }) {
-  const { category, path, profile, onOpen } = props;
+  const { category, path, profile, onOpenLevel } = props;
   const open = level <= profile.levels[category];
   const steps = path.steps.filter((step) => step.level === level);
-  const id = `level-${String(level)}`;
-  const [unfolded, setUnfolded] = useState(false);
-  const name = category === "repartie" ? t.repartieLevels[level] : undefined;
+  const { acquired, total } = levelCounts(steps);
+  const done = open && total > 0 && acquired === total;
+  // The next repartie level says what opens it under its card (F-24).
+  const conditions = !open && isNext && category === "repartie";
 
-  let condition: ReactNode = null;
-  if (!open) {
-    if (!isNext) condition = <Hint text={t.opensAfter(previous)} />;
-    else if (category === "repartie") condition = <RepartieConditions {...props} />;
-    else condition = <Hint text={t.opensWhenPresented(previous)} />;
-  } else if (steps.length === 0) {
-    condition = <Hint text={messages.level.content[level] ?? ""} />;
+  let status: string | null = null;
+  if (!open && !conditions) {
+    status = isNext ? t.opensWhenPresented(previous) : t.opensAfter(previous);
+  } else if (open) {
+    status =
+      total === 0
+        ? (messages.level.content[level] ?? "")
+        : t.levelStatus[category](acquired, total);
   }
 
-  const rows = (
-    <ol className="path">
-      {steps.map((step) => (
-        <li key={step.id}>
-          <StepRow step={step} category={category} corpus={props.corpus} onOpen={onOpen} />
-        </li>
-      ))}
-    </ol>
+  return (
+    <>
+      <button
+        type="button"
+        className="level"
+        disabled={!open || total === 0}
+        onClick={() => {
+          onOpenLevel(level);
+        }}
+      >
+        <span className="path-body">
+          <span className="tag">{t.level(level)}</span>
+          {total > 0 && <span className="path-name">{levelTitle(category, level, steps)}</span>}
+          {total === 0 && <span className="path-name">{t.repartieLevels[level]}</span>}
+          {status !== null && <span className="path-state">{status}</span>}
+          {open && total > 0 && (
+            <progress className="path-progress" aria-hidden="true" value={acquired} max={total} />
+          )}
+        </span>
+        {done && <Icon name="check" />}
+        <Icon name={open && total > 0 ? "next" : "lock"} />
+      </button>
+      {conditions && <RepartieConditions {...props} />}
+    </>
   );
-  const title = `${t.level(level)}${name ? ` · ${name}` : ""}`;
-  // A level with nothing left to acquire folds to one line.
-  const done = open && steps.length > 0 && steps.every((step) => step.state === "acquired");
+}
+
+interface LevelPageProps {
+  category: PathCategory;
+  level: number;
+  path: CategoryPath;
+  corpus: readonly CorpusEntry[];
+  states: ExerciseProps["states"];
+  items: ExerciseProps["items"];
+  notionPaths: ExerciseProps["notionPaths"];
+  onBack: () => void;
+  onOpen: (stepId: string) => void;
+  onTrain: (choice: ExerciseChoice) => void;
+}
+
+/** One level, opened: its words or figures, or its techniques or framework. */
+export function LevelPage(props: LevelPageProps) {
+  const { category, level, corpus, onOpen } = props;
+  const steps = props.path.steps.filter((step) => step.level === level);
+  const [first] = steps;
+  // The card that opened the page is gone: the keyboard goes on from the way back.
+  const back = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    back.current?.focus({ preventScroll: true });
+  }, []);
 
   return (
-    <section className="path-level" aria-labelledby={id}>
-      {done ? (
+    <section className="cascade" data-halo={category} aria-labelledby="path-level-title">
+      <button
+        ref={back}
+        type="button"
+        className="back level-back"
+        aria-label={t.backToLevels}
+        onClick={props.onBack}
+      >
+        <Icon name="back" />
+      </button>
+      <header>
+        <p className="tag">{t.eyebrow(t.categories[category], level)}</p>
+        <h2 id="path-level-title" className="page-title">
+          {levelTitle(category, level, steps)}
+        </h2>
+        {first?.kind === "level" && first.introduction !== null && (
+          <p className="lead">{first.introduction}</p>
+        )}
+      </header>
+      {first?.kind === "level" ? (
         <>
-          <h3 id={id} className="visually-hidden">
-            {title}
-          </h3>
+          <p className="hint">
+            {t.levelProgress[category === "figures" ? "figures" : "vocabulaire"](
+              first.seen,
+              first.items.length,
+              first.acquired,
+            )}
+          </p>
+          <NotionRows
+            {...props}
+            step={first}
+            module={category === "figures" ? "figures" : "vocabulaire"}
+          />
           <button
             type="button"
-            className="level-done"
-            aria-expanded={unfolded}
+            className="button"
             onClick={() => {
-              setUnfolded(!unfolded);
+              onOpen(first.id);
             }}
           >
-            <span className="path-mark" aria-hidden="true">
-              <Icon name="check" />
-            </span>
-            <span className="path-body">
-              <span className="path-name">{title}</span>
-              <span className="path-state">{t.levelAcquired(steps.length)}</span>
-            </span>
-            <span className="hint">{unfolded ? t.hide : t.show}</span>
+            {t.trainLevel}
           </button>
-          {unfolded && rows}
         </>
       ) : (
-        <>
-          <h3 id={id}>{title}</h3>
-          {condition}
-          {rows}
-        </>
+        <ol className="path" aria-label={t.level(level)}>
+          {steps.map((step) => (
+            <li key={step.id}>
+              <StepRow step={step} category={category} corpus={corpus} onOpen={onOpen} />
+            </li>
+          ))}
+        </ol>
       )}
     </section>
   );
+}
+
+function Hint({ text }: { text: string }) {
+  return <p className="hint">{text}</p>;
 }
 
 function StepRow({

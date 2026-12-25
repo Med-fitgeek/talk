@@ -98,8 +98,8 @@ describe("privacy notice (F-05)", () => {
     await store.updateProfile({ privacyAcknowledgedAt: new Date() });
     render(<App store={store} />);
 
-    await openPath(/^Repartie/);
-    const level1 = screen.getByRole("region", { name: /Niveau 1/ });
+    await openPath(/^Repartie/, /^Niveau 1/);
+    const level1 = screen.getByRole("list", { name: "Niveau 1" });
     const names = within(level1)
       .getAllByRole("button")
       .map((row) => row.querySelector(".path-name")?.textContent);
@@ -144,7 +144,7 @@ describe("privacy notice (F-05)", () => {
       });
 
       fireEvent.click(screen.getByRole("button", { name: "Retour : Repartie" }));
-      await openPath(/^Structuration/, /Trois temps/);
+      await openPath(/^Structuration/, /^Niveau 1/, /^Trois temps/);
       expect(screen.getByRole("article", { name: "Trois temps" })).toHaveTextContent(
         "En apprentissage",
       );
@@ -216,7 +216,7 @@ describe("privacy notice (F-05)", () => {
     await store.updateProfile({ privacyAcknowledgedAt: new Date() });
     render(<App store={store} />);
 
-    await openPath(/^Repartie/, /Reformuler/);
+    await openPath(/^Repartie/, /^Niveau 1/, /Reformuler/);
     expect(screen.getByRole("button", { name: "Défi à technique imposée" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Découvrir" }));
     fireEvent.click(screen.getByRole("button", { name: "Passer à la carte" }));
@@ -248,7 +248,7 @@ describe("privacy notice (F-05)", () => {
     });
     render(<App store={store} />);
 
-    await openPath(/^Repartie/, /Reformuler/, "Défi à technique imposée");
+    await openPath(/^Repartie/, /^Niveau 1/, /Reformuler/, "Défi à technique imposée");
     expect(screen.getByRole("heading", { name: "Défi éclair" })).toBeInTheDocument();
     expect(screen.getByText(/appliquer « Reformuler »/)).toBeInTheDocument();
   });

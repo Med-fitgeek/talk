@@ -90,10 +90,8 @@ const storedSteps = (page: Page) =>
 async function openFigures(page: Page) {
   await page.getByRole("button", { name: "Parcours", exact: true }).click();
   await page.getByRole("button", { name: "Figures de style" }).click();
-  await page
-    .getByRole("button", { name: /(En cours|À découvrir)/ })
-    .first()
-    .click();
+  await page.getByRole("button", { name: /^Niveau 1/ }).click();
+  await page.getByRole("button", { name: "S'entraîner sur ce niveau" }).click();
 }
 
 async function open(page: Page) {

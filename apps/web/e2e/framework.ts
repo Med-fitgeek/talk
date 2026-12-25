@@ -16,8 +16,13 @@ const ROUTES = {
   "Défi éclair": ["Repartie", "Défi mélangé"],
   Joute: ["Repartie", "Joute"],
   Carnet: ["Repartie", "Carnet"],
-  "Prise de parole": ["Structuration", /PREP/, "Prise de parole"],
-  "Production libre": ["Vocabulaire", /^S'entraîner sur ce niveau/, "Production libre"],
+  "Prise de parole": ["Structuration", /^Niveau 1/, /^PREP/, "Prise de parole"],
+  "Production libre": [
+    "Vocabulaire",
+    /^Niveau 1/,
+    /^S'entraîner sur ce niveau/,
+    "Production libre",
+  ],
 } satisfies Record<string, (string | RegExp)[]>;
 
 export type Format = keyof typeof ROUTES;

@@ -231,6 +231,8 @@ export const fr = {
     leads: {
       repartie: "Réponds vite et juste, en famille, entre amis comme au travail.",
       structuration: "Organise ton idée avant qu'elle parte dans tous les sens.",
+      vocabulaire: "Troque « faire » et « dire » contre le mot précis.",
+      figures: "Des images et des effets pour qu'on retienne ce que tu dis.",
     },
     /** A level of words or figures is named by what it holds (ADR 0020). */
     themes: {
@@ -248,7 +250,7 @@ export const fr = {
     },
     eyebrow: (category: string, level: number | null) =>
       level === null ? category : `${category} · niveau ${String(level)}`,
-    techniques: "Les techniques",
+    backToLevels: "Revenir aux niveaux",
     trainLevel: "S'entraîner sur ce niveau",
     startTalk: "Prendre la parole",
     talkEyebrow: (name: string, seconds: number) => `Cadre ${name} · ${String(seconds)} secondes`,
@@ -258,7 +260,6 @@ export const fr = {
     close: "Fermer",
     show: "Voir",
     hide: "Masquer",
-    levelAcquired: (n: number) => `${String(n)} sur ${String(n)} acquises`,
     reviewAll: (due: number) =>
       due === 0
         ? "Réviser tout (aucune carte due)"
@@ -271,23 +272,16 @@ export const fr = {
       vocabulaire: "Vocabulaire",
       figures: "Figures de style",
     },
-    count: (acquired: number, total: number) =>
-      `${String(acquired)} sur ${String(total)} ${total > 1 ? "étapes acquises" : "étape acquise"}`,
-    progressLabel: (category: string) => `Étapes acquises : ${category}`,
-    currentStep: (name: string) => `En cours : ${name}`,
-    nextStep: (name: string) => `À découvrir : ${name}`,
-    currentLevel: (level: number, seen: string, acquired: string) =>
-      `Niveau ${String(level)} : ${seen}, ${acquired}`,
-    seen: {
-      vocabulaire: (n: number) => `${String(n)} ${n > 1 ? "vus" : "vu"}`,
-      figures: (n: number) => `${String(n)} ${n > 1 ? "vues" : "vue"}`,
+    levelStatus: {
+      repartie: (a: number, n: number) =>
+        `${String(a)} sur ${String(n)} ${n > 1 ? "techniques acquises" : "technique acquise"}`,
+      structuration: (a: number, n: number) =>
+        `${String(a)} sur ${String(n)} ${n > 1 ? "cadres acquis" : "cadre acquis"}`,
+      vocabulaire: (a: number, n: number) =>
+        `${String(a)} sur ${String(n)} ${n > 1 ? "mots et expressions acquis" : "mot acquis"}`,
+      figures: (a: number, n: number) =>
+        `${String(a)} sur ${String(n)} ${n > 1 ? "figures acquises" : "figure acquise"}`,
     },
-    acquired: {
-      vocabulaire: (n: number) => `${String(n)} acquis`,
-      figures: (n: number) => `${String(n)} ${n > 1 ? "acquises" : "acquise"}`,
-    },
-    allAcquired: "Toutes les étapes sont acquises.",
-    noCurrent: "Aucune étape en cours.",
     back: (name: string) => `Retour : ${name}`,
     level: (n: number) => `Niveau ${String(n)}`,
     repartieLevels: {

@@ -8,13 +8,6 @@ import { Icon } from "../exercise/Icon.tsx";
 import { CheckIcon } from "./CheckIcon.tsx";
 
 const t = messages.home;
-const dateFormat = new Intl.DateTimeFormat("fr-FR", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  timeZone: "Europe/Paris",
-});
-
 export function HomeHeader({
   title,
   answers,
@@ -34,7 +27,6 @@ export function HomeHeader({
     <header>
       {!online && <p className="banner">{t.offline}</p>}
       <div className="home-top">
-        <p className="home-date">{dateFormat.format(now)}</p>
         {answers && (
           <p className="streak">
             <Icon name="flame" />

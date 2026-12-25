@@ -103,7 +103,8 @@ test("an answer given offline is evaluated from the history", async ({ page, con
 test("the PREP sheet addresses the learner as tu", async ({ page }) => {
   await openPaths(page);
   await page.getByRole("button", { name: "Structuration" }).click();
-  await page.getByRole("button", { name: /PREP/ }).click();
+  await page.getByRole("button", { name: /^Niveau 1/ }).click();
+  await page.getByRole("button", { name: /^PREP/ }).click();
   const guidance = page.getByText("Pourquoi tu penses cela.");
   await expect(guidance).toBeVisible();
   await guidance.scrollIntoViewIfNeeded();
@@ -116,6 +117,6 @@ test("a folded level and the path's progress keep their width at 200% text", asy
   await page.getByRole("button", { name: "Parcours", exact: true }).click();
   await page.addStyleTag({ content: "html { font-size: 200% }" });
   const width = async (selector: string) => (await page.locator(selector).boundingBox())?.width;
-  expect(await width(".level-done .path-body")).toBeGreaterThan(160);
-  expect(await width(".path-progress")).toBeGreaterThan(90);
+  expect(await width(".level:enabled .path-body")).toBeGreaterThan(160);
+  expect(await width(".level:enabled .path-progress")).toBeGreaterThan(90);
 });
