@@ -47,7 +47,7 @@ describe("privacy notice (F-05)", () => {
     for (const name of names) fireEvent.click(screen.getByRole("button", { name }));
   }
   const reviewAll = () => openPath(/^Réviser tout/);
-  /** A card introduces only a technique without a lesson (ADR 0019); levels 2 and 3 have none yet. */
+  /** A card introduces only a technique without a lesson (ADR 0019), as the last ones still are. */
   function withoutTechniqueLessons() {
     const all = [...corpus];
     const kept = all.filter((e) => e.kind !== "lesson" || !e.target.startsWith("technique."));

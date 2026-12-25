@@ -125,3 +125,29 @@ export async function introduceTechnique(page: Page, at: string) {
   await expect(page.getByRole("heading", { name: third })).toBeVisible();
   await leaveExercise(page);
 }
+
+/** Introduces "métaphore" through its lesson and recognition, the path open; both work offline. */
+export async function introduceFigure(page: Page, at: string) {
+  await page.clock.setFixedTime(new Date(at));
+  await page.reload();
+  await openPaths(page);
+  for (const name of [/^Figures de style/, /^Niveau 1/, /^S'entraîner sur ce niveau/]) {
+    await page.getByRole("button", { name }).click();
+  }
+  await page.getByRole("button", { name: "Découvrir", exact: true }).click();
+  const next = page.getByRole("button", { name: "Continuer", exact: true });
+  await next.click();
+  await next.click();
+  for (const option of [
+    "Ce voisin, c'est un vrai renard.",
+    "Elle déborde d'énergie.",
+    "La boulangerie, ce matin, c'était une ruche.",
+    "Il est presque vide.",
+  ]) {
+    await page.getByRole("button", { name: option }).click();
+    await next.click();
+  }
+  const third = /Une phrase\. Figure|Cette étape demande le réseau/;
+  await expect(page.getByRole("heading", { name: third })).toBeVisible();
+  await leaveExercise(page);
+}
