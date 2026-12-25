@@ -1,6 +1,6 @@
 import type { CorpusEntry } from "@talk/shared";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
 
 import { App } from "./App.tsx";
 import { framework } from "./features/catalogue/framework-fixture.ts";
@@ -48,6 +48,15 @@ describe("privacy notice (F-05)", () => {
     for (const name of names) fireEvent.click(screen.getByRole("button", { name }));
   }
   const reviewAll = () => openPath(/^Réviser tout/);
+  /** A card introduces only a technique without a lesson (ADR 0019); levels 2 and 3 have none yet. */
+  function withoutTechniqueLessons() {
+    const all = [...corpus];
+    const kept = all.filter((e) => e.kind !== "lesson" || !e.target.startsWith("technique."));
+    corpus.splice(0, corpus.length, ...kept);
+    onTestFinished(() => {
+      corpus.splice(0, corpus.length, ...all);
+    });
+  }
   const mixedDrill = () => openPath(/^Repartie/, "Défi mélangé");
 
   test("on first use, only the notice shows until it is acknowledged", async () => {
@@ -75,6 +84,7 @@ describe("privacy notice (F-05)", () => {
   });
 
   test("today's reviews introduce a technique, and the review is kept on the device (T2.2)", async () => {
+    withoutTechniqueLessons();
     const store = new DexieStore(db);
     await store.updateProfile({ privacyAcknowledgedAt: new Date() });
     render(<App store={store} />);
@@ -211,8 +221,8 @@ describe("privacy notice (F-05)", () => {
     expect(screen.getByText(/écran d'accueil depuis le menu/)).toBeInTheDocument();
   });
 
-  // Silence assumé has no lesson yet: its card introduces it.
   test("a step trains on itself once discovered (T6.3c)", async () => {
+    withoutTechniqueLessons();
     const store = new DexieStore(db);
     await store.updateProfile({ privacyAcknowledgedAt: new Date() });
     render(<App store={store} />);
@@ -256,6 +266,7 @@ describe("privacy notice (F-05)", () => {
   });
 
   test("the home view shows the streak, from cards and exercises (F-53)", async () => {
+    withoutTechniqueLessons();
     const store = new DexieStore(db);
     await store.updateProfile({ privacyAcknowledgedAt: new Date() });
     render(<App store={store} />);

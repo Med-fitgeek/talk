@@ -95,3 +95,33 @@ export async function introducePrep(page: Page, at: string) {
   await answerSteps(page);
   await page.getByRole("button", { name: "Suivant" }).click();
 }
+
+/**
+ * Introduces "reformuler", the first technique, through its lesson and recognition (ADR 0022). The
+ * app must already be open; both work offline.
+ */
+export async function introduceTechnique(page: Page, at: string) {
+  await page.clock.setFixedTime(new Date(at));
+  await page.reload();
+  await openPaths(page);
+  for (const name of [/^Repartie/, /^Niveau 1/, /^Reformuler/]) {
+    await page.getByRole("button", { name }).click();
+  }
+  await page.getByRole("button", { name: "Découvrir", exact: true }).click();
+  const next = page.getByRole("button", { name: "Continuer", exact: true });
+  await next.click();
+  await next.click();
+  for (const option of [
+    "« Tu en as assez de m'attendre, c'est ça ? »",
+    "« Tu aurais aimé qu'on les regarde ensemble ? »",
+    "Elle redit à sa manière ce que ta sœur attend.",
+    "« Les cartons vous gênent pour passer, c'est ça ? »",
+  ]) {
+    await page.getByRole("button", { name: option }).click();
+    await next.click();
+  }
+  // Discovery is saved once the third step shows, or says that it needs the network.
+  const third = /Réponds avec la technique|Cette étape demande le réseau/;
+  await expect(page.getByRole("heading", { name: third })).toBeVisible();
+  await leaveExercise(page);
+}
