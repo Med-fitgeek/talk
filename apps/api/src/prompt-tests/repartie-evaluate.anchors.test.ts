@@ -60,7 +60,7 @@ function requestFor(
     scenario: anchor.scenario,
     techniques,
     imposedTechniqueId: anchor.imposedTechniqueId,
-    timeLimitSeconds: 20,
+    timeLimitSeconds: anchor.untimed ? null : 20,
     answer: anchor.answer,
     metrics: { latencyMs: null, wordsPerMinute: null },
   };

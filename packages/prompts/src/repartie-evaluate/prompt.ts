@@ -15,7 +15,8 @@ import { RUBRIC, RUBRIC_VERSION } from "./rubric.ts";
 // @2: sharper Concision levels (the first anchor run had a mean gap of 0.60 on Concision).
 // @3: the learner is addressed as "tu" (ADR 0013).
 // @4: a figure may be imposed instead of a technique (ADR 0019).
-export const REPARTIE_EVALUATE_ID = "repartie-evaluate@4";
+// @5: a reply may have no chrono (ADR 0022).
+export const REPARTIE_EVALUATE_ID = "repartie-evaluate@5";
 
 export const CONCISION_RULE = `- Concision judges length and clarity only, never quality: weakness belongs to pertinence and effet. Count the sentences. Give 3 only to an answer of one or two sentences with no filler, hesitation, repetition or redundant question. Three sentences or more, or any repetition, is at most 2. A very short answer that is clear gets 2, even when it is weak. An answer that rambles, restarts or is full of hesitations ("euh", "enfin", "bon") gets 0.`;
 
@@ -102,14 +103,23 @@ export function buildRepartieEvaluatePrompt(
   const imposed = request.techniques.find((card) => card.id === request.imposedTechniqueId);
   const { latencyMs, wordsPerMinute } = request.metrics;
   const figure = request.imposedFigure;
+  const limit = request.timeLimitSeconds;
+  const format =
+    limit === null
+      ? "réponse sans chronomètre"
+      : `drill éclair, réponse en ${String(limit)} secondes maximum`;
+  const measured = [
+    ...(limit === null ? [] : [`latencyMs: ${latencyMs === null ? "inconnu" : String(latencyMs)}`]),
+    `wordsPerMinute: ${wordsPerMinute === null ? "inconnu" : String(Math.round(wordsPerMinute))}`,
+  ].join("\n");
 
   const user = [
     `<corpus>\n${escapeTags(corpus)}\n</corpus>`,
     ...(figure ? [escapeTags(figureBlock(figure))] : []),
-    `<exercise>\nFormat : drill éclair, réponse en ${String(request.timeLimitSeconds)} secondes maximum.\nRegistre : ${request.scenario.register}\nContexte : ${escapeTags(request.scenario.context)}\nL'interlocuteur dit : « ${escapeTags(request.scenario.theirLine)} »\nTechnique imposée : ${imposed ? `${imposed.id} (${imposed.name})` : "aucune"}${
+    `<exercise>\nFormat : ${format}.\nRegistre : ${request.scenario.register}\nContexte : ${escapeTags(request.scenario.context)}\nL'interlocuteur dit : « ${escapeTags(request.scenario.theirLine)} »\nTechnique imposée : ${imposed ? `${imposed.id} (${imposed.name})` : "aucune"}${
       figure ? `\nFigure imposée : ${figure.id} (${escapeTags(figure.name)})` : ""
     }\n</exercise>`,
-    `<measured>\nlatencyMs: ${latencyMs === null ? "inconnu" : String(latencyMs)}\nwordsPerMinute: ${wordsPerMinute === null ? "inconnu" : String(Math.round(wordsPerMinute))}\n</measured>`,
+    `<measured>\n${measured}\n</measured>`,
     `<learner_answer>\n${escapeTags(request.answer)}\n</learner_answer>`,
   ].join("\n");
 

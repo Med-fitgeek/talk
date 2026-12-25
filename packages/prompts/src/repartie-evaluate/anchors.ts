@@ -18,6 +18,8 @@ export interface Anchor {
   imposedTechniqueId: string | null;
   /** Set on a reply that had to use a figure (ADR 0019); "technique" then grades the figure. */
   imposedFigureId?: string;
+  /** A reply with no chrono (ADR 0022). */
+  untimed?: true;
   answer: string;
   grades: { pertinence: number; ton: number; concision: number; effet: number; technique?: number };
 }
