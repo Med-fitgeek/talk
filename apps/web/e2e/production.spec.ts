@@ -2,6 +2,7 @@ import { type Page, expect, test } from "@playwright/test";
 
 import {
   introducePrep,
+  introduceTechnique,
   chooseFormat,
   openFormat,
   reloadFormat,
@@ -59,19 +60,18 @@ test("a word is acquired after two valid productions on different days", async (
   await openFormat(page);
   await introducePrep(page, "2026-12-20T08:00:00Z");
   await page.clock.setFixedTime(new Date("2026-12-21T08:00:00Z"));
-  await reloadFormat(page);
-  await page.getByRole("button", { name: "Commencer" }).click();
-  await page.getByRole("button", { name: "Passer à la carte" }).click();
-  await page
-    .getByRole("group", { name: /Quelle technique/ })
-    .getByRole("button", { name: "Demander une précision" })
-    .click();
-  await page.getByRole("button", { name: "Suivant" }).click();
+  await introduceTechnique(page, "2026-12-21T08:30:00Z");
 
   // The next day, the first word is introduced; only then can it be produced.
   await page.clock.setFixedTime(new Date("2026-12-22T09:00:00Z"));
   await reloadFormat(page);
   await page.getByRole("button", { name: "Commencer" }).click();
+  // The technique learnt yesterday joins today's reviews, before the new word.
+  await page
+    .getByRole("group", { name: /Quelle technique/ })
+    .getByRole("button", { name: "Reformuler" })
+    .click();
+  await page.getByRole("button", { name: "Suivant" }).click();
   const reviews = page.getByRole("region", { name: "Révisions du jour" });
   const word = await reviews.getByRole("heading", { level: 3 }).innerText();
   await reviews.getByRole("button", { name: "Passer aux cartes" }).click();

@@ -5,6 +5,7 @@ import {
   answerSteps,
   chooseFormat,
   introducePrep,
+  introduceTechnique,
   leaveExercise,
   openFormat,
   reloadFormat,
@@ -99,9 +100,10 @@ test("whole review sessions run offline: techniques, words and figures", async (
   await introducePrep(page, "2026-12-20T09:00:00Z");
   const prepCards = PREP_SHIPPED ? 1 : 0;
 
-  // One new notion a day: a technique, then a word, then a figure.
+  // A technique is learnt through its lesson, offline too; then a word, then a figure.
+  await introduceTechnique(page, "2026-12-21T09:00:00Z");
+  await expect.poll(() => storedCards(page)).toBe(prepCards + 1);
   const days = [
-    { at: "2026-12-21T09:00:00Z", cards: 1 },
     { at: "2026-12-22T09:00:00Z", cards: 3 },
     // Yesterday's word now has its "mot plus précis" card (F-40).
     { at: "2026-12-23T09:00:00Z", cards: 6 },

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { introducePrep, openFormat, reloadFormat } from "./framework.ts";
+import { introducePrep, introduceTechnique, openFormat, reloadFormat } from "./framework.ts";
 
 // T2.4a (F-40): the word cards, on the validated corpus. A technique is introduced the first day,
 // the first word the next.
@@ -13,19 +13,17 @@ test("a word is introduced on the second day and reviewed both ways", async ({ p
   await openFormat(page);
   await introducePrep(page, "2026-12-20T08:00:00Z");
   await page.clock.setFixedTime(new Date("2026-12-21T08:00:00Z"));
-  await reloadFormat(page);
-  await page.getByRole("button", { name: "Commencer" }).click();
-  await page.getByRole("button", { name: "Passer à la carte" }).click();
-  await page
-    .getByRole("group", { name: /Quelle technique/ })
-    .getByRole("button", { name: "Demander une précision" })
-    .click();
-  await page.getByRole("button", { name: "Suivant" }).click();
+  await introduceTechnique(page, "2026-12-21T08:30:00Z");
 
   await page.clock.setFixedTime(new Date("2026-12-22T09:00:00Z"));
   await reloadFormat(page);
-  // The technique rightly recognised yesterday is not due yet (FSRS).
   await page.getByRole("button", { name: "Commencer" }).click();
+  // The technique learnt yesterday joins today's reviews, before the new word.
+  await page
+    .getByRole("group", { name: /Quelle technique/ })
+    .getByRole("button", { name: "Reformuler" })
+    .click();
+  await page.getByRole("button", { name: "Suivant" }).click();
 
   const reviews = page.getByRole("region", { name: "Révisions du jour" });
   await expect(reviews.getByText("Nouveau mot")).toBeVisible();
