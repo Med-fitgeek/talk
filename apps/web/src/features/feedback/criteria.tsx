@@ -1,5 +1,5 @@
 // The rubric as the learner sees it, shared by the exercises graded by Claude (F-60, F-61).
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 import { messages } from "../../i18n/index.ts";
 
@@ -27,6 +27,25 @@ export function SelfRating<Key extends CriterionLabel>({
   // Two exercises can be on screen: their radio groups must not be shared.
   const id = useId();
   const complete = criteria.every((key) => scores[key] !== undefined);
+  const [open, setOpen] = useState(false);
+  if (!open) {
+    return (
+      <div className="actions foot">
+        <button type="button" className="button" onClick={onSkip}>
+          {t.seeFeedback}
+        </button>
+        <button
+          type="button"
+          className="button button-secondary"
+          onClick={() => {
+            setOpen(true);
+          }}
+        >
+          {t.selfOpen}
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="self-rating">
       <h3>{t.selfTitle}</h3>
@@ -44,17 +63,15 @@ export function SelfRating<Key extends CriterionLabel>({
                   onChange(key, score);
                 }}
               />{" "}
-              {t.scoreOption(score)}
+              <span className="score-value">{t.scoreOption(score)}</span>{" "}
+              <span className="score-name">{t.scoreNames[score]}</span>
             </label>
           ))}
         </fieldset>
       ))}
       <div className="actions foot">
         <button type="button" className="button" disabled={!complete} onClick={onSubmit}>
-          {t.selfSubmit}
-        </button>
-        <button type="button" className="button button-secondary" onClick={onSkip}>
-          {t.selfSkip}
+          {t.seeFeedback}
         </button>
       </div>
     </div>

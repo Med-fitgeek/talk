@@ -61,7 +61,7 @@ describe("privacy notice (F-05)", () => {
     expect(screen.queryByRole("heading", { name: "Défi éclair" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "J'ai compris" }));
-    expect(await screen.findByRole("heading", { name: "Session du jour" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /^Ta séance du jour/ })).toBeInTheDocument();
     expect((await store.getProfile()).privacyAcknowledgedAt).toBeInstanceOf(Date);
   });
 
@@ -70,7 +70,7 @@ describe("privacy notice (F-05)", () => {
     await store.updateProfile({ privacyAcknowledgedAt: new Date() });
     render(<App store={store} />);
 
-    expect(await screen.findByRole("heading", { name: "Session du jour" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /^Ta séance du jour/ })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Avant de commencer" })).not.toBeInTheDocument();
   });
 

@@ -8,6 +8,12 @@ import { Icon } from "../exercise/Icon.tsx";
 import { CheckIcon } from "./CheckIcon.tsx";
 
 const t = messages.home;
+const dateFormat = new Intl.DateTimeFormat("fr-FR", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: "Europe/Paris",
+});
 
 export function HomeHeader({
   title,
@@ -22,22 +28,23 @@ export function HomeHeader({
   now: Date;
 }) {
   const week = answers && currentWeek(answers, now);
+  const days = answers ? currentStreak(answers, now) : 0;
+  const counted = week?.some((d) => d.today && d.counted) ?? false;
   return (
     <header>
       {!online && <p className="banner">{t.offline}</p>}
-      <h1 className="page-title">{title}</h1>
-      {answers && week && (
-        <>
+      <div className="home-top">
+        <p className="home-date">{dateFormat.format(now)}</p>
+        {answers && (
           <p className="streak">
             <Icon name="flame" />
-            {t.days(
-              currentStreak(answers, now),
-              week.some((d) => d.today && d.counted),
-            )}
+            <span aria-hidden="true">{t.dayChip(days)}</span>
+            <span className="visually-hidden">{t.days(days, counted)}</span>
           </p>
-          <Week days={week} />
-        </>
-      )}
+        )}
+      </div>
+      <h1 className="page-title">{title}</h1>
+      {week && <Week days={week} />}
     </header>
   );
 }

@@ -57,12 +57,12 @@ test("the reset is announced, offers the export and erases only once confirmed",
 
   await page.getByRole("button", { name: "Repartir de zéro" }).click();
   await page.getByRole("button", { name: "Effacer ma progression" }).click();
-  await expect(page.getByRole("button", { name: "Commencer la session" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Commencer la séance" })).toBeVisible();
   expect(await stored(page, "attempts")).toHaveLength(0);
   expect(await stored(page, "reviewStates")).toHaveLength(0);
   expect(await stored(page, "profiles")).toMatchObject([{ defaultAnswerMode: "text", method: 2 }]);
 
   await page.reload();
-  await expect(page.getByRole("button", { name: "Commencer la session" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Commencer la séance" })).toBeVisible();
   await expect(announced(page)).toHaveCount(0);
 });

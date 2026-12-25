@@ -40,6 +40,7 @@ import { DataSettings } from "./features/data/DataSettings.tsx";
 import { ResetScreen } from "./features/reset/ResetScreen.tsx";
 import { PrivacyNotice } from "./features/privacy/PrivacyNotice.tsx";
 import { MicTest } from "./features/mic-test/MicTest.tsx";
+import type { ExerciseChoice } from "./features/path/Exercise.tsx";
 import { PathScreen } from "./features/path/PathScreen.tsx";
 import {
   reviewCatalogue,
@@ -82,6 +83,9 @@ export function App({ store = defaultStore }: { store?: Store }) {
   // The last of "today" and "path" seen stays mounted under the other views, so that an exercise
   // in progress survives a look elsewhere. The two are never mounted together.
   const [practice, setPractice] = useState<"today" | "path">("today");
+
+  /** An exercise asked from the home view: the path opens on it. */
+  const [shortcut, setShortcut] = useState<ExerciseChoice | null>(null);
 
   /** F-45: there is progress from before the current method, to be erased with consent. */
   const [resetDue, setResetDue] = useState(false);
@@ -275,6 +279,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
   }
 
   function open(target: View) {
+    setShortcut(null);
     setView(target);
     // The tabs are reachable from anywhere in a view; the next one starts at its top.
     document.documentElement.scrollTop = 0;
@@ -372,7 +377,13 @@ export function App({ store = defaultStore }: { store?: Store }) {
                     }
                     assessment={
                       offered && {
-                        card: <AssessmentCard proposal={offered} onOpen={openTest} />,
+                        card: (
+                          <AssessmentCard
+                            proposal={offered}
+                            compact={offered.status === "due"}
+                            onOpen={openTest}
+                          />
+                        ),
                         first: offered.status !== "due",
                       }
                     }
@@ -394,6 +405,10 @@ export function App({ store = defaultStore }: { store?: Store }) {
                     onOpenPath={() => {
                       open("path");
                     }}
+                    onQuickDrill={() => {
+                      open("path");
+                      setShortcut({ format: "drill" });
+                    }}
                   />
                 </div>
               </div>
@@ -402,6 +417,7 @@ export function App({ store = defaultStore }: { store?: Store }) {
               <div hidden={view !== "path"}>
                 <PathScreen
                   visible={view === "path"}
+                  shortcut={shortcut}
                   corpus={corpus}
                   notebook={notebook}
                   notionPaths={notionPaths}

@@ -134,7 +134,7 @@ test("whole review sessions run offline: techniques, words and figures", async (
   await expect(production.getByText(/La dictée demande une connexion réseau/)).toBeVisible();
   await production.getByRole("textbox", { name: "Ta phrase" }).fill("Une phrase à moi.");
   await production.getByRole("button", { name: "Faire évaluer" }).click();
-  await production.getByRole("button", { name: "Passer" }).click();
+  await production.getByRole("button", { name: "Voir mon retour" }).click();
   await expect(production.getByText(/L'évaluation demande une connexion réseau/)).toBeVisible();
 });
 
@@ -158,7 +158,7 @@ test("offline, what needs the network says so", async ({ page, context }) => {
   await page.getByRole("button", { name: "Lancer le défi" }).click();
   await page.getByRole("textbox", { name: "Ta réponse" }).fill("Tu parles de quel délai ?");
   await page.getByRole("button", { name: "Valider" }).click();
-  await page.getByRole("button", { name: "Passer" }).click();
+  await page.getByRole("button", { name: "Voir mon retour" }).click();
   await expect(page.getByText(/L'évaluation demande une connexion réseau/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Défi suivant" })).toBeVisible();
 });

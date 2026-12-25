@@ -35,7 +35,7 @@ async function drill(page: Page, number: number) {
   await page.getByRole("button", { name: "Lancer le défi" }).click();
   await page.getByRole("textbox", { name: "Ta réponse" }).fill("Tu parles de quel délai ?");
   await page.getByRole("button", { name: "Valider" }).click();
-  await page.getByRole("button", { name: "Passer" }).click();
+  await page.getByRole("button", { name: "Voir mon retour" }).click();
   await expect(page.getByText("Coupe la justification.")).toBeVisible();
   await noOverflow(page);
   await page.getByRole("button", { name: "Continuer" }).click();
@@ -60,7 +60,7 @@ test("a daily session runs to its closing, and resumes after an interruption", a
   await noOverflow(page);
 
   // First day: the warm-up introduces one notion, then the drills.
-  await page.getByRole("button", { name: "Commencer la session" }).click();
+  await page.getByRole("button", { name: "Commencer la séance" }).click();
   await page.getByRole("button", { name: "Commencer" }).click();
   await page.getByRole("button", { name: "Passer à la carte" }).click();
   const reviews = page.getByRole("region", { name: "Échauffement" });
@@ -75,12 +75,13 @@ test("a daily session runs to its closing, and resumes after an interruption", a
 
   // Closed and opened again: the session is where it was.
   await page.reload();
+  await page.getByText("Voir le détail").click();
   await expect(page.getByText("1 sur 4")).toBeVisible();
   await noOverflow(page);
-  await page.getByRole("button", { name: "Reprendre la session" }).click();
+  await page.getByRole("button", { name: "Reprendre la séance" }).click();
   for (const number of [2, 3, 4]) await drill(page, number);
 
-  await expect(page.getByRole("heading", { name: "Session terminée" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Séance terminée" })).toBeVisible();
   await expect(page.getByText("4 défis éclairs")).toBeVisible();
   await expect(page.getByText("Pertinence (repartie)")).toBeVisible();
   await expect(page.getByText("Concision (repartie)")).toBeVisible();
@@ -90,6 +91,6 @@ test("a daily session runs to its closing, and resumes after an interruption", a
   // One daily session a day.
   await page.reload();
   await expect(page.getByRole("heading", { name: "C'est fait pour aujourd'hui" })).toBeVisible();
-  await page.getByRole("button", { name: /^Résumé de la session/ }).click();
+  await page.getByRole("button", { name: /^Résumé de la séance/ }).click();
   await expect(page.getByText("4 défis éclairs")).toBeVisible();
 });

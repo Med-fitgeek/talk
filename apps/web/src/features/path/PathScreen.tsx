@@ -46,10 +46,18 @@ function lockedCondition(step: PathStep, path: CategoryPath, props: ExerciseProp
   return t.opensAfter(previous);
 }
 
-export function PathScreen({ visible = true, ...props }: ExerciseProps & { visible?: boolean }) {
-  const [category, setCategory] = useState(lastCategory);
+export function PathScreen({
+  visible = true,
+  shortcut = null,
+  ...props
+}: ExerciseProps & {
+  visible?: boolean;
+  /** An exercise of repartie asked from the home view. */
+  shortcut?: ExerciseChoice | null;
+}) {
+  const [category, setCategory] = useState(() => (shortcut ? "repartie" : lastCategory()));
   const [stepId, setStepId] = useState<string | null>(null);
-  const [choice, setChoice] = useState<ExerciseChoice | null>(null);
+  const [choice, setChoice] = useState<ExerciseChoice | null>(shortcut);
   /** Where the path was when an exercise was opened from it. */
   const scroll = useRef(0);
   const paths = learningPaths({
@@ -154,6 +162,7 @@ export function PathScreen({ visible = true, ...props }: ExerciseProps & { visib
         profile={props.profile}
         states={props.states}
         items={props.items}
+        notionPaths={props.notionPaths}
         log={props.log}
         store={props.store}
         visible={visible}

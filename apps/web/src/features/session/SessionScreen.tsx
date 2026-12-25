@@ -7,6 +7,7 @@ import {
   type Reviews,
   composeSession,
   dailySession,
+  drillTimeLimitSeconds,
   isNotebookScenarioId,
   lastProductionType,
   lessonOf,
@@ -32,6 +33,7 @@ import type {
   Profile,
   ReviewLogData,
   Session,
+  SessionPlan,
   SessionStep,
   SessionUpdate,
 } from "@talk/shared";
@@ -42,6 +44,7 @@ import { messages } from "../../i18n/index.ts";
 import { useOnline } from "../../network/useOnline.ts";
 import type { Store } from "../../storage/index.ts";
 import { ExerciseFrame } from "../exercise/ExerciseFrame.tsx";
+import { Icon } from "../exercise/Icon.tsx";
 import { DrillScreen } from "../flash-drill/DrillScreen.tsx";
 import { JouteScreen } from "../joute/JouteScreen.tsx";
 import { NotionScreen } from "../notion/NotionScreen.tsx";
@@ -86,6 +89,8 @@ export interface SessionScreenProps {
   onTechniqueProduction: (techniqueId: string, valid: boolean, at: Date) => void;
   onAnswerModeChange: (mode: AnswerMode) => void;
   onOpenPath: () => void;
+  /** A timed reply, straight from the home view (ADR 0020). */
+  onQuickDrill?: (() => void) | undefined;
   /** The times of every answer, for the streak and the week; null until read. */
   answers?: readonly Date[] | null;
   /** Said on the home view only, never during an exercise. */
@@ -110,6 +115,14 @@ type Running =
       recent: string[];
     };
 
+/** The notion the plan brings, by its name. */
+function notionName(plan: SessionPlan, items: readonly ReviewItem[]): string | null {
+  const step = plan.steps.find((s) => s.kind === "notion");
+  const item = step?.kind === "notion" ? items.find((i) => i.id === step.itemId) : undefined;
+  if (!item) return null;
+  return "name" in item ? item.name : "form" in item ? item.form : null;
+}
+
 export function SessionScreen({
   corpus,
   notebook = [],
@@ -127,6 +140,7 @@ export function SessionScreen({
   onTechniqueProduction,
   onAnswerModeChange,
   onOpenPath,
+  onQuickDrill,
   answers = null,
   notice,
   assessment,
@@ -553,6 +567,7 @@ export function SessionScreen({
         <SessionCard
           plan={plan}
           resumed={today.status === "resume"}
+          notionName={notionName(plan, items)}
           minutes={profile.sessionMinutes}
           online={online}
           disabled={blocked}
@@ -567,7 +582,26 @@ export function SessionScreen({
           </button>
         </section>
       )}
-      {assessment && !assessment.first && assessment.card}
+      {(Boolean(onQuickDrill) || (assessment && !assessment.first)) && (
+        <section className="again" aria-labelledby="again-title">
+          <h2 id="again-title">{messages.home.again}</h2>
+          {onQuickDrill && (
+            <button type="button" className="row shortcut" onClick={onQuickDrill}>
+              <span className="glyph" aria-hidden="true">
+                <Icon name="mic" />
+              </span>
+              <span className="row-body">
+                <span className="row-name">{messages.home.quickDrill}</span>{" "}
+                <span className="row-detail">
+                  {messages.home.quickDrillDetail(drillTimeLimitSeconds(profile.levels.repartie))}
+                </span>
+              </span>
+              <Icon name="next" />
+            </button>
+          )}
+          {assessment && !assessment.first && assessment.card}
+        </section>
+      )}
     </div>
   );
 }

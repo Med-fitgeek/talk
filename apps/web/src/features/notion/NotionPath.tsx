@@ -24,6 +24,7 @@ import { type DrillAnswer, FlashDrill } from "../flash-drill/FlashDrill.tsx";
 import { ProductionFeedback } from "../production/ProductionFeedback.tsx";
 import { type ProductionAnswer, ProductionField } from "../production/ProductionField.tsx";
 import { techniqueCatalogue } from "../reviews/review-states.ts";
+import { situationOf } from "./situations.ts";
 
 const t = messages.notion;
 
@@ -168,6 +169,9 @@ function LessonScreens({
           {illustration && (
             <figure className="illustration">
               <p className="from">{tie(illustration.from)}</p>
+              <span className="becomes" aria-hidden="true">
+                ↓
+              </span>
               <p className="to">{tie(illustration.to)}</p>
               <blockquote className="their-line quoted">{tie(illustration.sentence)}</blockquote>
             </figure>
@@ -178,12 +182,18 @@ function LessonScreens({
           <p className="tag">{t.examplesTag}</p>
           <h1>{name}</h1>
           <ul className="examples">
-            {lesson.examples.map((example) => (
-              <li key={example.text}>
-                <span className="label">{example.situation}</span>
-                <p>{tie(example.text)}</p>
-              </li>
-            ))}
+            {lesson.examples.map((example) => {
+              const { hue, icon } = situationOf(example.situation);
+              return (
+                <li key={example.text} data-hue={hue}>
+                  <span className="situation">
+                    <Icon name={icon} />
+                    {example.situation}
+                  </span>
+                  <p>{tie(example.text)}</p>
+                </li>
+              );
+            })}
           </ul>
         </>
       )}

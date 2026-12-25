@@ -23,6 +23,7 @@ import { TechniqueSheet } from "../catalogue/TechniqueSheet.tsx";
 import { imposableTechniques } from "../reviews/review-states.ts";
 import type { ExerciseChoice } from "./Exercise.tsx";
 import { stepName } from "./names.ts";
+import { NotionRows } from "./NotionRows.tsx";
 
 const t = messages.path;
 
@@ -56,9 +57,11 @@ export function StepPage(props: StepPageProps) {
         </button>
       </div>
       <h2 id="step-title">{stepName(step, category)}</h2>
-      {step.state === "locked" ? <p>{props.condition}</p> : <Training {...props} />}
-      {step.state !== "locked" && (
+      {step.state === "locked" ? (
+        <p>{props.condition}</p>
+      ) : (
         <>
+          {step.kind === "level" && <Level {...props} step={step} />}
           {step.kind === "technique" && (
             <>
               <Status
@@ -79,16 +82,22 @@ export function StepPage(props: StepPageProps) {
               <FrameworkSheet framework={step.item} folded />
             </>
           )}
-          {step.kind === "level" && (
-            <Elements
-              {...props}
-              step={step}
-              module={category === "figures" ? "figures" : "vocabulaire"}
-            />
-          )}
+          <Training {...props} />
         </>
       )}
     </article>
+  );
+}
+
+function Level(props: StepPageProps & { step: LevelStep }) {
+  const { step } = props;
+  const module = props.category === "figures" ? "figures" : "vocabulaire";
+  return (
+    <>
+      <p className="hint">{t.levelProgress[module](step.seen, step.items.length, step.acquired)}</p>
+      <NotionRows {...props} step={step} module={module} />
+      {step.introduction !== null && <p>{step.introduction}</p>}
+    </>
   );
 }
 
@@ -201,47 +210,5 @@ function Status({ labels, status }: { labels: Record<ItemStatus, string>; status
       <span className="label">{messages.catalogue.statusLabel} : </span>
       <span className={`badge badge-${status}`}>{labels[status]}</span>
     </p>
-  );
-}
-
-/** The words or figures of a level, with each one's status, folded: a level holds up to sixty. */
-function Elements({
-  step,
-  module,
-  corpus,
-  onTrain,
-}: Pick<StepPageProps, "corpus" | "onTrain"> & {
-  step: LevelStep;
-  module: "vocabulaire" | "figures";
-}) {
-  const labels = module === "figures" ? messages.catalogue.status : messages.frameworks.status;
-  return (
-    <>
-      <h3>{t.understand}</h3>
-      {step.introduction !== null && <p>{step.introduction}</p>}
-      <p>{t.levelProgress[module](step.seen, step.items.length, step.acquired)}</p>
-      <details>
-        <summary>{t.items(step.items.length)}</summary>
-        <ul className="technique-list">
-          {step.items.map(({ item, status }) => (
-            <li key={item.id} className="technique-row">
-              <span>{item.kind === "word" ? item.form : item.name}</span>
-              {status !== "new" && lessonOf(corpus, item.id) && (
-                <button
-                  type="button"
-                  className="button button-secondary"
-                  onClick={() => {
-                    onTrain({ format: "lesson", itemId: item.id });
-                  }}
-                >
-                  {t.lesson}
-                </button>
-              )}
-              <span className={`badge badge-${status}`}>{labels[status]}</span>
-            </li>
-          ))}
-        </ul>
-      </details>
-    </>
   );
 }

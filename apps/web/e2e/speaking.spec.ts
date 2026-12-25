@@ -29,7 +29,7 @@ test("a written talk is recorded once PREP was presented, offline", async ({ pag
   await speaking.getByRole("textbox", { name: "Ta prise de parole" }).fill("Oui. Parce que.");
   await speaking.getByRole("button", { name: "Valider" }).click();
   await expect(speaking.getByText("Prise de parole enregistrée.")).toBeVisible();
-  await speaking.getByRole("button", { name: "Passer" }).click();
+  await speaking.getByRole("button", { name: "Voir mon retour" }).click();
   await expect(speaking.getByRole("status")).toContainText("demande une connexion réseau");
 
   const talks = await page.evaluate(
@@ -93,7 +93,7 @@ test("a talk gets its feedback step by step", async ({ page }) => {
   await speaking.getByRole("button", { name: "Lancer la prise de parole" }).click();
   await speaking.getByRole("textbox", { name: "Ta prise de parole" }).fill("Oui. Parce que.");
   await speaking.getByRole("button", { name: "Valider" }).click();
-  await speaking.getByRole("button", { name: "Passer" }).click();
+  await speaking.getByRole("button", { name: "Voir mon retour" }).click();
 
   await speaking.getByText("Ta réponse selon PREP").click();
   await expect(speaking.getByText("« Parce que. »")).toBeVisible();
