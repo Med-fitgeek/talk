@@ -3,11 +3,11 @@ id: introduction.vocabulaire-2
 kind: introduction
 module: vocabulaire
 level: 2
-version: 1
+version: 2
 status: validated
 validatedBy: agent
-validatedAt: 2026-12-23
+validatedAt: 2026-12-25
 sources: [redaction-interne]
 text: >-
-  Ce niveau porte sur les connecteurs logiques et le vocabulaire de l'argumentation. Des connecteurs comme « néanmoins », « en revanche » ou « dès lors » annoncent si tu nuances, opposes ou tires une conséquence. Des mots comme « concéder », « réfuter », « étayer », « prémisse » ou « sophisme » servent à construire un argument et à repérer ce qui cloche dans celui d'en face. En réunion comme dans un débat entre amis, ton raisonnement devient plus facile à suivre, et tu sais nommer ce que tu fais.
+  « Néanmoins », « en revanche », « dès lors » montrent où tu vas ; « concéder » et « étayer » t'aident à construire ton argument. Avec ces mots, tu défends ton choix de vacances sans perdre personne en route.
 ---

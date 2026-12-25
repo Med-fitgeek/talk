@@ -396,6 +396,16 @@ accepted: [a, b, c]
 });
 
 describe("level introductions (T6.3d)", () => {
+  test("hold at most two sentences (ADR 0020)", async () => {
+    const dir = resolve(import.meta.dirname, "../../../content/introduction");
+    for (const file of await readdir(dir)) {
+      const source = await readFile(join(dir, file), "utf8");
+      const text = /text: >-\n((?: {2}.*\n)+)/.exec(source)?.[1] ?? "";
+      expect(text, file).not.toBe("");
+      expect(text.match(/[.!?](?=\s|$)/g)?.length, file).toBeLessThanOrEqual(2);
+    }
+  });
+
   const introduction = (slug: string, status: string, level = 1) =>
     `${head("introduction", slug, "vocabulaire", status).replace("level: 1", `level: ${String(level)}`)}text: Ce niveau réunit des verbes précis.
 ---
