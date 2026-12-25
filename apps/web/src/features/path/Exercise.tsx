@@ -153,6 +153,8 @@ export function Exercise({
     case "production":
       return (
         <ProductionScreen
+          answerMode={profile.defaultAnswerMode}
+          onAnswerModeChange={onAnswerModeChange}
           items={items.filter((item) => choice.itemIds.includes(item.id))}
           states={states}
           store={store}

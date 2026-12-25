@@ -9,3 +9,9 @@ afterEach(cleanup);
 
 // jsdom does not scroll.
 window.scrollTo = vi.fn();
+
+// Vitest cannot read a jsdom Blob to build its address; the replay (ADR 0020) only needs one.
+if (typeof URL.createObjectURL === "function") {
+  URL.createObjectURL = () => "blob:test";
+  URL.revokeObjectURL = () => undefined;
+}

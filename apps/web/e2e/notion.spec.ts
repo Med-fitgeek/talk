@@ -131,6 +131,7 @@ async function learn(page: Page) {
 }
 
 async function write(page: Page, sentence: string) {
+  await writeAnswers(page);
   await page.getByRole("textbox", { name: "Ta phrase" }).fill(sentence);
   await page.getByRole("button", { name: "Faire évaluer" }).click();
   await page.getByRole("button", { name: "Voir mon retour" }).click();

@@ -1,6 +1,12 @@
 import { type Page, expect, test } from "@playwright/test";
 
-import { introducePrep, chooseFormat, openFormat, reloadFormat } from "./framework.ts";
+import {
+  introducePrep,
+  chooseFormat,
+  openFormat,
+  reloadFormat,
+  writeAnswers,
+} from "./framework.ts";
 
 // T2.4b (F-41): a word seen in review, produced on two different days, becomes acquired.
 // /evaluate is answered here: e2e runs must not spend API credit.
@@ -38,6 +44,7 @@ async function produce(page: Page) {
   await chooseFormat(page, "Production libre");
   const production = page.getByRole("region", { name: "Production libre" });
   await production.getByRole("button", { name: "Produire une phrase" }).click();
+  await writeAnswers(page);
   await production.getByRole("textbox", { name: "Ta phrase" }).fill("Une phrase à moi.");
   await production.getByRole("button", { name: "Faire évaluer" }).click();
   await production.getByRole("button", { name: "Voir mon retour" }).click();

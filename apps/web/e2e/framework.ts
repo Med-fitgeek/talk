@@ -30,8 +30,8 @@ export async function leaveExercise(page: Page) {
 
 /** Switches a drill or a talk to writing, from its intro. */
 export async function writeAnswers(page: Page) {
-  const spoken = page.getByRole("button", { name: "Répondre : à l'oral (changer)" });
-  const written = page.getByRole("button", { name: "Répondre : à l'écrit (changer)" });
+  const spoken = page.getByRole("button", { name: "Plutôt écrire" });
+  const written = page.getByRole("button", { name: "Plutôt parler" });
   await expect(spoken.or(written)).toBeVisible();
   if (await spoken.isVisible()) await spoken.click();
   await expect(written).toBeVisible();

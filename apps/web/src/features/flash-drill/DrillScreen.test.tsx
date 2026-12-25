@@ -311,16 +311,16 @@ describe("oral answer", () => {
   test("offline, voice is unavailable and the drill falls back to writing", () => {
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     renderDrill({ answerMode: "voice" });
-    expect(screen.getByRole("button", { name: "Répondre : à l'écrit (changer)" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Plutôt parler" })).toBeDisabled();
     expect(screen.getByText(/demande une connexion réseau/)).toBeInTheDocument();
   });
 });
 
 test("choosing a mode reports it so the profile keeps it as default (F-10)", () => {
   const { onAnswerModeChange } = renderDrill({ answerMode: "voice" });
-  fireEvent.click(screen.getByRole("button", { name: "Répondre : à l'oral (changer)" }));
+  fireEvent.click(screen.getByRole("button", { name: "Plutôt écrire" }));
   // Changed at once, without waiting for the profile to be saved.
-  expect(screen.getByRole("button", { name: "Répondre : à l'écrit (changer)" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Plutôt parler" })).toBeEnabled();
   expect(onAnswerModeChange).toHaveBeenCalledWith("text");
 });
 

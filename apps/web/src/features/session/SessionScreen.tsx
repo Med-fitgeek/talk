@@ -499,6 +499,8 @@ export function SessionScreen({
         )}
         {running.kind === "items" && (
           <ProductionScreen
+            answerMode={profile.defaultAnswerMode}
+            onAnswerModeChange={onAnswerModeChange}
             key={running.key}
             items={items}
             states={states}

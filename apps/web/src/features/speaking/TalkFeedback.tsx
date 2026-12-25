@@ -11,6 +11,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { useStartAtTop } from "../exercise/useStartAtTop.ts";
 import type { ApiClient } from "../../api/client.ts";
+import { Replay } from "../exercise/Replay.tsx";
 import { messages } from "../../i18n/index.ts";
 import { useOnline } from "../../network/useOnline.ts";
 import type { Store } from "../../storage/index.ts";
@@ -144,6 +145,7 @@ export function TalkFeedback({
 
   const said = (
     <>
+      {answer.recording && <Replay recording={answer.recording} />}
       <Measures answer={answer} />
       <p>
         <span className="label">{t.yourTalk} : </span>
