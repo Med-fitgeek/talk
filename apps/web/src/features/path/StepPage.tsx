@@ -3,6 +3,8 @@ import {
   DAILY_DISCOVERIES,
   discovery,
   FRAMEWORK_STEPS,
+  lessonOf,
+  notionStep,
   type ItemStatus,
   type LevelStep,
   type PathCategory,
@@ -12,7 +14,7 @@ import {
   type ReviewState,
   TECHNIQUE_CARD_TYPE,
 } from "@talk/engine";
-import type { ReviewLogData } from "@talk/shared";
+import type { CorpusEntry, NotionPathData, ReviewLogData } from "@talk/shared";
 
 import { messages } from "../../i18n/index.ts";
 import { RomanLevels } from "../antique/Roman.tsx";
@@ -32,6 +34,8 @@ interface StepPageProps {
   /** What the learner's levels give access to (reviewCatalogue). */
   items: readonly ReviewItem[];
   log: readonly ReviewLogData[];
+  corpus: readonly CorpusEntry[];
+  notionPaths: readonly NotionPathData[];
   onTrain: (choice: ExerciseChoice) => void;
   onClose: () => void;
   /** What opens a locked step. */
@@ -83,7 +87,11 @@ export function StepPage(props: StepPageProps) {
             </>
           )}
           {step.kind === "level" && (
-            <Elements step={step} module={category === "figures" ? "figures" : "vocabulaire"} />
+            <Elements
+              {...props}
+              step={step}
+              module={category === "figures" ? "figures" : "vocabulaire"}
+            />
           )}
         </>
       )}
@@ -92,7 +100,8 @@ export function StepPage(props: StepPageProps) {
 }
 
 /** The step's main exercise, its due cards, and a new notion while the day allows one. */
-function Training({ step, category, states, items, log, onTrain }: StepPageProps) {
+function Training(props: StepPageProps) {
+  const { step, category, states, items, log, corpus, notionPaths, onTrain } = props;
   const now = new Date();
   const itemIds = step.kind === "level" ? step.items.map(({ item }) => item.id) : [step.id];
   const ids = new Set(itemIds);
@@ -100,6 +109,11 @@ function Training({ step, category, states, items, log, onTrain }: StepPageProps
   const left = cardsLeftToday(log, now);
   const due = planItemReviews({ items, states, now, limit: left, itemIds: ids }).cards.length;
   const next = discovery({ items, states, now, itemIds: ids });
+  // A path left before its end (ADR 0019): it is taken up again, whatever the day allows.
+  const started = notionPaths.find(
+    (path) =>
+      ids.has(path.itemId) && notionStep(path.done) !== null && lessonOf(corpus, path.itemId),
+  );
 
   let main: { label: string; choice: ExerciseChoice; closed: boolean };
   if (step.kind === "technique") {
@@ -130,12 +144,24 @@ function Training({ step, category, states, items, log, onTrain }: StepPageProps
         <p className="hint">{t.afterRecognition}</p>
       )}
       <div className="actions">
-        {next?.kind === "today" && (
+        {started && (
           <button
             type="button"
             className="button"
             onClick={() => {
-              onTrain({ format: "discover", itemId: next.itemId });
+              onTrain({ format: "notion", itemId: started.itemId });
+            }}
+          >
+            {t.resumeNotion}
+          </button>
+        )}
+        {!started && next?.kind === "today" && (
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              const format = lessonOf(corpus, next.itemId) ? "notion" : "discover";
+              onTrain({ format, itemId: next.itemId });
             }}
           >
             {fresh || step.kind !== "level"
@@ -184,7 +210,15 @@ function Status({ labels, status }: { labels: Record<ItemStatus, string>; status
 }
 
 /** The words or figures of a level, with each one's status, folded: a level holds up to sixty. */
-function Elements({ step, module }: { step: LevelStep; module: "vocabulaire" | "figures" }) {
+function Elements({
+  step,
+  module,
+  corpus,
+  onTrain,
+}: Pick<StepPageProps, "corpus" | "onTrain"> & {
+  step: LevelStep;
+  module: "vocabulaire" | "figures";
+}) {
   const labels = module === "figures" ? messages.catalogue.status : messages.frameworks.status;
   return (
     <>
@@ -197,6 +231,17 @@ function Elements({ step, module }: { step: LevelStep; module: "vocabulaire" | "
           {step.items.map(({ item, status }) => (
             <li key={item.id} className="technique-row">
               <span>{item.kind === "word" ? item.form : item.name}</span>
+              {status !== "new" && lessonOf(corpus, item.id) && (
+                <button
+                  type="button"
+                  className="button button-secondary"
+                  onClick={() => {
+                    onTrain({ format: "lesson", itemId: item.id });
+                  }}
+                >
+                  {t.lesson}
+                </button>
+              )}
               <span className={`badge badge-${status}`}>{labels[status]}</span>
             </li>
           ))}

@@ -13,6 +13,7 @@ import { messages } from "../../i18n/index.ts";
 import { showWhole } from "../nav/show-whole.ts";
 import { ExerciseFrame } from "../exercise/ExerciseFrame.tsx";
 import { Icon, type IconName } from "../exercise/Icon.tsx";
+import { NotionScreen } from "../notion/NotionScreen.tsx";
 import { CategoryPage } from "./CategoryPage.tsx";
 import { Exercise, type ExerciseChoice, type ExerciseProps } from "./Exercise.tsx";
 import { stepName } from "./names.ts";
@@ -86,6 +87,27 @@ export function PathScreen({ visible = true, ...props }: ExerciseProps & { visib
     window.scrollTo(0, 0);
   }
 
+  if (choice?.format === "notion" || choice?.format === "lesson") {
+    return (
+      <NotionScreen
+        corpus={props.corpus}
+        itemId={choice.itemId}
+        lessonOnly={choice.format === "lesson"}
+        paths={props.notionPaths}
+        states={props.states}
+        level={props.profile.levels.repartie}
+        unlocked={props.unlocked}
+        answerMode={props.profile.defaultAnswerMode}
+        onAnswerModeChange={props.onAnswerModeChange}
+        store={props.store}
+        onProgress={props.onNotionProgress}
+        onProduction={props.onProduction}
+        onQuit={back}
+        onFinished={back}
+      />
+    );
+  }
+
   if (choice) {
     const label = t.back(step ? stepName(step, category) : t.categories[category]);
     // The notebook is a list; only its drills are exercises.
@@ -152,6 +174,8 @@ export function PathScreen({ visible = true, ...props }: ExerciseProps & { visib
             states={props.states}
             items={props.items}
             log={props.log}
+            corpus={props.corpus}
+            notionPaths={props.notionPaths}
             onTrain={train}
             onClose={() => {
               setStepId(null);

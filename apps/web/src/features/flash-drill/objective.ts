@@ -11,9 +11,12 @@ const t = messages.flashDrill;
 export function objective(
   drill: Pick<
     FlashDrill,
-    "techniques" | "imposedTechniqueId" | "imposedFramework" | "timeLimitSeconds"
+    "techniques" | "imposedTechniqueId" | "imposedFramework" | "imposedFigure" | "timeLimitSeconds"
   >,
 ): string {
+  if (drill.imposedFigure) {
+    return t.objectiveWithFigure(drill.imposedFigure.name, drill.timeLimitSeconds);
+  }
   const imposed = drill.techniques.find((x) => x.id === drill.imposedTechniqueId);
   const framework = drill.imposedFramework;
   if (framework) {

@@ -1,4 +1,4 @@
-import type { CorpusEntry, EscalierEntry } from "@talk/shared";
+import type { CorpusEntry, EscalierEntry, FigureItemCard } from "@talk/shared";
 
 import { notebookVariants, notebookWeights } from "./notebook.ts";
 import { isTechniqueAvailable } from "./unlock.ts";
@@ -17,6 +17,8 @@ export interface FlashDrill {
   imposedTechniqueId: string | null;
   /** The framework the imposed technique requires (F-32): the drill then asks for a short one. */
   imposedFramework: FrameworkEntry | null;
+  /** The figure the reply must use, in a notion's path (ADR 0019); none otherwise. */
+  imposedFigure?: FigureItemCard;
 }
 
 export interface PickFlashDrillInput {

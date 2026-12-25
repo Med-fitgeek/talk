@@ -12,6 +12,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { useStartAtTop } from "../exercise/useStartAtTop.ts";
 import type { ApiClient } from "../../api/client.ts";
+import type { CorrectionGate } from "../feedback/Feedback.tsx";
 import { messages } from "../../i18n/index.ts";
 import { useOnline } from "../../network/useOnline.ts";
 import type { Store } from "../../storage/index.ts";
@@ -46,6 +47,9 @@ export interface ProductionFeedbackProps {
   onEvaluated: (valid: boolean, at: Date) => void;
   onNext: () => void;
   nextLabel?: string | undefined;
+  /** The topic of the sentence, in a notion's path. */
+  topic?: string | undefined;
+  gate?: CorrectionGate | undefined;
 }
 
 /** F-60, F-61: stored at once, evaluated while the learner may rate it, then shown. */
@@ -59,6 +63,8 @@ export function ProductionFeedback({
   onEvaluated,
   onNext,
   nextLabel,
+  topic,
+  gate,
 }: ProductionFeedbackProps) {
   const online = useOnline();
   const [status, setStatus] = useState<Status>(() =>
@@ -81,7 +87,7 @@ export function ProductionFeedback({
   useEffect(() => {
     // Once per answer, also under StrictMode's double effects.
     if (attemptId.current) return;
-    attemptId.current = store.addAttempt(newAttempt(item, register, answer)).then(
+    attemptId.current = store.addAttempt(newAttempt(item, register, answer, topic)).then(
       (attempt) => attempt.id,
       (error: unknown) => {
         console.error("Could not store the attempt", error);
@@ -91,7 +97,7 @@ export function ProductionFeedback({
     if (status.kind !== "evaluating") return;
     let preview = "";
     client
-      .evaluate(evaluateRequest(item, register, answer), {
+      .evaluate(evaluateRequest(item, register, answer, topic), {
         onDelta: (text) => {
           preview += text;
           setStatus({ kind: "evaluating", preview });
@@ -176,9 +182,20 @@ export function ProductionFeedback({
         />
       )}
       <div className="foot">
-        <button type="button" className="button" onClick={onNext}>
-          {nextLabel ?? t.another}
-        </button>
+        {gate && (status.kind === "failed" || status.kind === "offline") ? (
+          <button type="button" className="button" onClick={gate.onRetry}>
+            {gate.retryLabel}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="button"
+            disabled={gate !== undefined && status.kind === "evaluating"}
+            onClick={onNext}
+          >
+            {nextLabel ?? t.another}
+          </button>
+        )}
       </div>
     </>
   );
@@ -271,6 +288,7 @@ function newAttempt(
   item: ProductionItem,
   register: ProductionRegister,
   answer: ProductionAnswer,
+  topic: string | undefined,
 ): NewAttempt {
   return {
     sessionId: null,
@@ -278,7 +296,10 @@ function newAttempt(
     itemIds: [item.id],
     prompt: {
       situation: "",
-      instruction: productionObjective(item, register),
+      instruction:
+        topic === undefined
+          ? productionObjective(item, register)
+          : `${productionObjective(item, register)}\n${messages.notion.topic} : ${topic}`,
       constraints: [`register:${register}`],
     },
     answerMode: answer.answerMode,
@@ -298,12 +319,14 @@ export function evaluateRequest(
   item: ProductionItem,
   register: ProductionRegister,
   answer: ProductionAnswer,
+  topic?: string,
 ): ProductionEvaluateRequest {
   return {
     exerciseType: "production",
     rubricVersion: RUBRIC_VERSION,
     item: productionItemCard(item),
     register,
+    ...(topic === undefined ? {} : { topic }),
     answer: answer.answerText,
   };
 }

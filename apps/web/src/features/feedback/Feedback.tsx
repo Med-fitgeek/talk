@@ -36,8 +36,20 @@ type Status =
   | { kind: "offline" }
   | { kind: "no-answer" };
 
+/** What the correction needs of a drill: a scenario of the corpus, or a line of a lesson. */
+export type GradedDrill = Omit<FlashDrill, "scenario"> & {
+  scenario: Pick<FlashDrill["scenario"], "id" | "context" | "theirLine" | "register">;
+};
+
+/** Keeps the learner from moving on until a correction has arrived (a notion's path). */
+export interface CorrectionGate {
+  retryLabel: string;
+  onRetry: () => void;
+}
+
 export interface FeedbackProps {
-  drill: FlashDrill;
+  drill: GradedDrill;
+  gate?: CorrectionGate | undefined;
   answer: DrillAnswer;
   client: Pick<ApiClient, "evaluate">;
   store: Pick<Store, "addAttempt" | "updateAttempt">;
@@ -59,8 +71,11 @@ export function Feedback({
   onNext,
   nextLabel,
   onEvaluated,
+  gate,
 }: FeedbackProps) {
-  const imposed = drill.imposedTechniqueId !== null;
+  const figure = drill.imposedFigure;
+  const imposed = drill.imposedTechniqueId !== null || figure !== undefined;
+  const labels = figure ? { technique: messages.notion.figureCriterion } : undefined;
   const selfCriteria: readonly CriterionKey[] = imposed
     ? [...SELF_CRITERIA, "technique"]
     : SELF_CRITERIA;
@@ -151,7 +166,8 @@ export function Feedback({
       : status.kind === "evaluating"
         ? preview(status.preview)
         : {};
-  const techniqueName = (id: string) => drill.techniques.find((x) => x.id === id)?.name ?? id;
+  const techniqueName = (id: string) =>
+    id === figure?.id ? figure.name : (drill.techniques.find((x) => x.id === id)?.name ?? id);
 
   const said = (
     <>
@@ -176,6 +192,7 @@ export function Feedback({
           {said}
           <SelfRating
             criteria={selfCriteria}
+            labels={labels}
             scores={selfScores}
             onChange={(key, score) => {
               setSelfScores((current) => ({ ...current, [key]: score }));
@@ -237,6 +254,7 @@ export function Feedback({
               ...evaluation.criteria,
             }}
             self={selfEvaluation?.scores}
+            labels={labels}
           >
             {Array.isArray(evaluation.modelAnswers) && evaluation.modelAnswers.length > 0 && (
               <>
@@ -279,9 +297,20 @@ export function Feedback({
 
       {selfStep === "done" && (
         <div className="foot">
-          <button type="button" className="button" onClick={onNext}>
-            {nextLabel ?? td.next}
-          </button>
+          {gate && status.kind !== "done" && status.kind !== "evaluating" ? (
+            <button type="button" className="button" onClick={gate.onRetry}>
+              {gate.retryLabel}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="button"
+              disabled={gate !== undefined && status.kind === "evaluating"}
+              onClick={onNext}
+            >
+              {nextLabel ?? td.next}
+            </button>
+          )}
         </div>
       )}
     </section>
@@ -305,11 +334,15 @@ function completeSelfScores(
   return technique === undefined ? null : { pertinence, ton, concision, effet, technique };
 }
 
-export function newAttempt(drill: FlashDrill, answer: DrillAnswer): NewAttempt {
+export function newAttempt(drill: GradedDrill, answer: DrillAnswer): NewAttempt {
   return {
     sessionId: null,
     exerciseType: "flash-drill",
-    itemIds: [drill.scenario.id, ...(drill.imposedTechniqueId ? [drill.imposedTechniqueId] : [])],
+    itemIds: [
+      drill.scenario.id,
+      ...(drill.imposedTechniqueId ? [drill.imposedTechniqueId] : []),
+      ...(drill.imposedFigure ? [drill.imposedFigure.id] : []),
+    ],
     prompt: {
       situation: `${drill.scenario.context}\n${drill.scenario.theirLine}`,
       instruction: objective(drill),
@@ -331,7 +364,7 @@ export function newAttempt(drill: FlashDrill, answer: DrillAnswer): NewAttempt {
   };
 }
 
-export function evaluateRequest(drill: FlashDrill, answer: DrillAnswer): EvaluateRequest {
+export function evaluateRequest(drill: GradedDrill, answer: DrillAnswer): EvaluateRequest {
   const { scenario } = drill;
   return {
     exerciseType: "flash-drill",
@@ -350,6 +383,7 @@ export function evaluateRequest(drill: FlashDrill, answer: DrillAnswer): Evaluat
       whenToAvoid,
     })),
     imposedTechniqueId: drill.imposedTechniqueId,
+    ...(drill.imposedFigure ? { imposedFigure: drill.imposedFigure } : {}),
     timeLimitSeconds: drill.timeLimitSeconds,
     answer: answer.answerText.slice(0, MAX_ANSWER_LENGTH),
     metrics: answer.metrics,

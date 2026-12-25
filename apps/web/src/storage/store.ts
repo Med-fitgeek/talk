@@ -71,4 +71,9 @@ export interface Store {
   /** Replaces everything, in one transaction: all of it or nothing. */
   importData(data: BackupData): Promise<void>;
   eraseAll(): Promise<void>;
+  /**
+   * F-45: erases cards, attempts, history, levels, tests and the notebook, keeps the settings,
+   * and marks the progress as made under the current method.
+   */
+  resetProgress(): Promise<Profile>;
 }

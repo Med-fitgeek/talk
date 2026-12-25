@@ -9,12 +9,16 @@ import {
   nextRepartieLevel,
   unlockedLevels,
   unlockedTechniqueIds,
+  discoverNotion,
+  DISCOVERY_STEPS,
 } from "@talk/engine";
+import { CURRENT_METHOD } from "@talk/shared";
 import type {
   AnswerMode,
   Assessment,
   EscalierEntry,
   NewEscalierEntry,
+  NotionPathData,
   Profile,
   ProfileSettings,
   ReviewLogData,
@@ -33,6 +37,7 @@ import { useRegisterSW } from "virtual:pwa-register/react";
 import { AssessmentCard } from "./features/assessment/AssessmentCard.tsx";
 import { AssessmentScreen } from "./features/assessment/AssessmentScreen.tsx";
 import { DataSettings } from "./features/data/DataSettings.tsx";
+import { ResetScreen } from "./features/reset/ResetScreen.tsx";
 import { PrivacyNotice } from "./features/privacy/PrivacyNotice.tsx";
 import { MicTest } from "./features/mic-test/MicTest.tsx";
 import { PathScreen } from "./features/path/PathScreen.tsx";
@@ -66,6 +71,8 @@ export function App({ store = defaultStore }: { store?: Store }) {
   /** Counts the changes to stored attempts, such as an evaluation that arrives. */
   const [updates, setUpdates] = useState(0);
   const [notebook, setNotebook] = useState<EscalierEntry[]>([]);
+  /** How far each notion's path was taken; null until read. */
+  const [notionPaths, setNotionPaths] = useState<NotionPathData[] | null>(null);
   /** The test on screen, in place of the session; kept mounted so that evaluations go on. */
   const [test, setTest] = useState<{
     initial: Parameters<typeof AssessmentScreen>[0]["initial"];
@@ -75,6 +82,23 @@ export function App({ store = defaultStore }: { store?: Store }) {
   // The last of "today" and "path" seen stays mounted under the other views, so that an exercise
   // in progress survives a look elsewhere. The two are never mounted together.
   const [practice, setPractice] = useState<"today" | "path">("today");
+
+  /** F-45: there is progress from before the current method, to be erased with consent. */
+  const [resetDue, setResetDue] = useState(false);
+
+  useEffect(() => {
+    if (!profile || profile.method === CURRENT_METHOD) return;
+    void (async () => {
+      const data = await store.exportData();
+      if (Object.values(data).every((records) => !Array.isArray(records) || records.length === 0)) {
+        setProfile(await store.updateProfile({ method: CURRENT_METHOD }));
+      } else {
+        setResetDue(true);
+      }
+    })().catch((error: unknown) => {
+      console.error("Could not check the progress", error);
+    });
+  }, [profile, store]);
 
   useEffect(() => {
     void store.getProfile().then(setProfile);
@@ -101,6 +125,12 @@ export function App({ store = defaultStore }: { store?: Store }) {
       .then(setAssessments)
       .catch((error: unknown) => {
         console.error("Could not read the tests", error);
+      });
+    void store
+      .listNotionPaths()
+      .then(setNotionPaths)
+      .catch((error: unknown) => {
+        console.error("Could not read the notion paths", error);
       });
     void store
       .listEscalierEntries()
@@ -223,6 +253,27 @@ export function App({ store = defaultStore }: { store?: Store }) {
     setLog((current) => [...(current ?? []), answer]);
   }
 
+  /** ADR 0019: a notion is discovered once its lesson and recognition are done. */
+  async function saveNotionProgress(itemId: string, done: number) {
+    const paths = await store.listNotionPaths();
+    if (done <= (paths.find((path) => path.itemId === itemId)?.done ?? 0)) return;
+    const item = items.find((other) => other.id === itemId);
+    if (done >= DISCOVERY_STEPS && item && reviews) {
+      const states = (await store.listReviewStates()).map(toEngineState);
+      for (const state of discoverNotion({ reviews, item, states, now: new Date() })) {
+        await saveReviewState(state);
+      }
+    }
+    const saved = await store.saveNotionPath({ itemId, done });
+    setNotionPaths((current) => [...(current ?? []).filter((p) => p.itemId !== itemId), saved]);
+  }
+
+  function recordNotionProgress(itemId: string, done: number) {
+    void saveNotionProgress(itemId, done).catch((error: unknown) => {
+      console.error("Could not save the notion's path", error);
+    });
+  }
+
   function open(target: View) {
     setView(target);
     // The tabs are reachable from anywhere in a view; the next one starts at its top.
@@ -284,14 +335,15 @@ export function App({ store = defaultStore }: { store?: Store }) {
       <p role="status" className="status app-status">
         {offlineReady ? messages.status.offlineReady : ""}
       </p>
-      {profile &&
+      {resetDue && <ResetScreen store={store} />}
+      {profile?.method === CURRENT_METHOD &&
         (profile.privacyAcknowledgedAt === null ? (
           <PrivacyNotice
             onAcknowledge={() => void updateProfile({ privacyAcknowledgedAt: new Date() })}
           />
         ) : (
           <>
-            {practice === "today" && reviews && reviewStates && log && (
+            {practice === "today" && reviews && reviewStates && log && notionPaths && (
               <div hidden={view !== "today"}>
                 {test && (
                   <div hidden={!test.shown}>
@@ -326,6 +378,8 @@ export function App({ store = defaultStore }: { store?: Store }) {
                     }
                     corpus={corpus}
                     notebook={notebook}
+                    notionPaths={notionPaths}
+                    onNotionProgress={recordNotionProgress}
                     items={items}
                     profile={profile}
                     states={reviewStates}
@@ -344,12 +398,14 @@ export function App({ store = defaultStore }: { store?: Store }) {
                 </div>
               </div>
             )}
-            {practice === "path" && reviews && reviewStates && log && (
+            {practice === "path" && reviews && reviewStates && log && notionPaths && (
               <div hidden={view !== "path"}>
                 <PathScreen
                   visible={view === "path"}
                   corpus={corpus}
                   notebook={notebook}
+                  notionPaths={notionPaths}
+                  onNotionProgress={recordNotionProgress}
                   onNotebookAdd={addToNotebook}
                   onNotebookDelete={deleteFromNotebook}
                   items={items}
